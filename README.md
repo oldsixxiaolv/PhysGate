@@ -1,41 +1,77 @@
 # PhysGate — Turn AI into a Physicist
 
-**English** | [简体中文](./README_CN.md)
+<div align="center">
 
-> **Stop vibe-coding equations.** Force AI coding agents to question unstated approximations, anchor conservation laws in non-circular tests, isolate every slice in its own Git worktree, and pass blind cross-family peer review.
+<img src="./assets/hero_banner.svg" width="100%" alt="PhysGate — Turn AI into a Physicist" />
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Invocation: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-orange.svg)](./skills/physgate/SKILL.md)
-[![Architecture: Progressive Disclosure](https://img.shields.io/badge/Architecture-Progressive%20Disclosure-success.svg)](./skills/physgate/references/)
+<br/>
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
+[![Trigger: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
+[![Physics Suite: 5/5 Passed](https://img.shields.io/badge/Bolton_1980_Suite-5%2F5_PASS-22C55E?style=flat-square&labelColor=0F172A)](./docs/VERIFICATION.md)
+[![Architecture: Progressive Disclosure](https://img.shields.io/badge/Context-Progressive_Disclosure-A78BFA?style=flat-square&labelColor=0F172A)](./skills/physgate/references/)
+
+**English** · [简体中文](./README_CN.md) · [Live Walkthrough](#live-session-walkthrough) · [Why PhysGate](#why-physgate) · [7-Stage Pipeline](#workflow-architecture-stage-1--stage-7) · [Install](#installation--wake-up) · [3-Family Audit](#heterogeneous-external-reviewer-setup-stage-5) · [CAPE Benchmark](#reference-demo-atmospheric-convection-cape--virtual-temperature) · [Verification Logs](./docs/VERIFICATION.md)
+
+</div>
+
+---
+
+## Live Session Walkthrough
+
+Watch what happens from the moment a researcher types `/physgate` to the final verified deliverable—**zero premature code, zero multiple-choice shortcuts, isolated Git worktrees, and cross-family blind peer review**:
+
+<p align="center">
+  <img src="./assets/terminal_demo.svg" width="100%" alt="PhysGate Live Terminal Session Walkthrough" />
+</p>
 
 ---
 
 ## Why PhysGate?
 
-When researchers ask AI to write numerical diagnostics or physical solvers, four failure modes routinely corrupt results behind clean-looking code:
+When researchers ask AI agents to write numerical diagnostics or physical solvers, four silent failure modes routinely corrupt scientific results behind clean-looking code:
 
-| Failure Mode in Unguided AI | What PhysGate Enforces Instead |
-| :--- | :--- |
-| **1. Silent Approximations** — AI quietly guesses steady-state, hydrostatic balance, coarse grid step sums, or unit conventions. | **Zero-Default Socratic Gate (`GATE 1`)**: Flags every conflict with reference equations/units and every unstated physical assumption for explicit human ruling, logged verbatim in real time to `QA_RAW.md`. |
-| **2. Multiple-Choice Laziness** — Pre-packaged *"Recommended: Option A"* prompts or inline `(a)/(b)` menus nudge researchers into rubber-stamping AI defaults. | **Open Dual-Register Questions**: Every question pairs a **Technical** formulation with a **Plain-Language** physical intuition—**zero recommended answers, zero choice menus**. |
-| **3. Paper-Only Physics & Watered-Down Tests** — AI writes `tol = 10.0` assertions, vacuous zero checks, or copies its own buggy output as "ground truth." | **Executable Non-Circular Physics Anchors (`PC-XX`)**: Conservation laws, analytical limits, and published/differential benchmarks must pass in code with pasted logs. |
-| **4. Echo-Chamber Self-Review** — The executor grades its own code or feeds a polished summary to a same-family reviewer. | **Zero-Contamination Blind Review (`REVIEW_BOARD.md`)**: Raw file paths only—audited in read-only mode by **≥2 external models from pairwise-distinct foundation families**, quoted verbatim by a non-voting Clerk subagent, with mandatory delta review on any post-review edits. |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>1. Zero-Default Socratic Gate (<code>GATE 1</code>)</h3>
+      <p><b>Unguided AI:</b> Quietly guesses steady-state, hydrostatic balance, coarse forward-step sums, or unit conventions.</p>
+      <p><b>PhysGate:</b> Cross-checks literature equations, units, and grid bounds; flags every conflict or unstated assumption for explicit human ruling, appended verbatim in real time to <code>QA_RAW.md</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>2. Open Dual-Register Questions</h3>
+      <p><b>Unguided AI:</b> Nudges researchers into rubber-stamping defaults via <i>"Recommended: Option A"</i> or inline <code>(a)/(b)</code> menus.</p>
+      <p><b>PhysGate:</b> Pairs a rigorous <b>Technical</b> formulation with a <b>Plain-Language</b> physical intuition on every question—<b>zero recommended answers, zero choice menus</b>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>3. Non-Circular Physics Anchors (<code>PC-XX</code>)</h3>
+      <p><b>Unguided AI:</b> Writes watered-down <code>tol = 10.0</code> checks, vacuous zero assertions, or uses its own buggy output as "ground truth."</p>
+      <p><b>PhysGate:</b> Co-designs conservation laws, analytical limits, and published/differential benchmarks at <code>GATE 3a/3b</code>, freezes <code>SPEC.md</code>, and enforces non-circular automated tests.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>4. Cross-Family Read-Only Blind Audit</h3>
+      <p><b>Unguided AI:</b> Grades its own code or feeds a flattering self-summary to a same-family reviewer.</p>
+      <p><b>PhysGate:</b> Feeds <b>pure raw file paths</b> in explicit read-only mode to <b>&ge;2 external models from pairwise-distinct foundation families</b>, quoted verbatim by a non-voting Clerk subagent with mandatory delta review on any post-review edit.</p>
+    </td>
+  </tr>
+</table>
 
-> **Manual-Only Invocation**: Verified via `disable-model-invocation: true` in [`SKILL.md`](./skills/physgate/SKILL.md) (Claude Code) and `policy.allow_implicit_invocation: false` in [`agents/openai.yaml`](./skills/physgate/agents/openai.yaml) (Codex CLI); implicit-suppression semantics on third-party hosts such as OpenCode/Antigravity are marked `待核` (see [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)).
-
----
-
-## Inspirations & Acknowledgments
-
-PhysGate synthesizes three proven paradigms and adapts them for quantitative physical sciences:
-
-- **AlphaCodium (*Ridnik et al., 2024 — From Prompt Engineering to Flow Engineering*)**: Replaces single-shot code generation with multi-stage **Flow Engineering** and executable **Test Anchors** grounded in physical invariants.
-- **Matt Pocock's Agent Skills ([`mattpocock/skills`](https://github.com/mattpocock/skills))**: Adopts **Progressive Disclosure** (`writing-for-agents`, preventing premature code generation), design-tree frontier questioning (`/grill-me`, redesigned here to remove recommended choices and add dual-register technical/plain prompts), and **2–4 Tracer-Bullet vertical slices** (`/to-tickets`) built unconditionally in isolated `git worktree` branches (`/implement-spec`).
-- **ARIS — Auto-claude-code-research-in-sleep ([`wanshuiyin/Auto-claude-code-research-in-sleep`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep))**: Adapts the **Reviewer Independence Protocol** (unfiltered raw artifact paths) and tightens it into **Main-AI exclusion + ≥2 pairwise-distinct foundation model families + dedicated anti-watering test audit + an independent non-voting Clerk subagent** that quotes every finding verbatim and preserves disagreements side-by-side.
+> **Manual-Only Invocation Lock**: Verified via `disable-model-invocation: true` in [`SKILL.md`](./skills/physgate/SKILL.md) (Claude Code) and `policy.allow_implicit_invocation: false` in [`agents/openai.yaml`](./skills/physgate/agents/openai.yaml) (Codex CLI); host-level implicit-suppression specification guarantees on third-party hosts such as OpenCode/Antigravity are marked `待核` (see [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)).
 
 ---
 
 ## Workflow Architecture (Stage 1 → Stage 7)
+
+<p align="center">
+  <img src="./assets/pipeline_architecture.svg" width="100%" alt="PhysGate 3-Phase Progressive-Disclosure Pipeline" />
+</p>
+
+<details>
+<summary><b>Expand Complete 7-Stage Gate-by-Gate Mermaid State Graph &amp; Progressive Disclosure Layout</b></summary>
+
+<br/>
 
 ```mermaid
 flowchart TD
@@ -83,19 +119,17 @@ flowchart TD
     end
 ```
 
----
+### Progressive Disclosure Package Tree (`SKILL.md` ~53 lines)
 
-## Progressive Disclosure Repository Layout
-
-`SKILL.md` stays compact (~55 lines) so the executing agent loads downstream specifications and templates **only when the corresponding Stage Gate unlocks**:
+`SKILL.md` stays compact so the executing agent loads downstream specifications and templates **only when the corresponding Stage Gate unlocks**:
 
 ```text
 PhysGate/
 ├── .claude-plugin/                        # Claude Code plugin & marketplace manifests
 ├── .codex-plugin/                         # Codex CLI plugin manifest ("skills": "./skills/")
-├── assets/                                # High-DPI diagnostic figures generated by live checks
-├── docs/VERIFICATION.md                   # Dated host, CLI version, positive & negative wake-up logs
-├── examples/cape_virtual_temp/            # Standalone Bolton (1980) CAPE/Tv demo, CSV & pytest suite
+├── assets/                                # Animated bilingual SVGs & live-verified 240-DPI PNGs
+├── docs/VERIFICATION.md                   # Unedited host, packaging, positive & negative wake-up logs
+├── examples/cape_virtual_temp/            # Standalone Bolton (1980) CAPE/Tv solver, CSV, pytest & figure generators
 ├── skills/
 │   └── physgate/                          # Self-contained skill package
 │       ├── SKILL.md                       # Entrypoint: disable-model-invocation: true + 7 Stage Gates
@@ -108,17 +142,19 @@ PhysGate/
 │           ├── SPEC.template.md           # Frozen contract template
 │           ├── TICKETS.template.md        # 2-4 tracer-bullet slice graph template
 │           └── REVIEW_BOARD.template.md   # Unprefilled blind review board & Clerk verbatim synthesis
-├── pyproject.toml                         # Declared minimal Python >=3.10 dependencies & pytest config
+├── pyproject.toml                         # Setuptools build config & Python >=3.10 dependencies
 ├── LICENSE                                # MIT License
 ├── README.md                              # English documentation (default)
 └── README_CN.md                           # Chinese documentation (简体中文)
 ```
 
+</details>
+
 ---
 
 ## Installation & Wake-Up
 
-See [`docs/VERIFICATION.md`](./docs/VERIFICATION.md) for the dated test matrix and verbatim CLI excerpts across `Claude Code 2.1.263`, `codex-cli 0.172.0`, `opencode v2.4.2`, and `npx skills`. Pick **one** installation method per agent:
+See [`docs/VERIFICATION.md`](./docs/VERIFICATION.md) for the dated test matrix and unedited CLI outputs across `Claude Code 2.1.263`, `codex-cli 0.172.0`, `opencode v2.4.2`, and `npx skills`. Pick **one** installation method per agent:
 
 ### Option A: Install via `skills` CLI (Links `.agents/skills` & Symlinks Claude Code)
 
@@ -148,14 +184,18 @@ done
 # (Prefer a standalone copy? Replace `ln -s` with `cp -R`.)
 ```
 
+<details>
+<summary><b>Windows PowerShell Installation &amp; Plugin Manifest Notes</b></summary>
+
 ```powershell
-# Windows PowerShell — Standalone copy:
 New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.claude\skills\physgate"
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.agents\skills\physgate"
 ```
 
-*(Plugin manifests in `.claude-plugin/` and `.codex-plugin/` are validated against local schemas; end-to-end remote marketplace installation via `claude plugin marketplace add` / `codex plugin add` is marked `待核` until release push.)*
+Plugin manifests in `.claude-plugin/` and `.codex-plugin/` are validated against local schemas; end-to-end remote marketplace installation via `claude plugin marketplace add` / `codex plugin add` is marked `待核` until release push.
+
+</details>
 
 ### Manual Wake-Up Syntax
 
@@ -175,17 +215,13 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Reviewer A}), \quad \te
 
 > **Transport ≠ Foundation Family**: CLI wrappers (`OpenCode`, `Codex`, `Claude Code`), API proxies, and fine-tuned/distilled derivatives must be classified by their **underlying base model family**, never by the CLI binary name. Opaque proxies with unverified base lineage count as `unknown` and trigger an immediate **fail-closed abort**—roleplay is strictly forbidden.
 
-### Example Pairwise-Distinct Frontier Triad
-
-*(Model IDs below are illustrative; resolve exact model IDs and `<provider>/<model>` prefixes against your host's live model inventory.)*
+*(Frontier model names below are illustrative; resolve exact CLI model IDs and `<provider>/<model>` prefixes against your host's live model inventory.)*
 
 | Role | Audits Code? | Host / Read-Only Transport | Example Frontier Model (Resolve ID via Host Inventory) | Foundation Family |
 | :--- | :---: | :--- | :--- | :--- |
 | **Main AI (Executor)** | ❌ Excluded | `Claude Code` | **Claude Opus 5.5** (`<your-anthropic-model-id>`) | `anthropic` |
 | **Reviewer A** | ✅ Blind Review | `Codex CLI` (`-s read-only`) | **Gemini 4 Carbon** or **GPT-6 Astra** (`<your-reviewer-model-id>`) | `google` or `openai` |
 | **Reviewer B** | ✅ Blind Review | `OpenCode CLI` (`--agent plan`) | **MiniMax M3** or **DeepSeek V4.1** (`<provider>/<model-id>`) | `minimax` or `deepseek` |
-
-Preflight read-only connectivity check:
 
 ```bash
 # 1. Verify Codex CLI read-only execution & inspect reported model header:
@@ -200,24 +236,40 @@ opencode run --agent plan -m <provider>/<model-id> "Reply with OK"
 
 ## Reference Demo: Atmospheric Convection (`CAPE` & Virtual Temperature)
 
-[`examples/cape_virtual_temp/`](./examples/cape_virtual_temp/) provides a standalone reference benchmark illustrating the physics checks PhysGate enforces on an atmospheric thermodynamics micro-task: **computing pseudoadiabatic CAPE/CIN from Bolton (1980) on the canonical 20-level [`data/sounding.csv`](./examples/cape_virtual_temp/data/sounding.csv) profile and quantifying the Virtual Temperature Correction ($T_v$).**
+[`examples/cape_virtual_temp/`](./examples/cape_virtual_temp/) provides a standalone reference benchmark demonstrating the physics checks PhysGate enforces on an atmospheric thermodynamics micro-task: **computing pseudoadiabatic CAPE/CIN from Bolton (1980) on the canonical 20-level [`data/sounding.csv`](./examples/cape_virtual_temp/data/sounding.csv) profile and quantifying the Virtual Temperature Correction ($T_v$).**
 
-- **Canonical 20-Level CSV Diagnostics (`PC-01`, `PC-02`, `PC-04`)**: Verified CAPE with exact virtual temperature is **`3018 J/kg`** (`CIN = -67 J/kg`) vs. **`2740 J/kg`** (`CIN = -155 J/kg`) with dry-bulb temperature—a **`+278 J/kg` (`+10.1%`)** buoyancy boost (`-9.2%` bias relative to $T_v$ when omitted). Naive 100-hPa forward-step summation with dry-bulb $T$ yields **`3210 J/kg`** (`+193 J/kg` / `+6.4%` net combined error relative to $T_v$), while `PC-02` checks the fundamental `R_d / c_pd` dry limit (`0.0028 K` rounding gap vs. `0.2854`), independent `DOP853`-ODE saturated cloud-layer neutrality up to `250 hPa` (`max |ΔT| = 0.024 K`), sub-picokelvin deadband behavior, and cold stratospheric ascent to `40 hPa`.
-- **Smithsonian Reference & Differential-ODE Consistency (`PC-03`)**: Cross-checks `e_s(T)` against **published Smithsonian Meteorological Tables values** (`0, 20, 30 °C`, `< 0.03 hPa`), verifies the Eq. (21)/(22) LCL saturation-crossing identity (`rel_err < 2.5e-3`), and checks formulation consistency inside the Kirchhoff linear-$L_v(T)$ closure against an RK8 (`DOP853`) pseudoadiabatic lapse-rate ODE (observed sign-changing residual from `+0.009 K` near `700 hPa` through `0 K` near `500 hPa` to `-0.025 K` near `300 hPa`; `max |ΔT| = 0.025 K` within the post-hoc `±0.050 K` acceptance band).
-- **Illustrative Multi-Layer Subsidence Cap (`PC-05`)**: On a 360-level elevated-cap profile, integrating across both positive buoyancy layers recovers **`2854 J/kg`** vs. **`189 J/kg`** (`-2666 J/kg` / `-93.4%` missed) when naively stopping at the first equilibrium level.
+| Physics Anchor | What It Verifies on Disk | Measured Benchmark Result |
+| :--- | :--- | :--- |
+| **`PC-01` & `PC-04`**<br>20-Level CSV & $T_v$ Boost | Exact rational $T_v$ vs. dry-bulb $T$, supersaturation noise clamping, `e_s >= p` boiling rejection, cold stratospheric ascent to `40 hPa` | **`3018 J/kg`** (`CIN = -67`) vs. dry-bulb **`2740 J/kg`** (`CIN = -155`) → **`+278 J/kg` (`+10.1%`)** boost (`-9.2%` bias vs. $T_v$ when omitted); coarse 100-hPa dry-bulb step sum gives **`3210 J/kg`** (`+193 J/kg` / `+6.4%` net error) |
+| **`PC-02`**<br>Dry & Cloud-Layer Neutrality | Fundamental `R_d / c_pd` dry limit + independent `DOP853`-ODE saturated cloud ascent (`950 → 250 hPa`) + sub-picokelvin deadband | Dry `KAPPA_D` rounding gap **`0.0028 K`** (`< 0.01 K`); independent ODE saturated cloud residual **`0.024 K`** (`< 0.05 K`, `CAPE = 1.17 < 5.0 J/kg`, post-hoc bounds disclosed) |
+| **`PC-03`**<br>Smithsonian & RK8 ODE | Published Smithsonian Meteorological Tables `e_s(T)` (`0, 20, 30 °C`), Eq. (21)/(22) LCL identity, and Kirchhoff linear-$L_v(T)$ `DOP853` ODE | Smithsonian `|Δe_s| < 0.03 hPa`; LCL `rel_err < 2.5e-3`; sign-changing ODE residual (`+0.009 K` near `700 hPa`, `0 K` near `500 hPa`, `-0.025 K` near `300 hPa`; `max |ΔT| = 0.025 K` within post-hoc `±0.050 K` band) |
+| **`PC-05`**<br>Multi-Layer Subsidence Cap | Exact piecewise zero-crossing integral across two positive buoyancy layers separated by an elevated inversion (`590 hPa`) | Full 2-layer integration recovers **`2854 J/kg`** vs. **`189 J/kg`** when naively stopping at the 1st EL (**`-2666 J/kg` / `-93.4%` missed**) |
 
-![PhysGate CAPE & Virtual Temperature Diagnostics](./assets/cape_virtual_temp_demo.png)
+<p align="center">
+  <img src="./assets/cape_virtual_temp_demo.png" width="100%" alt="PhysGate CAPE & Virtual Temperature Diagnostics" />
+</p>
 
-![PhysGate Verification & Pitfall Audit](./assets/physgate_verification_summary.png)
+<p align="center">
+  <img src="./assets/physgate_verification_summary.png" width="100%" alt="PhysGate Verification & Pitfall Audit" />
+</p>
 
-Run the physics suite inside an activated **Python >= 3.10** environment (`conda` / `venv` / `uv` — note that stock macOS `/usr/bin/python3` is `3.9.6` and lacks `numpy`, `scipy`, `matplotlib`, `pytest`) and render figures to a temporary directory without mutating tracked assets:
+Run the physics suite inside an activated **Python >= 3.10** environment (`conda` / `venv` / `uv` — note that stock macOS `/usr/bin/python3` is `3.9.6` and lacks `numpy`, `scipy`, `matplotlib`, `pytest`) and render figures/SVGs to a temporary directory without mutating tracked assets:
 
 ```bash
 # Inside an activated Python >= 3.10 environment (verify with `python -V`):
 python -m pip install -e .
 python -m pytest -v
 python examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
+python examples/cape_virtual_temp/generate_readme_svgs.py --out-dir /tmp/physgate_figs
 ```
+
+---
+
+## Inspirations & Acknowledgments
+
+- **AlphaCodium (*Ridnik et al., 2024 — From Prompt Engineering to Flow Engineering*)**: Multi-stage **Flow Engineering** and executable **Test Anchors** grounded in physical invariants.
+- **Matt Pocock's Agent Skills ([`mattpocock/skills`](https://github.com/mattpocock/skills))**: **Progressive Disclosure** (`writing-for-agents`), frontier design-tree questioning (`/grill-me`, adapted into open dual-register prompts with zero recommended choices), and **2–4 Tracer-Bullet vertical slices** (`/to-tickets`) built unconditionally in isolated `git worktree` branches (`/implement-spec`).
+- **ARIS — Auto-claude-code-research-in-sleep ([`wanshuiyin/Auto-claude-code-research-in-sleep`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep))**: **Reviewer Independence Protocol**, tightened into **Main-AI exclusion + ≥2 pairwise-distinct foundation model families + anti-watering test audit + an independent non-voting Clerk subagent** that quotes findings verbatim and preserves disagreements side-by-side.
 
 ---
 

@@ -1,41 +1,77 @@
 # PhysGate — 让 AI 变成一个物理学家
 
-[English](./README.md) | **简体中文**
+<div align="center">
 
-> **告别“凭感觉凑公式”的科研代码。** 强制 AI 先用双版苏格拉底追问厘清隐含近似、将底层守恒律锻造为非自证的自动化物理测试锚点、在各自独立的 Git Worktree 中轻量切片实现，并通过跨厂商基座异构盲审与增量复核闭环。
+<img src="./assets/hero_banner_cn.svg" width="100%" alt="PhysGate — 让 AI 变成一个物理学家" />
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Invocation: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-orange.svg)](./skills/physgate/SKILL.md)
-[![Architecture: Progressive Disclosure](https://img.shields.io/badge/Architecture-Progressive%20Disclosure-success.svg)](./skills/physgate/references/)
+<br/>
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
+[![Trigger: Manual Only](https://img.shields.io/badge/唤醒口令-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
+[![Physics Suite: 5/5 Passed](https://img.shields.io/badge/Bolton_1980_物理判据-5%2F5_PASS-22C55E?style=flat-square&labelColor=0F172A)](./docs/VERIFICATION.md)
+[![Architecture: Progressive Disclosure](https://img.shields.io/badge/架构-按需渐进披露-A78BFA?style=flat-square&labelColor=0F172A)](./skills/physgate/references/)
+
+[English](./README.md) · **简体中文** · [实况演示](#一终端实况全流程演示) · [核心痛点](#二为什么需要-physgate) · [7 阶段架构](#三完整工作流架构stage-1--stage-7) · [安装唤醒](#四安装与唤醒指南) · [跨家族盲审](#五外部异构审查工具前置配置stage-5) · [大气对流算例](#六可视化参考算例大气对流能量cape--cin与虚温订正) · [真机实测记录](./docs/VERIFICATION.md)
+
+</div>
 
 ---
 
-## 一、为什么需要 PhysGate？
+## 一、终端实况全流程演示
+
+直观查看科研工作者输入 `/physgate` 后的完整物理门控闭环——**零抢跑写码、零预设诱导选项、全切片独立 Git Worktree 隔离、跨厂商三家族只读盲审与自动化物理判据实测**：
+
+<p align="center">
+  <img src="./assets/terminal_demo_cn.svg" width="100%" alt="PhysGate 终端实况全流程演示" />
+</p>
+
+---
+
+## 二、为什么需要 PhysGate？
 
 科研工作者让 AI 编写数值诊断、物理求解或数据处理脚本时，最危险的往往不是程序报错，而是**代码表面跑通、底层物理全错**的四大顽疾：
 
-| 常规无门控 AI 的典型病灶 | PhysGate 强制执行的物理学家纪律 |
-| :--- | :--- |
-| **1. 静默脑补隐含近似** —— 擅自默认稳态、静力平衡、粗网格前向步长累加或单位制，偏离文献适用域。 | **零脑补冲突追问门控（`GATE 1`）**：交叉比对文献公式、单位量纲与分辨率边界，所有未决假设追问至人类拍板，并逐轮实时原样写入 `QA_RAW.md`。 |
-| **2. 预设选项诱导偷懒** —— 给出“推荐选 A”或题干内嵌 `(a)/(b)` 二选一菜单，消解研究者的独立推敲。 | **双版无选项开放追问**：每题同时给出**【专业版】**与**【浅显易懂版】**，**严禁给推荐答案或任何形式的选项菜单**。 |
-| **3. 纸面物理约束与“放水测试”** —— 设宽容差 `tol = 10`、空洞零值断言，或拿被测函数输出当真值（自证循环）。 | **非自证可执行物理锚点（`PC-XX`）**：守恒律、退化解析极限与文献表列/微分一致性基准必须写成自动化测试并贴出实测日志。 |
-| **4. 同源模型自审与摘要污染** —— 主 AI 既当运动员又当裁判，或用自我美化的二手总结喂给审稿模型。 | **零污染只读异构盲审（`REVIEW_BOARD.md`）**：以显式只读模式仅投喂纯原始文件路径，由 **≥2 个两两不同基座家族**模型并行盲审，独立书记员逐条原话引用汇总，任何后续代码/测试修改均须增量盲审复核。 |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>1. 零脑补冲突追问门控（<code>GATE 1</code>）</h3>
+      <p><b>无门控 AI 病灶：</b>擅自默认稳态、静力平衡、粗网格前向步长累加或单位制，静默偏离文献适用域。</p>
+      <p><b>PhysGate 纪律：</b>交叉比对文献公式、量纲与分辨率边界，所有未决假设追问至人类亲自拍板，并逐轮实时原样写入 <code>QA_RAW.md</code>。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>2. 双版无选项开放追问</h3>
+      <p><b>无门控 AI 病灶：</b>抛出“推荐选 A”或题干内嵌 <code>(a)/(b)</code> 二选一菜单，诱导研究者顺手勾选默认项。</p>
+      <p><b>PhysGate 纪律：</b>每题同步给出<b>【专业版】</b>学术表述与<b>【浅显易懂版】</b>物理直觉，<b>严禁给推荐答案或任何形式的选项菜单</b>。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>3. 非自证可执行物理锚点（<code>PC-XX</code>）</h3>
+      <p><b>无门控 AI 病灶：</b>设宽容差 <code>tol = 10</code>、空洞零值断言，或拿被测函数自身输出当测试真值（自证循环）。</p>
+      <p><b>PhysGate 纪律：</b>在 <code>GATE 3a/3b</code> 由人类共创守恒律、解析极限与文献/微分基准，当场冻结 <code>SPEC.md</code> 并转化为非自证自动化测试。</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>4. 跨家族显式只读独立盲审</h3>
+      <p><b>无门控 AI 病灶：</b>主 AI 既当运动员又当裁判，或把自我美化的二手总结喂给同源模型。</p>
+      <p><b>PhysGate 纪律：</b>显式只读模式下仅投喂<b>纯原始文件路径</b>，由 <b>&ge;2 个两两不同基座家族</b>模型并行盲审，独立书记员逐条原话摘录，后续任何修改均须增量盲审复核。</p>
+    </td>
+  </tr>
+</table>
 
-> **手动唤醒门控说明**：已通过 [`SKILL.md`](./skills/physgate/SKILL.md) 的 `disable-model-invocation: true`（Claude Code）与 [`agents/openai.yaml`](./skills/physgate/agents/openai.yaml) 的 `policy.allow_implicit_invocation: false`（Codex CLI）完成正/负向真机验证；`OpenCode` 与 `Antigravity` 对隐式抑制字段的宿主级语义保障标为 `待核`（详见 [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)）。
+> **手动唤醒门控说明**：已通过 [`SKILL.md`](./skills/physgate/SKILL.md) 的 `disable-model-invocation: true`（Claude Code）与 [`agents/openai.yaml`](./skills/physgate/agents/openai.yaml) 的 `policy.allow_implicit_invocation: false`（Codex CLI）完成正/负向真机验证；`OpenCode` 与 `Antigravity` 对隐式抑制字段的宿主规范级保障标为 `待核`（详见 [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)）。
 
 ---
 
-## 二、设计灵感与开源致谢
+## 三、完整工作流架构（Stage 1 → Stage 7）
 
-PhysGate 融合了三项经过实战检验的方法论，并面向定量物理与科学计算进行了深度重构：
+<p align="center">
+  <img src="./assets/pipeline_architecture_cn.svg" width="100%" alt="PhysGate 3 阶段群按需渐进披露架构图" />
+</p>
 
-- **AlphaCodium（*Ridnik et al., 2024 — From Prompt Engineering to Flow Engineering*）**：借鉴多阶段 **Flow Engineering（流工程）** 与基于物理不变量的 **Test Anchors（可执行测试锚点）**。
-- **Matt Pocock's Agent Skills（[`mattpocock/skills`](https://github.com/mattpocock/skills)）**：借鉴 `writing-for-agents` 的**渐进式披露（防 AI 看到后文提前抢跑写码）**、`/grill-me` 的设计树前沿探索（针对科研移除了推荐答案，升级为专业+浅显双版开放追问）、以及 `/to-tickets` 的 **2～4 个 Tracer-Bullet 轻量垂直切片**与全切片强制 `git worktree` 隔离。
-- **ARIS — Auto-claude-code-research-in-sleep（[`wanshuiyin/Auto-claude-code-research-in-sleep`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)）**：借鉴其 **Reviewer Independence Protocol（无过滤原始产物跨模型审查）**，进一步收紧为：**主 AI 完全回避 + ≥2 个两两异构基座家族模型只读并行盲审 + 专项审计“放水测试” + 不参审独立书记员子 Agent 逐条原话引用并保留分歧并列呈现**。
+<details>
+<summary><b>展开查看完整 7 阶段门控 Mermaid 状态转移图与渐进披露目录树</b></summary>
 
----
-
-## 三、完整工作流全景图（Stage 1 → Stage 7）
+<br/>
 
 ```mermaid
 flowchart TD
@@ -83,19 +119,17 @@ flowchart TD
     end
 ```
 
----
+### 按需渐进披露目录结构（`SKILL.md` 约 53 行）
 
-## 四、按需渐进披露目录结构
-
-`SKILL.md` 保持精简（约 55 行），执行智能体仅在解锁对应阶段门控时才按需读取下游细则与模板：
+`SKILL.md` 保持精简，执行智能体仅在解锁对应阶段门控时才按需读取下游细则与模板：
 
 ```text
 PhysGate/
 ├── .claude-plugin/                        # Claude Code 插件与 Marketplace 清单
 ├── .codex-plugin/                         # Codex CLI 插件清单（"skills": "./skills/"）
-├── assets/                                # 由实时内联测试运行生成的高分辨率物理诊断图
-├── docs/VERIFICATION.md                   # 宿主版本、正/负向唤醒与多环境实测记录
-├── examples/cape_virtual_temp/            # 独立可运行的 Bolton (1980) CAPE/Tv 算例、探空 CSV 与 pytest 套件
+├── assets/                                # 中英双语动态 SVG 资产与实时生成的 240-DPI 诊断图
+├── docs/VERIFICATION.md                   # 未删改的宿主版本、打包、正/负向唤醒与多环境实测记录
+├── examples/cape_virtual_temp/            # Bolton (1980) CAPE/Tv 求解器、探空 CSV、pytest 套件与图表生成脚本
 ├── skills/
 │   └── physgate/                          # 自包含技能包目录
 │       ├── SKILL.md                       # 总控入口：disable-model-invocation: true + 7 道门控
@@ -108,17 +142,19 @@ PhysGate/
 │           ├── SPEC.template.md           # 《最终任务契约文件》模板
 │           ├── TICKETS.template.md        # 2~4 垂直切片依赖拓扑模板
 │           └── REVIEW_BOARD.template.md   # 禁预填结论的盲审看板与书记员原话汇总模板
-├── pyproject.toml                         # 示例所需的最小 Python >=3.10 依赖声明与 pytest 配置
+├── pyproject.toml                         # Setuptools 构建配置与 Python >=3.10 最小依赖声明
 ├── LICENSE                                # MIT 开源协议
 ├── README.md                              # 英文主文档（默认主页）
 └── README_CN.md                           # 简体中文文档
 ```
 
+</details>
+
 ---
 
-## 五、安装与唤醒指南
+## 四、安装与唤醒指南
 
-完整的版本矩阵与正/负向终端实测摘录（`Claude Code 2.1.263`、`codex-cli 0.172.0`、`opencode v2.4.2`、`npx skills`）见 [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)。对同一智能体任选一种安装方式：
+完整的版本矩阵与未删改终端实测摘录（`Claude Code 2.1.263`、`codex-cli 0.172.0`、`opencode v2.4.2`、`npx skills`）见 [`docs/VERIFICATION.md`](./docs/VERIFICATION.md)。对同一智能体任选一种安装方式：
 
 ### 方式 A：通过 `skills` CLI 安装（自动配置 `.agents/skills` 并软链 Claude Code）
 
@@ -148,14 +184,18 @@ done
 # （若偏好独立拷贝副本，将 `ln -s` 替换为 `cp -R` 即可。）
 ```
 
+<details>
+<summary><b>Windows PowerShell 安装命令与插件清单说明</b></summary>
+
 ```powershell
-# Windows PowerShell —— 独立目录复制：
 New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.claude\skills\physgate"
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.agents\skills\physgate"
 ```
 
-*(仓库内的 `.claude-plugin/` 与 `.codex-plugin/` 清单已通过本地 schema 校验；远端 Marketplace 命名空间插件安装命令在最终推送发布前标为 `待核`。)*
+仓库内的 `.claude-plugin/` 与 `.codex-plugin/` 清单已通过本地 schema 校验；远端 Marketplace 命名空间插件安装命令在最终推送发布前标为 `待核`。
+
+</details>
 
 ### 各宿主环境手动唤醒口令
 
@@ -167,7 +207,7 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 ---
 
-## 六、外部异构审查工具前置配置（Stage 5）
+## 五、外部异构审查工具前置配置（Stage 5）
 
 Stage 5 要求**所有已配置的外部审查席位（至少 2 个）**在**显式只读模式**下全部成功返回，且按**底层基座模型家族**（如 `anthropic`、`google`、`minimax`、`openai`、`deepseek`、`xai`、`qwen`、`moonshot`、`zhipu`）严格满足两两异构：
 
@@ -175,17 +215,13 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Reviewer A}), \quad \te
 
 > **严防“调用外壳/代理别名”与“基座模型家族”混淆**：CLI 工具（`OpenCode`、`Codex`、`Claude Code`）、API 网关及微调/蒸馏衍生模型一律按**原始基座模型家族**归类；若使用不透明代理且无法核实真实基座血统，一律按 `unknown` 触发**断连熔断报错**，严禁主 AI 模拟扮演。
 
-### 主流前沿模型三方异构配置示例
-
-*(下表模型 ID 仅作示意，实际执行时请按本机宿主 `models` 清单解析真实模型 ID 与 `<provider>/<model>` 前缀。)*
+*(下表前沿模型名称仅作示意，实际执行时请按本机宿主 `models` 清单解析真实模型 ID 与 `<provider>/<model>` 前缀。)*
 
 | 席位角色 | 是否参审 | 推荐只读调用通道 | 前沿模型示例（具体 ID 以宿主实测清单为准） | 基座模型家族 |
 | :--- | :---: | :--- | :--- | :--- |
 | **Main AI（执行方）** | ❌ 严禁参审 | `Claude Code` | **Claude Opus 5.5**（`<your-anthropic-model-id>`） | `anthropic` |
 | **Reviewer A** | ✅ 独立盲审 | `Codex CLI`（`-s read-only`） | **Gemini 4 Carbon** 或 **GPT-6 Astra**（`<your-reviewer-model-id>`） | `google` 或 `openai` |
 | **Reviewer B** | ✅ 独立盲审 | `OpenCode CLI`（`--agent plan`） | **MiniMax M3** 或 **DeepSeek V4.1**（`<provider>/<model-id>`） | `minimax` 或 `deepseek` |
-
-只读连通性与模型回显预检：
 
 ```bash
 # 1. 验证 Codex CLI 显式只读模式调用并核实返回头中的真实模型标识：
@@ -198,26 +234,42 @@ opencode run --agent plan -m <provider>/<model-id> "Reply with OK"
 
 ---
 
-## 七、可视化参考算例：大气对流能量（`CAPE` / `CIN`）与虚温订正
+## 六、可视化参考算例：大气对流能量（`CAPE` / `CIN`）与虚温订正
 
 [`examples/cape_virtual_temp/`](./examples/cape_virtual_temp/) 提供了一个独立参考算例，演示 PhysGate 物理判据体系在标准 20 层探空廓线 [`data/sounding.csv`](./examples/cape_virtual_temp/data/sounding.csv) 上的定量核验效果：
 
-- **标准 20 层 CSV 同口径诊断（`PC-01`、`PC-02`、`PC-04`）**：精确虚温订正下 $\text{CAPE}_{T_v} = \mathbf{3018\ \text{J kg}^{-1}}$（$\text{CIN}_{T_v} = -67\ \text{J kg}^{-1}$），干球温度下 $\text{CAPE}_T = \mathbf{2740\ \text{J kg}^{-1}}$（$\text{CIN}_T = -155\ \text{J kg}^{-1}$）——开启虚温使正浮力增加 **`+278 J/kg`（相对干球 `+10.1%`；忽略虚温相对 $T_v$ 偏低 `-9.2%`）**；而粗网格 100-hPa 前向步长干球累加得出 **`3210 J/kg`**（相对 $T_v$ 基准产生 `+193 J/kg` / `+6.4%` 的离散与物理混合净偏差）。同时 `PC-02` 覆盖独立 `R_d / c_pd` 干极限（相对 `0.2854` 舍入差 `0.0028 K`）、独立 `DOP853` 常微分方程构造的 `950 → 250 hPa` 饱和云层中性检验（`max |ΔT| = 0.024 K`）、亚皮开尔文死区去噪及 `40 hPa` 平流层深冷抬升鲁棒性检验。
-- **Smithsonian 标准表与微分方程形式一致性检验（`PC-03`）**：对比 **Smithsonian 气象表公开发表饱和水汽压真值**（`0, 20, 30 °C`，误差 `< 0.03 hPa`）、验证 Eq. (21)/(22) 抬升凝结高度混合比自洽恒等式（`rel_err < 2.5e-3`），并在 Kirchhoff 线性潜热闭合框架内对比八阶 Runge–Kutta（`DOP853`）伪绝热递减率常微分方程（实测残差随气压变号：`700 hPa` 附近 `+0.009 K`、`500 hPa` 附近过零、`300 hPa` 附近达 `-0.025 K`，最大绝对偏差 `0.025 K` 位于事后设定的 `±0.050 K` 验收带内）。
-- **双正浮力层逆温干夹层算例（`PC-05` 示意）**：在 360 层加密逆温算例上，分段累加全部正浮力层可完整恢复 **`2854 J/kg`**（若在首个平衡高度即停止积分则仅得 **`189 J/kg`**，漏算 `-2666 J/kg` / `-93.4%`）。
+| 物理约束编号 | 自动化核验内容 | 实测基准数值结论 |
+| :--- | :--- | :--- |
+| **`PC-01` & `PC-04`**<br>标准 20 层探空与虚温订正 | 精确有理式虚温 $T_v$ vs 干球温度 $T$、微量超饱和观测噪声钳制、`e_s >= p` 沸腾态异常拦截、`40 hPa` 平流层深冷抬升 | $\text{CAPE}_{T_v} = \mathbf{3018\ \text{J kg}^{-1}}$（$\text{CIN}_{T_v} = -67$）vs 干球 $\mathbf{2740\ \text{J kg}^{-1}}$（$\text{CIN}_T = -155$）→ 正浮力增益 **`+278 J/kg`（`+10.1%`，忽略虚温偏低 `-9.2%`）**；粗网格 100-hPa 前向干球累加为 **`3210 J/kg`**（`+193 J/kg` / `+6.4%` 混合净偏差） |
+| **`PC-02`**<br>干绝热与云层饱和中性极限 | 独立基础常数 `R_d / c_pd` 干极限 + 独立 `DOP853` 常微分方程构造的饱和云层中性廓线（`950 → 250 hPa`）+ 亚皮开尔文死区去噪 | `KAPPA_D` 相对 `0.2854` 舍入差 **`0.0028 K`**（`< 0.01 K`）；独立 ODE 饱和云层最大温差 **`0.024 K`**（`< 0.05 K`，`CAPE = 1.17 < 5.0 J/kg`，事后容差已公开声明） |
+| **`PC-03`**<br>Smithsonian 标准表与微分校核 | 公开发表 Smithsonian 气象表 `e_s(T)`（`0, 20, 30 °C`）、Eq. (21)/(22) 抬升凝结高度恒等式、Kirchhoff 线性潜热闭合内 `DOP853` 微分方程对比 | 饱和水汽压误差 `< 0.03 hPa`；LCL 混合比自洽误差 `< 2.5e-3`；ODE 残差随气压变号（`700 hPa` 附近 `+0.009 K`、`500 hPa` 过零、`300 hPa` 达 `-0.025 K`，`max |ΔT| = 0.025 K` 位于事后 `±0.050 K` 验收带内） |
+| **`PC-05`**<br>双正浮力层逆温干夹层（示意） | 360 层逆温干夹层（`590 hPa` 短暂负浮力）分段零点插值闭合积分 | 完整累加双正浮力层恢复 **`2854 J/kg`**；若在首个平衡高度即停止积分仅得 **`189 J/kg`**（漏算 **`-2666 J/kg` / `-93.4%`**） |
 
-![PhysGate 大气探空 CAPE 与虚温订正诊断图](./assets/cape_virtual_temp_demo.png)
+<p align="center">
+  <img src="./assets/cape_virtual_temp_demo.png" width="100%" alt="PhysGate 大气探空 CAPE 与虚温订正诊断图" />
+</p>
 
-![PhysGate 物理门控纠偏与形式一致性核验图](./assets/physgate_verification_summary.png)
+<p align="center">
+  <img src="./assets/physgate_verification_summary.png" width="100%" alt="PhysGate 物理门控纠偏与形式一致性核验图" />
+</p>
 
-在已激活的 **Python >= 3.10** 环境（如 `conda` / `venv` / `uv`，包含 `numpy`、`scipy`、`matplotlib`、`pytest`；注意 macOS 系统自带 `/usr/bin/python3` 为 `3.9.6`，需先切换至 `>= 3.10` 环境）中运行测试套件并将诊断图渲染至临时目录（不污染已追踪图片）：
+在已激活的 **Python >= 3.10** 环境（如 `conda` / `venv` / `uv`，包含 `numpy`、`scipy`、`matplotlib`、`pytest`；注意 macOS 系统自带 `/usr/bin/python3` 为 `3.9.6`，需先切换至 `>= 3.10` 环境）中运行测试套件并将诊断图与动态 SVG 渲染至临时目录（不污染已追踪资产）：
 
 ```bash
 # 在已激活的 Python >= 3.10 环境中执行（先通过 `python -V` 确认版本）：
 python -m pip install -e .
 python -m pytest -v
 python examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
+python examples/cape_virtual_temp/generate_readme_svgs.py --out-dir /tmp/physgate_figs
 ```
+
+---
+
+## 七、设计灵感与开源致谢
+
+- **AlphaCodium（*Ridnik et al., 2024 — From Prompt Engineering to Flow Engineering*）**：多阶段 **Flow Engineering（流工程）** 与基于物理不变量的 **Test Anchors（可执行测试锚点）**。
+- **Matt Pocock's Agent Skills（[`mattpocock/skills`](https://github.com/mattpocock/skills)）**：`writing-for-agents` 的**渐进式披露**、`/grill-me` 的设计树前沿探索（针对科研改造为无推荐答案的双版开放追问）、以及 `/to-tickets` 的 **2～4 个 Tracer-Bullet 轻量垂直切片**与全切片强制 `git worktree` 隔离。
+- **ARIS — Auto-claude-code-research-in-sleep（[`wanshuiyin/Auto-claude-code-research-in-sleep`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)）**：**Reviewer Independence Protocol**，进一步收紧为 **主 AI 完全回避 + ≥2 个两两异构基座家族模型只读并行盲审 + 专项审计“放水测试” + 不参审独立书记员原话摘录并保留分歧并列呈现**。
 
 ---
 
