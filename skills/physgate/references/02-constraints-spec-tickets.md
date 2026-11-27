@@ -38,7 +38,7 @@
 ### Stage 3c：拍板那一刻当场固化 `SPEC.md` 与 `QA_RAW.md`
 收到用户明确拍板确认后，**在同一回合当场落盘以下两份基准契约文件并向用户回显文件路径**：
 1. **`SPEC.md`（最终任务契约文件）**：读取 [`../templates/SPEC.template.md`](../templates/SPEC.template.md)，将研究目标、原始参考文献锚点、所有拍板假设、双版最终研究思路、被排除备选路线及全部 `PC-XX` 物理约束判据**原原本本写入项目根目录 `SPEC.md`**。未经人类在 Stage 7 明确授权，严禁私自篡改或事后看结果放宽任何容差阈值！
-2. **`QA_RAW.md`（全部原始问答逐字记录）**：将从初始任务输入到 Stage 3b 拍板为止的**全部原始问答一字不改写入项目根目录 `QA_RAW.md`**。
+2. **`QA_RAW.md`（封存前期实时逐字问答记录）**：核验从 `Round 0` 初始输入起逐轮实时追加写入的根目录 `QA_RAW.md` 完整无遗漏，将 Stage 3b 最终拍板问答原样追加至末尾，并写入 `--- [FROZEN PRE-IMPLEMENTATION TRANSCRIPT AT STAGE 3c] ---` 封存分隔线（严禁在 Stage 3c 才凭上下文记忆事后默写或重排前期对话）。
 
 ---
 
@@ -60,13 +60,17 @@
 1. **Git 仓库初始化（若尚无 Git）**：若 `git rev-parse --is-inside-work-tree` 失败，在项目根目录执行 `git init -b main`。
 2. **脏工作区保护**：若已是已有提交的仓库，先执行 `git status --porcelain` 检查是否存在与本次任务无关的未提交修改。若存在，**严禁擅自 `git add -A` 把用户的未提交改动混入基准提交，也严禁重置覆盖**——必须先询问用户如何处理（如先由用户自行提交/`git stash`，或在确认无冲突后仅精确暂存本次契约文件）。
 3. **Git 提交身份检查**：验证 `git config user.name` 与 `git config user.email` 非空；若未配置，立即中断并提示用户配置 Git 身份，禁止伪造身份或跳过基准提交。
-4. **确保 `.gitignore` 存在并忽略 `.worktrees/`**：若项目根目录尚无 `.gitignore` 则先创建（忽略 `__pycache__/`、`.pytest_cache/`、`.venv/`、`.worktrees/`、`.physgate_reviews/` 等）；若已有 `.gitignore` 但未忽略 `.worktrees/`，将其追加至 `.gitignore`（或写入 `.git/info/exclude`）。
+4. **确保 `.worktrees/` 与 `.physgate_reviews/` 被忽略且不误暂存脏 `.gitignore`**：
+   - 若项目根目录尚无 `.gitignore`，新建 `.gitignore`（写入 `__pycache__/`、`.pytest_cache/`、`.venv/`、`.worktrees/`、`.physgate_reviews/`）并随步骤 2 一并暂存提交；
+   - 若已有 `.gitignore` 且无未提交改动（`git diff --quiet -- .gitignore && git diff --cached --quiet -- .gitignore`），按需追加缺失忽略项并随步骤 2 暂存；
+   - 若已有 `.gitignore` 含有用户未提交改动，**严禁触碰或 `git add .gitignore`**，改为将 `.worktrees/` 与 `.physgate_reviews/` 写入本地 `.git/info/exclude`。
 
 ### 步骤 2：在新建集成分支建立冻结基准提交（新老仓库均必做，严禁重置已有分支！）
-先检查目标集成分支名 `physgate/<task-slug>` 是否已存在（`git show-ref --verify --quiet refs/heads/physgate/<task-slug>`）：若已存在，询问用户或改用带轮次后缀的新分支名（如 `physgate/<task-slug>-v2`），**严禁使用 `git checkout -B` 静默重置已有分支历史**！随后使用 `git switch -c` 创建新集成分支，精确暂存并提交三份基准契约文件，校验 `HEAD` 有效：
+先检查目标集成分支名 `physgate/<task-slug>` 是否已存在（`git show-ref --verify --quiet refs/heads/physgate/<task-slug>`）：若已存在，询问用户或改用带轮次后缀的新分支名（如 `physgate/<task-slug>-v2`），**严禁使用 `git checkout -B` 静默重置已有分支历史**！随后使用 `git switch -c` 创建新集成分支，精确暂存契约文件（仅当步骤 1.4 新建或安全更新了干净 `.gitignore` 时才一并 `git add .gitignore`），校验 `HEAD` 有效：
 ```bash
 git switch -c physgate/<task-slug>
-git add SPEC.md QA_RAW.md TICKETS.md .gitignore
+git add SPEC.md QA_RAW.md TICKETS.md
+# 仅在新建或原本干净的 .gitignore 上由本流程写入忽略规则时执行：git add .gitignore
 git commit -m "chore(physgate): freeze SPEC.md, QA_RAW.md, and TICKETS.md baseline"
 git rev-parse --verify HEAD
 ```

@@ -123,10 +123,13 @@ See [`docs/VERIFICATION.md`](./docs/VERIFICATION.md) for the dated test matrix a
 ### Option A: Install via `skills` CLI (Links `.agents/skills` & Symlinks Claude Code)
 
 ```bash
-# Project-scoped or explicit-agent install (verified in docs/VERIFICATION.md):
-npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
+# 1. From a local clone (empirically verified in docs/VERIFICATION.md):
+git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
+npx skills@latest add ~/Developer/PhysGate -s physgate -a claude-code -a codex -a opencode -y
 
-# Or user-global install across detected agents:
+# 2. Direct GitHub slug or user-global (-g) install
+# (remote --list verified; full remote slug & -g install marked 待核 until final release push to origin/main):
+npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
 npx skills@latest add oldsixxiaolv/PhysGate -g -s physgate -y
 ```
 
@@ -135,11 +138,11 @@ npx skills@latest add oldsixxiaolv/PhysGate -g -s physgate -y
 ```bash
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
 
-# macOS / Linux — Safe symlink (backs up any existing non-symlink directory instead of deleting it):
+# macOS / Linux — Safe symlink (backs up any existing non-symlink directory or file instead of deleting it):
 mkdir -p ~/.claude/skills ~/.agents/skills
 for dst in ~/.claude/skills/physgate ~/.agents/skills/physgate; do
   [ -L "$dst" ] && rm "$dst"
-  [ -d "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
+  [ -e "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
   ln -s ~/Developer/PhysGate/skills/physgate "$dst"
 done
 # (Prefer a standalone copy? Replace `ln -s` with `cp -R`.)
@@ -176,11 +179,11 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Reviewer A}), \quad \te
 
 *(Model IDs below are illustrative; resolve exact model IDs and `<provider>/<model>` prefixes against your host's live model inventory.)*
 
-| Role | Audits Code? | Host / Read-Only Transport | Example Frontier Model | Foundation Family |
+| Role | Audits Code? | Host / Read-Only Transport | Example Frontier Model (Resolve ID via Host Inventory) | Foundation Family |
 | :--- | :---: | :--- | :--- | :--- |
-| **Main AI (Executor)** | ❌ Excluded | `Claude Code` | **Claude Opus 5.5** (e.g., `claude-opus-5-5` / `claude-opus-5`) | `anthropic` |
-| **Reviewer A** | ✅ Blind Review | `Codex CLI` (`-s read-only`) | **Gemini 4 Carbon** (`gemini-4-carbon-high`) or **GPT-6 Astra** (`gpt-6-astra`) | `google` or `openai` |
-| **Reviewer B** | ✅ Blind Review | `OpenCode CLI` (`--agent plan`) | **MiniMax M3** (`<provider>/MiniMax-M3`) or **DeepSeek V4.1** (`<provider>/deepseek-v4.1`) | `minimax` or `deepseek` |
+| **Main AI (Executor)** | ❌ Excluded | `Claude Code` | **Claude Opus 5.5** (`<your-anthropic-model-id>`) | `anthropic` |
+| **Reviewer A** | ✅ Blind Review | `Codex CLI` (`-s read-only`) | **Gemini 4 Carbon** or **GPT-6 Astra** (`<your-reviewer-model-id>`) | `google` or `openai` |
+| **Reviewer B** | ✅ Blind Review | `OpenCode CLI` (`--agent plan`) | **MiniMax M3** or **DeepSeek V4.1** (`<provider>/<model-id>`) | `minimax` or `deepseek` |
 
 Preflight read-only connectivity check:
 
@@ -199,21 +202,21 @@ opencode run --agent plan -m <provider>/<model-id> "Reply with OK"
 
 [`examples/cape_virtual_temp/`](./examples/cape_virtual_temp/) provides a standalone reference benchmark illustrating the physics checks PhysGate enforces on an atmospheric thermodynamics micro-task: **computing pseudoadiabatic CAPE/CIN from Bolton (1980) on the canonical 20-level [`data/sounding.csv`](./examples/cape_virtual_temp/data/sounding.csv) profile and quantifying the Virtual Temperature Correction ($T_v$).**
 
-- **Canonical 20-Level CSV Diagnostics (`PC-01`, `PC-02`, `PC-04`)**: Verified CAPE with exact virtual temperature is **`3018 J/kg`** (`CIN = -67 J/kg`) vs. **`2740 J/kg`** (`CIN = -155 J/kg`) with dry-bulb temperature—a **`+278 J/kg` (`+10.1%`)** buoyancy boost (`-9.2%` bias relative to $T_v$ when omitted). Naive 100-hPa forward-step summation with dry-bulb $T$ yields **`3210 J/kg`** (`+193 J/kg` / `+6.4%` net combined error relative to $T_v$), while `PC-02` checks both the fundamental `R_d / c_pd` dry limit and saturated cloud-layer neutrality up to `250 hPa` (plus cold stratospheric ascent to `40 hPa`).
-- **Smithsonian Reference & Differential-ODE Consistency (`PC-03`)**: Cross-checks `e_s(T)` against **published Smithsonian Meteorological Tables values** (`0, 20, 30 °C`, `< 0.03 hPa`), verifies the Eq. (21)/(22) LCL saturation-crossing identity (`rel_err < 2.5e-3`), and checks formulation consistency inside the Kirchoff linear-$L_v(T)$ closure against an RK8 (`DOP853`) pseudoadiabatic lapse-rate ODE (expected negative `~−0.025 K` offset from `T_L := T_local` vs. Magnus saturation, bounded within the `±0.050 K` acceptance band).
+- **Canonical 20-Level CSV Diagnostics (`PC-01`, `PC-02`, `PC-04`)**: Verified CAPE with exact virtual temperature is **`3018 J/kg`** (`CIN = -67 J/kg`) vs. **`2740 J/kg`** (`CIN = -155 J/kg`) with dry-bulb temperature—a **`+278 J/kg` (`+10.1%`)** buoyancy boost (`-9.2%` bias relative to $T_v$ when omitted). Naive 100-hPa forward-step summation with dry-bulb $T$ yields **`3210 J/kg`** (`+193 J/kg` / `+6.4%` net combined error relative to $T_v$), while `PC-02` checks the fundamental `R_d / c_pd` dry limit (`0.0028 K` rounding gap vs. `0.2854`), independent `DOP853`-ODE saturated cloud-layer neutrality up to `250 hPa` (`max |ΔT| = 0.024 K`), sub-picokelvin deadband behavior, and cold stratospheric ascent to `40 hPa`.
+- **Smithsonian Reference & Differential-ODE Consistency (`PC-03`)**: Cross-checks `e_s(T)` against **published Smithsonian Meteorological Tables values** (`0, 20, 30 °C`, `< 0.03 hPa`), verifies the Eq. (21)/(22) LCL saturation-crossing identity (`rel_err < 2.5e-3`), and checks formulation consistency inside the Kirchhoff linear-$L_v(T)$ closure against an RK8 (`DOP853`) pseudoadiabatic lapse-rate ODE (observed sign-changing residual from `+0.009 K` near `700 hPa` through `0 K` near `500 hPa` to `-0.025 K` near `300 hPa`; `max |ΔT| = 0.025 K` within the post-hoc `±0.050 K` acceptance band).
 - **Illustrative Multi-Layer Subsidence Cap (`PC-05`)**: On a 360-level elevated-cap profile, integrating across both positive buoyancy layers recovers **`2854 J/kg`** vs. **`189 J/kg`** (`-2666 J/kg` / `-93.4%` missed) when naively stopping at the first equilibrium level.
 
 ![PhysGate CAPE & Virtual Temperature Diagnostics](./assets/cape_virtual_temp_demo.png)
 
 ![PhysGate Verification & Pitfall Audit](./assets/physgate_verification_summary.png)
 
-Run the physics suite (requires **Python >= 3.10** with `numpy`, `scipy`, `matplotlib`, `pytest`) and render figures to a temporary directory without mutating tracked assets:
+Run the physics suite inside an activated **Python >= 3.10** environment (`conda` / `venv` / `uv` — note that stock macOS `/usr/bin/python3` is `3.9.6` and lacks `numpy`, `scipy`, `matplotlib`, `pytest`) and render figures to a temporary directory without mutating tracked assets:
 
 ```bash
-# Using Python >= 3.10 (e.g., conda / venv / uv):
-python3 -m pip install -e .
-python3 -m pytest -v
-python3 examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
+# Inside an activated Python >= 3.10 environment (verify with `python -V`):
+python -m pip install -e .
+python -m pytest -v
+python examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
 ```
 
 ---
