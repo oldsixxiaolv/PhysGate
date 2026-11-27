@@ -1,0 +1,2 @@
+# Installs the declared minimal dependencies defined in repository-root pyproject.toml
+-e ../..

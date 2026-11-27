@@ -1,0 +1,15 @@
+[project]
+name = "physgate-examples"
+version = "0.2.0"
+description = "Reference atmospheric physics example and physics-constraint test suite for PhysGate"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["examples/cape_virtual_temp"]
+testpaths = ["examples/cape_virtual_temp"]

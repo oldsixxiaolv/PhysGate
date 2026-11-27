@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "physgate",
-  "version": "0.1.0",
-  "description": "Physics-gated research micro-task workflow (/physgate): dual-register Socratic alignment, executable physics test anchors, 2-4 vertical slices in isolated git worktrees, and cross-family multi-agent blind review.",
+  "version": "0.2.0",
+  "description": "PhysGate — Turn AI into a Physicist: dual-register Socratic alignment, executable physics test anchors, 2-4 vertical slices in isolated git worktrees, and cross-family multi-agent blind review (/physgate).",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
@@ -12,8 +12,8 @@
   "license": "MIT",
   "keywords": [
     "research",
-    "scientific-computing",
     "physics",
+    "scientific-computing",
     "socratic",
     "cross-model-review",
     "skills",

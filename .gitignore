@@ -20,6 +20,10 @@ env/
 # Git worktree scratch directories (created when running PhysGate in user projects)
 .worktrees/
 
+# Local ARIS review-loop traces & state
+.aris/
+review-stage/
+
 # Local environment secrets
 .env
 .env.*

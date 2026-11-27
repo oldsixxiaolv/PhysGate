@@ -1,0 +1,8 @@
+interface:
+  display_name: "PhysGate"
+  short_description: "Physics-gated scientific micro-task workflow"
+  brand_color: "#0284C7"
+  default_prompt: "Use $physgate to align physical assumptions, freeze executable physics constraints, and run cross-family blind review on this research micro-task."
+
+policy:
+  allow_implicit_invocation: false
