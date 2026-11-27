@@ -1,0 +1,24 @@
+{
+  "name": "physgate",
+  "version": "0.1.0",
+  "description": "Physics-gated research micro-task workflow (/physgate): dual-register Socratic alignment, executable physics constraints, 2-4 vertical slices, and cross-family blind review.",
+  "author": {
+    "name": "oldsixxiaolv",
+    "url": "https://github.com/oldsixxiaolv"
+  },
+  "homepage": "https://github.com/oldsixxiaolv/PhysGate",
+  "repository": "https://github.com/oldsixxiaolv/PhysGate",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "physics",
+    "scientific-computing",
+    "skills",
+    "workflow"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PhysGate",
+    "shortDescription": "Physics-gated scientific micro-task workflow (/physgate)"
+  }
+}

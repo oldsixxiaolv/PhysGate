@@ -1,0 +1,26 @@
+# OS & Editor metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Python / Scientific runtime caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Git worktree scratch directories (created when running PhysGate in user projects)
+.worktrees/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example

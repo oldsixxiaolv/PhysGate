@@ -1,0 +1,23 @@
+{
+  "name": "physgate",
+  "owner": {
+    "name": "oldsixxiaolv",
+    "url": "https://github.com/oldsixxiaolv"
+  },
+  "description": "PhysGate agent skill for physics-gated scientific computing micro-tasks.",
+  "plugins": [
+    {
+      "name": "physgate",
+      "source": "./",
+      "description": "Physics-gated research micro-task workflow: dual-register Socratic alignment, executable physics constraints, lightweight git-worktree slicing, and heterogeneous blind review (/physgate).",
+      "category": "research",
+      "keywords": [
+        "research",
+        "physics",
+        "scientific-computing",
+        "skills",
+        "code-review"
+      ]
+    }
+  ]
+}
