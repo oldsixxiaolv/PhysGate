@@ -7,9 +7,12 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Python / Scientific runtime caches
+# Python / Scientific runtime & build caches
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -17,8 +20,9 @@ __pycache__/
 venv/
 env/
 
-# Git worktree scratch directories (created when running PhysGate in user projects)
+# Git worktree & Stage-5 raw review scratch directories (created in user projects)
 .worktrees/
+.physgate_reviews/
 
 # Local ARIS review-loop traces & state
 .aris/
