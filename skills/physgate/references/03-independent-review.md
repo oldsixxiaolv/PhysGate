@@ -12,19 +12,19 @@
 ### 1.2 模型家族两两异构核验（含微调、蒸馏与代理别名溯源）
 联合审查必须调用 **至少 2 个外部审查智能体**（若用户在项目配置中指定了 $K \ge 2$ 个审查席位，则**全部 $K$ 个席位均为必选席位**），且必须按**实际运行的底层基座模型家族（Foundation Model Family）**满足两两异构：
 
-- **标准模型家族划分（9 大常见家族示例）**：
-  - `anthropic`（如 Claude Opus 5.5 / Claude Sonnet 5.5；*注：具体 CLI 模型 ID 以宿主实测清单为准，下同*）
-  - `google`（如 Gemini 4 Carbon / Gemini 4 Hydrogen）
-  - `minimax`（如 MiniMax M3 / MiniMax M3.1）
-  - `openai`（如 GPT-6 Astra / GPT-OSS-120B）
-  - `deepseek`（如 DeepSeek V4.1）
-  - `xai`（如 Grok 4.7）
+- **标准模型家族划分（9 大常见家族示例，具体模型 ID 须以宿主实测 `models` 清单为准）**：
+  - `anthropic`（如 Claude Opus 5.5 / Claude Sonnet 5 系列）
+  - `google`（如 Gemini 4 Carbon 系列）
+  - `minimax`（如 MiniMax M3 系列）
+  - `openai`（如 GPT-6 Astra / GPT-OSS 系列）
+  - `deepseek`（如 DeepSeek V4.1 系列）
+  - `xai`（如 Grok 系列）
   - `qwen`（通义千问系列）、`moonshot`（Kimi 系列）、`zhipu`（GLM 系列）等。
 - **硬性不等式（必须同时成立）**：
   1. $\text{Family}(\text{Reviewer}_i) \neq \text{Family}(\text{Main AI})\ \ (\forall i)$（任何审查模型均不得与主 AI 同属一家族）；
   2. $\text{Family}(\text{Reviewer}_i) \neq \text{Family}(\text{Reviewer}_j)\ \ (\forall i \neq j)$（各审查模型彼此之间也不得同属一家族）。
 - **微调、蒸馏与网关别名溯源规则（防伪装异构）**：
-  1. **调用外壳 ≠ 模型家族**：`OpenCode`、`Codex`、`Claude Code` 或第三方 API 路由仅是调用传输外壳（Transport），严禁凭工具名称推断家族！例如 `Claude Code` 若通过环境变量路由至 `MiniMax-M3`，其真实家族为 `minimax` 而非 `anthropic`；`Codex` 若通过网关路由至 `gemini-4-carbon-high`，其真实家族为 `google` 而非 `openai`。
+  1. **调用外壳 ≠ 模型家族**：`OpenCode`、`Codex`、`Claude Code` 或第三方 API 路由仅是调用传输外壳（Transport），严禁凭工具名称推断家族！例如 `Claude Code` 若通过环境变量路由至 `MiniMax M3`，其真实家族为 `minimax` 而非 `anthropic`；`Codex` 若通过网关路由至 `Gemini 4 Carbon`，其真实家族为 `google` 而非 `openai`。
   2. **微调与蒸馏模型按基座血统归类**：基于某一开源基座（如 Qwen、Llama、DeepSeek）微调或蒸馏的衍生模型，一律归入其**原始基座模型家族**；若基座血统不明（`unknown`），视为无法证实异构性，不得放行。
 
 ### 1.3 显式只读调用、预检取证与断连熔断红线（Fail-Closed, Zero Roleplay）

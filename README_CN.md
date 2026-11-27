@@ -123,10 +123,13 @@ PhysGate/
 ### 方式 A：通过 `skills` CLI 安装（自动配置 `.agents/skills` 并软链 Claude Code）
 
 ```bash
-# 指定智能体项目级安装（已在 docs/VERIFICATION.md 实测记录）：
-npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
+# 1. 从本地克隆仓库安装（已在 docs/VERIFICATION.md 完成真机实测）：
+git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
+npx skills@latest add ~/Developer/PhysGate -s physgate -a claude-code -a codex -a opencode -y
 
-# 或用户全局安装：
+# 2. 直接通过 GitHub 仓库标识或用户全局（-g）安装
+# （远端 --list 已实测通过；完整远端标识与 -g 全局安装在最终推送至 origin/main 前标为 待核）：
+npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
 npx skills@latest add oldsixxiaolv/PhysGate -g -s physgate -y
 ```
 
@@ -135,11 +138,11 @@ npx skills@latest add oldsixxiaolv/PhysGate -g -s physgate -y
 ```bash
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
 
-# macOS / Linux —— 安全软链接（若已存在非软链实体目录则自动备份，绝不盲目 rm -rf 误删本地修改）：
+# macOS / Linux —— 安全软链接（若已存在非软链目录或文件则自动备份，绝不盲目 rm -rf 误删本地修改）：
 mkdir -p ~/.claude/skills ~/.agents/skills
 for dst in ~/.claude/skills/physgate ~/.agents/skills/physgate; do
   [ -L "$dst" ] && rm "$dst"
-  [ -d "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
+  [ -e "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
   ln -s ~/Developer/PhysGate/skills/physgate "$dst"
 done
 # （若偏好独立拷贝副本，将 `ln -s` 替换为 `cp -R` 即可。）
@@ -176,11 +179,11 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Reviewer A}), \quad \te
 
 *(下表模型 ID 仅作示意，实际执行时请按本机宿主 `models` 清单解析真实模型 ID 与 `<provider>/<model>` 前缀。)*
 
-| 席位角色 | 是否参审 | 推荐只读调用通道 | 前沿模型示例 | 基座模型家族 |
+| 席位角色 | 是否参审 | 推荐只读调用通道 | 前沿模型示例（具体 ID 以宿主实测清单为准） | 基座模型家族 |
 | :--- | :---: | :--- | :--- | :--- |
-| **Main AI（执行方）** | ❌ 严禁参审 | `Claude Code` | **Claude Opus 5.5**（如 `claude-opus-5-5` / `claude-opus-5`） | `anthropic` |
-| **Reviewer A** | ✅ 独立盲审 | `Codex CLI`（`-s read-only`） | **Gemini 4 Carbon**（`gemini-4-carbon-high`）或 **GPT-6 Astra**（`gpt-6-astra`） | `google` 或 `openai` |
-| **Reviewer B** | ✅ 独立盲审 | `OpenCode CLI`（`--agent plan`） | **MiniMax M3**（`<provider>/MiniMax-M3`）或 **DeepSeek V4.1**（`<provider>/deepseek-v4.1`） | `minimax` 或 `deepseek` |
+| **Main AI（执行方）** | ❌ 严禁参审 | `Claude Code` | **Claude Opus 5.5**（`<your-anthropic-model-id>`） | `anthropic` |
+| **Reviewer A** | ✅ 独立盲审 | `Codex CLI`（`-s read-only`） | **Gemini 4 Carbon** 或 **GPT-6 Astra**（`<your-reviewer-model-id>`） | `google` 或 `openai` |
+| **Reviewer B** | ✅ 独立盲审 | `OpenCode CLI`（`--agent plan`） | **MiniMax M3** 或 **DeepSeek V4.1**（`<provider>/<model-id>`） | `minimax` 或 `deepseek` |
 
 只读连通性与模型回显预检：
 
@@ -199,20 +202,21 @@ opencode run --agent plan -m <provider>/<model-id> "Reply with OK"
 
 [`examples/cape_virtual_temp/`](./examples/cape_virtual_temp/) 提供了一个独立参考算例，演示 PhysGate 物理判据体系在标准 20 层探空廓线 [`data/sounding.csv`](./examples/cape_virtual_temp/data/sounding.csv) 上的定量核验效果：
 
-- **标准 20 层 CSV 同口径诊断（`PC-01`、`PC-02`、`PC-04`）**：精确虚温订正下 $\text{CAPE}_{T_v} = \mathbf{3018\ \text{J kg}^{-1}}$（$\text{CIN}_{T_v} = -67\ \text{J kg}^{-1}$），干球温度下 $\text{CAPE}_T = \mathbf{2740\ \text{J kg}^{-1}}$（$\text{CIN}_T = -155\ \text{J kg}^{-1}$）——开启虚温使正浮力增加 **`+278 J/kg`（相对干球 `+10.1%`；忽略虚温相对 $T_v$ 偏低 `-9.2%`）**；而粗网格 100-hPa 前向步长干球累加得出 **`3210 J/kg`**（相对 $T_v$ 基准产生 `+193 J/kg` / `+6.4%` 的离散与物理混合净偏差）。同时 `PC-02` 覆盖独立 `R_d / c_pd` 干极限、直达 `250 hPa` 的饱和云层中性检验以及 `40 hPa` 平流层深冷抬升鲁棒性检验。
-- **Smithsonian 标准表与微分方程形式一致性检验（`PC-03`）**：对比 **Smithsonian 气象表公开发表饱和水汽压真值**（`0, 20, 30 °C`，误差 `< 0.03 hPa`）、验证 Eq. (21)/(22) 抬升凝结高度混合比自洽恒等式（`rel_err < 2.5e-3`），并在 Kirchoff 线性潜热闭合框架内对比八阶 Runge–Kutta（`DOP853`）伪绝热递减率常微分方程（因 `T_L := T_local` 与 Magnus 饱和式差异在 `300 hPa` 附近呈现确定性负偏移 `~−0.025 K`，位于 `±0.050 K` 验收带内）。
+- **标准 20 层 CSV 同口径诊断（`PC-01`、`PC-02`、`PC-04`）**：精确虚温订正下 $\text{CAPE}_{T_v} = \mathbf{3018\ \text{J kg}^{-1}}$（$\text{CIN}_{T_v} = -67\ \text{J kg}^{-1}$），干球温度下 $\text{CAPE}_T = \mathbf{2740\ \text{J kg}^{-1}}$（$\text{CIN}_T = -155\ \text{J kg}^{-1}$）——开启虚温使正浮力增加 **`+278 J/kg`（相对干球 `+10.1%`；忽略虚温相对 $T_v$ 偏低 `-9.2%`）**；而粗网格 100-hPa 前向步长干球累加得出 **`3210 J/kg`**（相对 $T_v$ 基准产生 `+193 J/kg` / `+6.4%` 的离散与物理混合净偏差）。同时 `PC-02` 覆盖独立 `R_d / c_pd` 干极限（相对 `0.2854` 舍入差 `0.0028 K`）、独立 `DOP853` 常微分方程构造的 `950 → 250 hPa` 饱和云层中性检验（`max |ΔT| = 0.024 K`）、亚皮开尔文死区去噪及 `40 hPa` 平流层深冷抬升鲁棒性检验。
+- **Smithsonian 标准表与微分方程形式一致性检验（`PC-03`）**：对比 **Smithsonian 气象表公开发表饱和水汽压真值**（`0, 20, 30 °C`，误差 `< 0.03 hPa`）、验证 Eq. (21)/(22) 抬升凝结高度混合比自洽恒等式（`rel_err < 2.5e-3`），并在 Kirchhoff 线性潜热闭合框架内对比八阶 Runge–Kutta（`DOP853`）伪绝热递减率常微分方程（实测残差随气压变号：`700 hPa` 附近 `+0.009 K`、`500 hPa` 附近过零、`300 hPa` 附近达 `-0.025 K`，最大绝对偏差 `0.025 K` 位于事后设定的 `±0.050 K` 验收带内）。
 - **双正浮力层逆温干夹层算例（`PC-05` 示意）**：在 360 层加密逆温算例上，分段累加全部正浮力层可完整恢复 **`2854 J/kg`**（若在首个平衡高度即停止积分则仅得 **`189 J/kg`**，漏算 `-2666 J/kg` / `-93.4%`）。
 
 ![PhysGate 大气探空 CAPE 与虚温订正诊断图](./assets/cape_virtual_temp_demo.png)
 
 ![PhysGate 物理门控纠偏与形式一致性核验图](./assets/physgate_verification_summary.png)
 
-在本地运行测试套件（需 **Python >= 3.10** 环境，如 `conda` / `venv` / `uv`）并将诊断图渲染至临时目录（不污染已追踪图片）：
+在已激活的 **Python >= 3.10** 环境（如 `conda` / `venv` / `uv`，包含 `numpy`、`scipy`、`matplotlib`、`pytest`；注意 macOS 系统自带 `/usr/bin/python3` 为 `3.9.6`，需先切换至 `>= 3.10` 环境）中运行测试套件并将诊断图渲染至临时目录（不污染已追踪图片）：
 
 ```bash
-python3 -m pip install -e .
-python3 -m pytest -v
-python3 examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
+# 在已激活的 Python >= 3.10 环境中执行（先通过 `python -V` 确认版本）：
+python -m pip install -e .
+python -m pytest -v
+python examples/cape_virtual_temp/generate_figures.py --out-dir /tmp/physgate_figs
 ```
 
 ---

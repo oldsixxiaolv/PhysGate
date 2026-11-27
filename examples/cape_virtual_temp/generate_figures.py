@@ -1,8 +1,12 @@
 """Generate high-resolution scientific showcase figures for PhysGate README.
 
-All standard-sounding numbers are computed directly on the canonical 20-level
-`data/sounding.csv` grid so figures, tests, and README prose share a single
-grid basis with zero hard-coded outcome or percentage literals.
+Grid & Benchmark Basis:
+- Figure 1(a) and the three CSV bars in Figure 2(a) use the canonical 20-level
+  `data/sounding.csv` grid (identical to pytest and README prose).
+- Figure 1(b) and the two elevated-cap bars in Figure 2(a) include the 360-level
+  synthetic subsidence-cap profile illustrating PC-05 multi-layer recovery.
+- Figure 2(b) evaluates PC-03 formulation consistency from `PC03_SURFACE` using
+  constants and the DOP853 ODE imported directly from `test_physics_constraints`.
 """
 
 from __future__ import annotations
@@ -12,31 +16,37 @@ from pathlib import Path
 from matplotlib.ticker import NullFormatter, ScalarFormatter
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.integrate import solve_ivp
 
 from cape_bolton1980 import (
-    C_PD,
-    EPSILON,
     R_D,
-    R_V,
     compute_surface_cape_cin,
     lcl_bolton1980,
     load_sounding_csv,
     parcel_ascent_profile,
 )
-from test_physics_constraints import ALL_PHYSICS_TESTS, DATA_CSV
+from test_physics_constraints import (
+    ALL_PHYSICS_TESTS,
+    DATA_CSV,
+    PC03_ACCEPTANCE_BAND_K,
+    PC03_SURFACE,
+    integrate_pseudoadiabat_ode_rk8,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ASSETS = ROOT / "assets"
 
 
-def run_live_physics_suite() -> tuple[int, int]:
-    """Execute every PC-01..PC-05 test function in-process (fail-closed on any error)."""
+def run_live_physics_suite() -> tuple[int, int, list[str]]:
+    """Execute each PC-01..PC-05 test function independently and record pass/failure counts."""
     passed = 0
+    failures: list[str] = []
     for fn in ALL_PHYSICS_TESTS:
-        fn()
-        passed += 1
-    return passed, len(ALL_PHYSICS_TESTS)
+        try:
+            fn()
+            passed += 1
+        except Exception as exc:
+            failures.append(f"{fn.__name__}: {exc}")
+    return passed, len(ALL_PHYSICS_TESTS), failures
 
 
 def setup_style() -> None:
@@ -105,23 +115,24 @@ def make_figure_1_cape_diagnostics(out_dir: Path) -> dict[str, float]:
     ax1.plot(t_p, pg_d, color="#F97316", lw=1.6, ls="--", label=r"Parcel Dry-Bulb $T_p$")
     ax1.plot(t_vp, pg, color="#DC2626", lw=2.4, label=r"Parcel Virtual $T_{vp}$")
 
-    # Insert exact LFC & EL zero-crossings for clean shading on the 20-level sounding
+    # Resample piecewise-linear ln(p) profile solely for clean fill_betweenx polygon shading
     pg_dense_vis = np.exp(np.linspace(np.log(float(p[0])), np.log(float(p[-1])), 300))
     t_ve_vis = np.interp(np.log(pg_dense_vis)[::-1], np.log(pg)[::-1], t_ve[::-1])[::-1]
     t_vp_vis = np.interp(np.log(pg_dense_vis)[::-1], np.log(pg)[::-1], t_vp[::-1])[::-1]
     pos_mask = t_vp_vis > t_ve_vis
-    cin_mask = (pg_dense_vis >= (res_tv.p_lfc_hpa or 800.0)) & (t_vp_vis < t_ve_vis)
+    cin_mask = (pg_dense_vis >= (res_tv.p_lfc_hpa if res_tv.p_lfc_hpa is not None else 800.0)) & (t_vp_vis < t_ve_vis)
     ax1.fill_betweenx(pg_dense_vis, t_ve_vis, t_vp_vis, where=pos_mask, color="#FCA5A5", alpha=0.50, label=f"CAPE ($T_v$): {res_tv.cape:.0f} J/kg")
     ax1.fill_betweenx(pg_dense_vis, t_vp_vis, t_ve_vis, where=cin_mask, color="#60A5FA", alpha=0.70, label=f"CIN ($T_v$): {res_tv.cin:.0f} J/kg")
 
-    for label, p_lvl, col, x_txt, y_mult in [
-        (f"LCL ({res_tv.p_lcl_hpa:.0f} hPa)", res_tv.p_lcl_hpa, "#0284C7", -23.0, 0.985),
-        (f"LFC ({res_tv.p_lfc_hpa:.0f} hPa)", res_tv.p_lfc_hpa or 0.0, "#15803D", -23.0, 0.985),
-        (f"EL ({res_tv.p_el_hpa:.0f} hPa)", res_tv.p_el_hpa or 0.0, "#7C3AED", -42.0, 0.965),
-    ]:
-        if p_lvl > 0:
+    level_markers: list[tuple[str, float | None, str, float, float]] = [
+        ("LCL", res_tv.p_lcl_hpa, "#0284C7", -18.5, 0.985),
+        ("LFC", res_tv.p_lfc_hpa, "#15803D", -18.5, 0.985),
+        ("EL", res_tv.p_el_hpa, "#7C3AED", -42.0, 0.965),
+    ]
+    for name, p_lvl, col, x_txt, y_mult in level_markers:
+        if p_lvl is not None and p_lvl > 0:
             ax1.axhline(p_lvl, color=col, lw=1.15, ls=":")
-            ax1.text(x_txt, p_lvl * y_mult, label, fontsize=8.4, fontweight="bold", color=col)
+            ax1.text(x_txt, p_lvl * y_mult, f"{name} ({p_lvl:.0f} hPa)", fontsize=8.4, fontweight="bold", color=col)
 
     delta_cape = res_tv.cape - res_dry.cape
     pct_boost = 100.0 * delta_cape / res_dry.cape
@@ -212,35 +223,17 @@ def make_figure_1_cape_diagnostics(out_dir: Path) -> dict[str, float]:
     }
 
 
-def make_figure_2_physgate_audit(metrics: dict[str, float], live_counts: tuple[int, int], out_dir: Path) -> None:
-    p0, t0, td0 = 1000.0, 302.15, 296.15
+def make_figure_2_physgate_audit(
+    metrics: dict[str, float],
+    live_counts: tuple[int, int, list[str]],
+    out_dir: Path,
+) -> None:
+    p0, t0, td0 = PC03_SURFACE
     p_lcl, t_lcl, _ = lcl_bolton1980(p0, t0, td0)
     p_eval = np.linspace(p_lcl, 200.0, 80)
     t_bolton, _, _, _ = parcel_ascent_profile(p_eval, p0, t0, td0)
-
-    def dT_dlnp(ln_p: float, y: list[float]) -> list[float]:
-        T = y[0]
-        p_pa = np.exp(ln_p)
-        t_c = T - 273.15
-        lv = 2.501e6 - 2370.0 * t_c
-        es_pa = 610.94 * np.exp(17.625 * t_c / (t_c + 243.04))
-        rs = EPSILON * es_pa / (p_pa - es_pa)
-        pfac = p_pa / (p_pa - es_pa)
-        c_pm = C_PD + rs * 1875.0
-        numer = (R_D * T + lv * rs) * pfac
-        denom = c_pm + (lv * lv * rs) / (R_V * T * T) * pfac
-        return [numer / denom]
-
-    sol = solve_ivp(
-        dT_dlnp,
-        t_span=(np.log(p_lcl * 100.0), np.log(200.0 * 100.0)),
-        y0=[t_lcl],
-        t_eval=np.log(p_eval * 100.0),
-        method="DOP853",
-        rtol=1e-11,
-        atol=1e-12,
-    )
-    residual_k = t_bolton - sol.y[0]
+    t_ode = integrate_pseudoadiabat_ode_rk8(p_eval, p_lcl, t_lcl)
+    residual_k = t_bolton - t_ode
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.1), dpi=240)
 
@@ -279,41 +272,51 @@ def make_figure_2_physgate_audit(metrics: dict[str, float], live_counts: tuple[i
         elif idx_b == 2:
             diff = val - ref_tv
             pct = 100.0 * diff / ref_tv
-            if abs(diff - pct * ref_tv / 100.0) > 1e-9:
-                raise RuntimeError("Percentage self-check failed.")
             tag = f"{val:.0f} J/kg ({diff:+.0f}, {pct:+.1f}% vs Tv)"
         elif idx_b == 3:
             diff = val - ref_tv
             pct = 100.0 * diff / ref_tv
-            if abs(diff - pct * ref_tv / 100.0) > 1e-9:
-                raise RuntimeError("Percentage self-check failed.")
             tag = f"{val:.0f} J/kg ({diff:+.0f}, {pct:+.1f}% net vs Tv)"
         else:
             tag = f"{val:.0f} J/kg (Verified Baseline)"
         ax1.text(val + 30, bar.get_y() + bar.get_height() / 2, tag, va="center", fontsize=8.2, fontweight="bold", color="#0F172A")
 
+    band = PC03_ACCEPTANCE_BAND_K
     ax2.axvline(0.0, color="#334155", lw=1.0)
-    ax2.axvspan(-0.05, 0.05, color="#DCFCE7", alpha=0.65, label="PC-03 Acceptance Band (±0.050 K)")
-    ax2.axvline(-0.05, color="#16A34A", lw=1.2, ls="--")
-    ax2.axvline(0.05, color="#16A34A", lw=1.2, ls="--")
+    ax2.axvspan(-band, band, color="#DCFCE7", alpha=0.65, label=f"PC-03 Acceptance Band (±{band:.3f} K)")
+    ax2.axvline(-band, color="#16A34A", lw=1.2, ls="--")
+    ax2.axvline(band, color="#16A34A", lw=1.2, ls="--")
     ax2.plot(residual_k, p_eval, color="#0284C7", lw=2.4, label=r"$T_{\mathrm{Bolton43}}(p) - T_{\mathrm{ODE\text{-}RK8}}(p)$")
 
     max_err = float(np.max(np.abs(residual_k)))
-    n_pass, n_total = live_counts
+    n_pass, n_total, failures = live_counts
+    if not failures:
+        box_text = (
+            f"Live In-Process Suite (Per-Test Count):\n"
+            f"• Smithsonian e_s + LCL + RK8 ODE\n"
+            f"• Max |ΔT| (LCL→200 hPa): {max_err:.3f} K\n"
+            f"• Test Functions Passed: {n_pass} / {n_total}"
+        )
+        box_fc, box_ec = "#F0FDF4", "#16A34A"
+    else:
+        box_text = (
+            f"Live In-Process Suite FAILED:\n"
+            f"• Test Functions Passed: {n_pass} / {n_total}\n"
+            f"• First error: {failures[0][:42]}"
+        )
+        box_fc, box_ec = "#FEF2F2", "#DC2626"
+
     ax2.text(
         0.04,
         0.07,
-        f"Live In-Process Check (Fail-Closed):\n"
-        f"• Smithsonian e_s + LCL + RK8 ODE\n"
-        f"• Max |ΔT| (LCL→200 hPa): {max_err:.3f} K\n"
-        f"• Test Functions Passed: {n_pass} / {n_total}",
+        box_text,
         transform=ax2.transAxes,
         fontsize=8.6,
-        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#F0FDF4", "edgecolor": "#16A34A", "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.45", "facecolor": box_fc, "edgecolor": box_ec, "lw": 1.2},
     )
 
     format_pressure_axis(ax2, [900, 800, 700, 500, 400, 300, 200], (960, 200))
-    ax2.set_xlim(-0.075, 0.075)
+    ax2.set_xlim(-1.5 * band, 1.5 * band)
     ax2.set_xlabel(r"Moist-Adiabat Temperature Residual $\Delta T$ (K)", fontsize=10.5, fontweight="bold")
     ax2.set_ylabel("Pressure $p$ (hPa, log scale)", fontsize=10.5, fontweight="bold")
     ax2.set_title("(b) PC-03 Formulation Consistency & Smithsonian Check", fontsize=11.0, fontweight="bold", pad=10)
@@ -341,6 +344,8 @@ def main() -> None:
     m = make_figure_1_cape_diagnostics(args.out_dir)
     make_figure_2_physgate_audit(m, live_counts, args.out_dir)
     print(f"Live checks: {live_counts[0]}/{live_counts[1]} PASS | Metrics:", m)
+    if live_counts[2]:
+        raise RuntimeError("Physics constraint failures detected:\n" + "\n".join(live_counts[2]))
 
 
 if __name__ == "__main__":

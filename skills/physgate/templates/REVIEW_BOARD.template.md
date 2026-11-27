@@ -15,11 +15,11 @@
 
 | 席位角色 | 是否参审 | 调用通道（CLI / MCP） | 实测底层模型 ID（含基座血统说明） | 基座模型家族（Family） | Preflight 实测回显证据（粘贴 `model:` / `modelUsage` 原文） | 两两异构核验结论 |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| **Main AI（执行方）** | ❌ 严禁参审 | `<如 Claude Code>` | `<如 claude-opus-5-5>` | `<如 anthropic>` | `<宿主当前会话模型标识>` | `基准参照（被审方）` |
-| **Reviewer A（审稿人 1）** | ✅ 独立盲审 | `<如 Codex CLI / MCP>` | `<如 gemini-4-carbon-high 或 gpt-6-astra>` | `<如 google 或 openai>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
-| **Reviewer B（审稿人 2）** | ✅ 独立盲审 | `<如 OpenCode CLI>` | `<如 MiniMax-M3 或 deepseek-v4.1>` | `<如 minimax 或 deepseek>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
+| **Main AI（执行方）** | ❌ 严禁参审 | `<如 Claude Code>` | `<宿主实测 model_id，如 Claude Opus 5.5 对应 ID>` | `<如 anthropic>` | `<宿主当前会话模型标识>` | `基准参照（被审方）` |
+| **Reviewer A（审稿人 1）** | ✅ 独立盲审 | `<如 Codex CLI / MCP>` | `<宿主实测 model_id，如 Gemini 4 Carbon / GPT-6 Astra 对应 ID>` | `<如 google 或 openai>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
+| **Reviewer B（审稿人 2）** | ✅ 独立盲审 | `<如 OpenCode CLI>` | `<宿主实测 provider/model，如 MiniMax M3 / DeepSeek V4.1 对应 ID>` | `<如 minimax 或 deepseek>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
 | *(可选 Reviewer C...)* | *(按需扩展)* | `<...>` | `<...>` | `<...>` | `<...>` | `<待实测核验后填写: PASS / FAIL>` |
-| **Clerk（独立书记员）** | ❌ 仅原话归类 | `<独立全新上下文子 Agent>` | `<如实记录>` | `<不发表评审意见>` | `<已核对 raw_reviewer_*.md 行数/字节一致>` | `Non-Voting Clerk` |
+| **Clerk（独立书记员）** | ❌ 仅原话归类 | `<独立全新上下文子 Agent>` | `<如实记录>` | `<不发表评审意见>` | `<待独立书记员实测填写：核对 raw_reviewer_*.{md,json} 行数/字节结果>` | `Non-Voting Clerk` |
 
 ---
 
@@ -86,6 +86,6 @@
 
 ---
 
-## 5. Stage 6 / Stage 7 重大变更增量盲审复核记录（Delta Blind Verification，按需追加）
+## 5. Stage 6 / Stage 7 变更强制只读增量盲审复核记录（Mandatory Delta Blind Verification）
 
-> *若 Stage 6 修复或 Stage 7 人类补充条件重写了核心求解逻辑或修改了 `PC-XX` 测试脚本，在此原样追加外部异构审稿人对增量文件的只读复核原文。*
+> *凡 Stage 6 修复或 Stage 7 人类补充条件对任何业务求解代码、`PC-XX` / `PC-NEW-XX` 测试脚本或 `SPEC.md` 条目作出了修改，均须调用原外部异构审查席位执行只读增量复核（严禁主 AI 以“改动很小”为由跳过），并在此一字不改追加各席位复核原文。*

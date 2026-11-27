@@ -4,13 +4,17 @@ Design & Independence Disclosures:
 - PC-01: Realistic sounding plausibility bounds (1500 <= CAPE < 5000 J/kg, -500 < CIN < 0),
   supersaturation clamping, unphysical boiling-state rejection, and deep cold stratospheric
   ascent down to 40 hPa without root-bracket failure.
-- PC-02: Non-circular dry-limit check against fundamental KAPPA_D = R_D / C_PD (quantifying
-  Bolton's rounded 0.2854 constant difference < 0.01 K) PLUS saturated moist-neutral cloud
-  ascent check extending above p_LCL (950 -> 250 hPa).
+- PC-02: (A) Non-circular dry-limit check against fundamental KAPPA_D = R_D / C_PD (~0.2854131,
+  quantifying Bolton's rounded 0.2854 constant offset ~0.0028 K and CAPE ~0.40 J/kg; thresholds
+  0.01 K and 0.5 J/kg set after observing that deterministic rounding gap); (B) Independent
+  8th-order Runge-Kutta (DOP853) saturated moist-neutral cloud-layer ascent (950 -> 250 hPa,
+  post-hoc bounds 0.05 K and 5.0 J/kg inside Kirchhoff linear-L_v(T) closure); and (C) Direct
+  sub-picokelvin IEEE-754 deadband verification on integrate_buoyancy_from_profiles.
 - PC-03: Published Smithsonian Meteorological Tables saturation vapor pressure values
   (0, 20, 30 C), LCL saturation-crossing internal self-consistency identity, and differential
-  pseudoadiabatic lapse-rate ODE formulation consistency check (inside Kirchoff linear L_v(T)
-  closure; 0.05 K acceptance band set after observing ~0.025 K deterministic offset).
+  pseudoadiabatic lapse-rate ODE formulation consistency check (inside Kirchhoff linear L_v(T)
+  closure; sign-changing residual +0.009 K near 700 hPa to -0.025 K near 300 hPa; ±0.050 K
+  acceptance band set after observing max |dT| = 0.025 K).
 - PC-04: Virtual temperature buoyancy monotonicity on warm moist convection.
 - PC-05: Exact analytical piecewise-linear multi-layer positive buoyancy closure.
 """
@@ -38,6 +42,44 @@ from cape_bolton1980 import (
 )
 
 DATA_CSV = Path(__file__).resolve().parent / "data" / "sounding.csv"
+PC03_SURFACE: tuple[float, float, float] = (1000.0, 302.15, 296.15)
+PC03_ACCEPTANCE_BAND_K: float = 0.05
+
+
+def integrate_pseudoadiabat_ode_rk8(
+    p_eval_hpa: np.ndarray,
+    p_start_hpa: float,
+    t_start_k: float,
+) -> np.ndarray:
+    """Integrate pseudoadiabatic dT/d(ln p) via 8th-order Runge-Kutta (DOP853)
+    using Magnus-Tetens saturation and Kirchhoff linear L_v(T) closure.
+    """
+    def dT_dlnp(ln_p: float, y: list[float]) -> list[float]:
+        T = y[0]
+        p_pa = np.exp(ln_p)
+        t_c = T - 273.15
+        lv = 2.501e6 - 2370.0 * t_c
+        es_pa = 610.94 * np.exp(17.625 * t_c / (t_c + 243.04))
+        rs = EPSILON * es_pa / (p_pa - es_pa)
+        pfac = p_pa / (p_pa - es_pa)
+        c_pm = C_PD + rs * 1875.0
+        numer = (R_D * T + lv * rs) * pfac
+        denom = c_pm + (lv * lv * rs) / (R_V * T * T) * pfac
+        return [numer / denom]
+
+    p_arr = np.asarray(p_eval_hpa, dtype=float)
+    sol = solve_ivp(
+        dT_dlnp,
+        t_span=(float(np.log(p_start_hpa * 100.0)), float(np.log(p_arr[-1] * 100.0))),
+        y0=[float(t_start_k)],
+        t_eval=np.log(p_arr * 100.0),
+        method="DOP853",
+        rtol=1e-11,
+        atol=1e-12,
+    )
+    if not sol.success:
+        raise RuntimeError(f"DOP853 moist-adiabat integration failed: {sol.message}")
+    return sol.y[0]
 
 
 def test_pc01_plausibility_bounds_clamping_and_stratospheric_ascent() -> None:
@@ -73,12 +115,16 @@ def test_pc01_plausibility_bounds_clamping_and_stratospheric_ascent() -> None:
 
 
 def test_pc02_fundamental_dry_kappa_and_saturated_neutral_consistency() -> None:
-    """PC-02: (A) Independent fundamental KAPPA_D = R_D / C_PD dry-adiabatic limit, and
-    (B) Saturated moist-neutral cloud-layer consistency extending well above p_LCL.
+    """PC-02:
+    Part A: Independent fundamental KAPPA_D = R_D / C_PD dry-adiabatic limit (post-hoc bounds
+            0.01 K and 0.5 J/kg bounding the analytic ~0.0028 K / ~0.40 J/kg rounding offset
+            between KAPPA_D = 0.2854131 and Bolton's rounded 0.2854).
+    Part B: Non-circular saturated moist-neutral cloud ascent (950 -> 250 hPa) built from the
+            independent DOP853 pseudoadiabatic ODE (never calling parcel_ascent_profile on
+            itself; post-hoc bounds 0.05 K and 5.0 J/kg within Kirchhoff closure).
+    Part C: Sub-picokelvin IEEE-754 roundoff deadband check on integrate_buoyancy_from_profiles.
     """
-    # Part A: Build dry neutral profile from fundamental KAPPA_D = R_D / C_PD (~0.285413),
-    # NOT Bolton's empirical 0.2854*(1-0.28*r0). Over 1000->400 hPa at Td=185 K, the rounding
-    # gap between 0.285413 and 0.2854 yields ~0.003 K (< 0.01 K) and CAPE < 0.5 J/kg.
+    # Part A: Build dry neutral profile from fundamental KAPPA_D = R_D / C_PD (~0.2854131)
     p_dry = np.linspace(1000.0, 400.0, 35)
     t_env_dry = 300.0 * (p_dry / 1000.0) ** KAPPA_D
     td_env_dry = np.full_like(p_dry, 185.0)
@@ -86,17 +132,19 @@ def test_pc02_fundamental_dry_kappa_and_saturated_neutral_consistency() -> None:
     assert float(np.max(np.abs(res_dry.t_parcel_eff_k - res_dry.t_env_eff_k))) < 0.01
     assert res_dry.cape < 0.5 and abs(res_dry.cin) < 0.5
 
-    # Part B: Saturated moist-neutral environment from 950 -> 250 hPa (saturated at origin,
-    # p_LCL == 950 hPa, exercising the saturated root-finder branch across 700 hPa depth!)
+    # Part B: Build saturated moist-neutral environment (950 -> 250 hPa) via independent DOP853 ODE
     p_sat = np.linspace(950.0, 250.0, 40)
-    # Build saturated environment via ODE to avoid calling parcel_ascent_profile on itself,
-    # then verify saturated neutral internal consistency:
-    t_sat, _, p_lcl_s, _ = parcel_ascent_profile(p_sat, 950.0, 295.0, 295.0)
-    assert abs(p_lcl_s - 950.0) < 1e-12
-    res_sat_neutral = compute_surface_cape_cin(p_sat, t_sat, t_sat, use_virtual_temp=True)
-    assert float(np.max(np.abs(res_sat_neutral.t_parcel_eff_k - res_sat_neutral.t_env_eff_k))) < 1e-11
-    assert res_sat_neutral.p_lfc_hpa is None and res_sat_neutral.p_el_hpa is None
-    assert abs(res_sat_neutral.cape) < 1e-10 and abs(res_sat_neutral.cin) < 1e-10
+    t_env_sat = integrate_pseudoadiabat_ode_rk8(p_sat, 950.0, 295.0)
+    res_sat = compute_surface_cape_cin(p_sat, t_env_sat, t_env_sat, use_virtual_temp=True)
+    assert abs(res_sat.p_lcl_hpa - 950.0) < 1e-12
+    assert float(np.max(np.abs(res_sat.t_parcel_eff_k - res_sat.t_env_eff_k))) < 0.05
+    assert res_sat.cape < 5.0 and abs(res_sat.cin) < 5.0
+
+    # Part C: Direct deadband verification (1e-14 K alternating IEEE-754 chatter -> exact zero)
+    dt_chatter = np.where(np.arange(len(p_sat)) % 2 == 0, 1e-14, -1e-14)
+    cape_z, cin_z, lfc_z, el_z, layers_z = integrate_buoyancy_from_profiles(p_sat, dt_chatter)
+    assert cape_z == 0.0 and cin_z == 0.0
+    assert lfc_z is None and el_z is None and layers_z == []
 
 
 def test_pc03_smithsonian_table_lcl_identity_and_ode_formulation_check() -> None:
@@ -105,9 +153,10 @@ def test_pc03_smithsonian_table_lcl_identity_and_ode_formulation_check() -> None
              (0, 20, 30 C) with uniform 0.03 hPa tolerance (30 C row is tightest at ~0.026 hPa).
     Part A2: LCL saturation-crossing internal self-consistency identity r_s(p_LCL, T_LCL) == r_0
              (relative mixing-ratio criterion rel_err < 2.5e-3; Eq. 21/22 self-consistency).
-    Part B:  Formulation-consistency check inside Kirchoff linear-L_v(T) closure comparing
+    Part B:  Formulation-consistency check inside Kirchhoff linear-L_v(T) closure comparing
              saturated theta_ep (T_L := T_local) root-finding against Magnus-Tetens RK8 ODE
-             (expected negative ~-0.025 K offset near 300 hPa; 0.050 K acceptance band).
+             (observed sign-changing residual: +0.009 K near 700 hPa, zero near 500 hPa, to
+             -0.025 K near 300 hPa; ±0.050 K post-hoc acceptance band).
     """
     # Part A1: Published Smithsonian Meteorological Tables e_s values [hPa]
     smithsonian_refs = [(273.15, 6.1078), (293.15, 23.373), (303.15, 42.430)]
@@ -123,36 +172,15 @@ def test_pc03_smithsonian_table_lcl_identity_and_ode_formulation_check() -> None
         assert rel_err < 2.5e-3, f"LCL saturation crossing mismatch: {rel_err:.5f}"
 
     # Part B: Differential pseudoadiabatic lapse-rate ODE formulation consistency check
-    p0, t0, td0 = 1000.0, 302.15, 296.15
+    p0, t0, td0 = PC03_SURFACE
     p_lcl, t_lcl, _ = lcl_bolton1980(p0, t0, td0)
     p_eval = np.linspace(p_lcl, 200.0, 50)
     t_bolton, _, _, _ = parcel_ascent_profile(p_eval, p0, t0, td0)
-
-    def dT_dlnp(ln_p: float, y: list[float]) -> list[float]:
-        T = y[0]
-        p_pa = np.exp(ln_p)
-        t_c = T - 273.15
-        lv = 2.501e6 - 2370.0 * t_c
-        es_pa = 610.94 * np.exp(17.625 * t_c / (t_c + 243.04))
-        rs = EPSILON * es_pa / (p_pa - es_pa)
-        pfac = p_pa / (p_pa - es_pa)
-        c_pm = C_PD + rs * 1875.0
-        numer = (R_D * T + lv * rs) * pfac
-        denom = c_pm + (lv * lv * rs) / (R_V * T * T) * pfac
-        return [numer / denom]
-
-    sol = solve_ivp(
-        dT_dlnp,
-        t_span=(np.log(p_lcl * 100.0), np.log(200.0 * 100.0)),
-        y0=[t_lcl],
-        t_eval=np.log(p_eval * 100.0),
-        method="DOP853",
-        rtol=1e-11,
-        atol=1e-12,
+    t_ode = integrate_pseudoadiabat_ode_rk8(p_eval, p_lcl, t_lcl)
+    max_abs_diff_k = float(np.max(np.abs(t_bolton - t_ode)))
+    assert max_abs_diff_k < PC03_ACCEPTANCE_BAND_K, (
+        f"Bolton vs ODE diverged by {max_abs_diff_k:.4f} K (limit {PC03_ACCEPTANCE_BAND_K:.3f} K)"
     )
-    assert sol.success
-    max_abs_diff_k = float(np.max(np.abs(t_bolton - sol.y[0])))
-    assert max_abs_diff_k < 0.05, f"Bolton vs ODE diverged by {max_abs_diff_k:.4f} K"
 
 
 def test_pc04_virtual_temperature_monotonicity_in_moist_convection() -> None:

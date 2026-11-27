@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "physgate-examples"
 version = "0.2.0"
@@ -9,6 +13,10 @@ dependencies = [
     "matplotlib>=3.8",
     "pytest>=8.0",
 ]
+
+[tool.setuptools]
+package-dir = {"" = "examples/cape_virtual_temp"}
+py-modules = ["cape_bolton1980"]
 
 [tool.pytest.ini_options]
 pythonpath = ["examples/cape_virtual_temp"]
