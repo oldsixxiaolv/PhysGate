@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" width="100%" role="img" aria-label="zsh — ~/research/bolton1980 — PhysGate Manual Session">
+  <defs>
+    <style>
+      /* 0%..28% holds full readable session on page load; 32%..100% replays the 5-beat session */
+      @media (prefers-reduced-motion: no-preference) {
+        .b1 { animation: beat1 16s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+        .b2 { animation: beat2 16s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+        .b3 { animation: beat3 16s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+        .b4 { animation: beat4 16s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+        .b5 { animation: beat5 16s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+        .prog {
+          transform-origin: 0px 44px;
+          animation: progBar 16s linear infinite;
+        }
+      }
+      @keyframes progBar {
+        0%, 28% { transform: scaleX(1); opacity: 0.9; }
+        30% { transform: scaleX(0); opacity: 0.9; }
+        86%, 100% { transform: scaleX(1); opacity: 0.9; }
+      }
+      @keyframes beat1 {
+        0%, 28% { opacity: 1; transform: translateY(0); }
+        31%, 33% { opacity: 0; transform: translateY(5px); }
+        38%, 100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes beat2 {
+        0%, 28% { opacity: 1; transform: translateY(0); }
+        31%, 47% { opacity: 0; transform: translateY(5px); }
+        52%, 100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes beat3 {
+        0%, 28% { opacity: 1; transform: translateY(0); }
+        31%, 60% { opacity: 0; transform: translateY(5px); }
+        65%, 100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes beat4 {
+        0%, 28% { opacity: 1; transform: translateY(0); }
+        31%, 73% { opacity: 0; transform: translateY(5px); }
+        78%, 100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes beat5 {
+        0%, 28% { opacity: 1; transform: translateY(0); }
+        31%, 82% { opacity: 0; transform: translateY(6px); }
+        87%, 100% { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </defs>
+
+  <rect x="2" y="2" width="1196" height="444" rx="16" fill="#090E1A" stroke="#1E293B" stroke-width="1.5"/>
+  <path d="M2 18 Q2 2 18 2 L1182 2 Q1198 2 1198 18 L1198 44 L2 44 Z" fill="#11192B"/>
+  <line x1="2" y1="44" x2="1198" y2="44" stroke="#1E293B" stroke-width="1"/>
+  <rect class="prog" x="2" y="43.5" width="1196" height="2" fill="#22C55E"/>
+
+  <circle cx="26" cy="23" r="6" fill="#EF4444" fill-opacity="0.85"/>
+  <circle cx="46" cy="23" r="6" fill="#F59E0B" fill-opacity="0.85"/>
+  <circle cx="66" cy="23" r="6" fill="#22C55E" fill-opacity="0.85"/>
+
+  <text x="600" y="27" text-anchor="middle" fill="#94A3B8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="11.5" font-weight="600">zsh — ~/research/bolton1980 — PhysGate Manual Session</text>
+  <rect x="964" y="11" width="216" height="24" rx="6" fill="#17233A" stroke="#2B3E5E" stroke-width="1"/>
+  <text x="1072" y="27" text-anchor="middle" fill="#38BDF8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="10.5" font-weight="600">disable-model-invocation: true</text>
+
+  <text class="tline b1" x="36" y="88" fill="#38BDF8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="700">$ /physgate Compute Bolton (1980) CAPE &amp; Tv boost on ./examples/cape_virtual_temp/data/sounding.csv</text><text class="tline b1" x="36" y="116" fill="#F59E0B" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">[Stage 1 · GATE 1] Loaded SKILL.md -&gt; Halted (0 code lines written; 0 recommended choices)</text><text class="tline b1" x="36" y="144" fill="#E2E8F0" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">  Q1 [Technical] : Specify T_v mixing-ratio form &amp; sub-layer LFC/EL root-splitting coordinate.</text><text class="tline b1" x="36" y="172" fill="#94A3B8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">     [Intuition] : Use exact moist-air buoyancy formula, and split grid intervals right where B=0?</text><text class="tline b2" x="36" y="200" fill="#A78BFA" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">&gt; Researcher: Exact rational T_v = T(1+r/eps)/(1+r), linear root-split in ln(p), sum all B&gt;0 layers.</text><text class="tline b2" x="36" y="231" fill="#38BDF8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">[Stage 3c -&gt; 4b] Frozen SPEC.md + append-only QA_RAW.md | 3 slices isolated in .worktrees/{t1..t3}</text><text class="tline b3" x="36" y="262" fill="#F59E0B" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">[Stage 5 · Read-Only Blind Audit] Pure raw paths -&gt; anthropic != google != minimax (3 families)</text><text class="tline b3" x="36" y="293" fill="#CBD5E1" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">[Clerk Subagent] Cross-checked raw_reviewer_*.md byte-for-byte -&gt; 0 watered-down tests</text><text class="tline b4" x="36" y="324" fill="#38BDF8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="700">$ python -m pytest -v</text><text class="tline b4" x="36" y="355" fill="#4ADE80" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">  PASS PC-01 (40 hPa ascent)  ·  PASS PC-02 (KAPPA_D + DOP853 ODE: 0.024 K &lt; 0.050 K)</text><text class="tline b4" x="36" y="386" fill="#4ADE80" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.0" font-weight="500">  PASS PC-03 (Smithsonian + RK8: 0.025 K) · PASS PC-04 (+278 J/kg, +10.1%) · PASS PC-05</text><g class="tline b5"><rect x="30" y="405" width="1140" height="30" rx="7" fill="#0B2920" stroke="#10B981" stroke-width="1"/><text x="44" y="425" fill="#22C55E" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', 'Menlo', 'Consolas', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'Microsoft YaHei', monospace" font-size="12.2" font-weight="700">● VERIFIED DELIVERABLE: CAPE_Tv = 3018 J/kg (CIN_Tv = -67 J/kg)  —  5/5 passed in 0.37s</text></g>
+</svg>
