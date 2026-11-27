@@ -89,4 +89,4 @@ git rev-parse --verify HEAD
 
 1. **物理约束全量代码化**：`SPEC.md` 中敲定的**每一条 `PC-XX` 物理约束**，都必须编写进自动化测试脚本（如 `tests/test_physics_constraints.py`，失败即返回 `exit code != 0`）。
 2. **严禁“放水测试”**：断言阈值必须严格遵循 `SPEC.md` 先验拍板值；期望真值必须来自独立解析极限、守恒恒等式、物理不等式或文献标准真值，**严禁拿被测实现函数自身的输出充当测试真值**！若生成可视化诊断图，图内展示的任何测试通过数或误差指标必须由脚本**实时运行测试/计算动态生成**，严禁硬编码 `"PASS"` 字符串字面量！
-3. **跑通第一版结果并持久化实测日志**：在明确声明的运行环境中运行主程序与测试套件（如 `python3 -m pytest -v`），保存首版结果与完整测试终端日志（如 `results/physics_test_stage4.log`）。全部 `PASS` 后，读取 [`../references/03-independent-review.md`](../references/03-independent-review.md) 进入 **Stage 5 异构多智能体独立联合审查**。
+3. **跑通第一版结果并持久化实测日志**：在明确声明且已激活的运行环境（如 Python `>= 3.10` 的 `conda` / `venv` / `uv` 环境）中运行主程序与测试套件（如 `python -m pytest -v`），保存首版结果与完整测试终端日志（如 `results/physics_test_stage4.log`）。全部 `PASS` 后，读取 [`../references/03-independent-review.md`](../references/03-independent-review.md) 进入 **Stage 5 异构多智能体独立联合审查**。
