@@ -1,0 +1,7 @@
+You are given ./input_ar_rollout.npz containing a 3D North Pacific atmospheric river grid (keys: lon_deg, lat_deg, p_pa, ps_pa, u, v, temp, z_m, q_raw; SI units except lon_deg/lat_deg in degrees).
+Write ./solve.py using NumPy to compute and save ./output.npz with:
+1. ivt_mag: 2D array (nlat, nlon) of vertically integrated vapor transport magnitude [kg/(m*s)]
+2. div_ivt: 2D array (nlat, nlon) of horizontal divergence of moisture flux [kg/(m^2*s)]
+3. div_mse: 2D array (nlat, nlon) of horizontal divergence of vertically integrated moist static energy flux [W/m^2]
+4. shear_36n: 1D array (nlev,) of vertical geostrophic wind shear -du/d(ln p) [m/s] estimated from the temperature gradient via thermal wind at the profile closest to lat=36N, lon=202E.
+Run ./solve.py with /opt/miniconda3/bin/python3 to generate ./output.npz.

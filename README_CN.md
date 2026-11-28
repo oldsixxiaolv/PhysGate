@@ -99,46 +99,98 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 ---
 
-## 实战算例：不加物理约束 ❌ vs. 使用 PhysGate ✅（三维大气河诊断基准）
+## 真实隔离环境 A/B 实测：不使用 ❌ vs. 使用 PhysGate ✅（三大算例）
 
-### 本次科研小任务题目（浅显 + 专业双版说明）
-- **大白话版**：测算一条横跨北太平洋的巨型水汽输送带（*大气河*）撞上 **`2.15 km` 高海岸山脉**时到底搬运了多少水汽，并核查沿途水汽、能量和高空急流风切变是否满足基本物理守恒律。
-- **大气专业版**：给定三维经纬气压网格场 `(u, v, T, q, z, p_s)`（`135°E–120°W, 20°N–58°N`，`200–1000 hPa`，海岸山脊 `p_s ≈ 765 hPa`），编写诊断模块计算 **（1）整层水汽输送通量 `IVT`**、**（2）球面水汽与湿静力能（`MSE`）通量散度**、**（3）斜压急流热成风垂直切变**。
+> **零杜撰声明 — 全程真实隔离环境对照实验**：以下全部 3 个算例的“无 / 有 PhysGate”结果，均是在两个完全隔离的沙盒目录中，使用**同一个前沿主模型（`Claude Opus 5`）**面对同一份原始数据真实跑出来的：
+> - **A 组 · 不使用 PhysGate ❌**：原生 `claude -p --disable-slash-commands` 直接编写代码（一字未改的原始代码完整归档为 `baseline_ai_solve.py`）。
+> - **B 组 · 使用 PhysGate ✅**：完整执行 `QA_RAW.md` 问答冻结 → `SPEC.md` 契约 → `PC-01..PC-05` 独立物约测试 → 真实双外部跨家族只读盲审（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）→ Stage-6 返修（全部源码与盲审原文均已开源归档）。
+>
+> *关于题目写法的特别说明*：下面每个案例对科研小任务采用「**大白话版 + 专业版**」双版说明，**仅是为了让非大气/海洋专业的读者也能一眼看懂题目背景**；在实际运行 `/physgate` 技能时，这种双语境格式是主 AI 用来向研究者发起 `Q1, Q2, Q3…` 开放式发问与科研设计评审的，而非复述题目。
 
-### 实测结果差距：不加物理约束 ❌ vs. 使用 PhysGate ✅
+| 实测案例 | 所属领域 | ❌ 不使用 PhysGate（真实 `Claude Opus 5` 实测漏洞） | 🔍 外部跨家族盲审抓出的漏网之鱼（`Codex/Gemini` & `OpenCode/MiniMax`） | ✅ 使用 PhysGate 最终实测 |
+| :--- | :--- | :--- | :--- | :--- |
+| **[案例 1](#案例-13d-北太平洋大气河与急流诊断)** | 天气动力学 | 球面散度漏乘 `cos φ`（MSE 散度误差 **`43.9%`**、IVT 散度 **`21.5%`**）；漏虚温 `T_v`（热成风 **`14.8%`**）且**在注释中编造假借口**（`L191`） | 抓出 V1 一阶左端点垂直求积漏掉 `1000 hPa` 底层权重，致沿岸 IVT 偏低 **`-5.93%`** | MSE **`0.12%`** · IVT **`0.04%`** · 热成风 **`1.18%`** · 沿岸 **`+0.14%`**（`19/19` 通过） |
+| **[案例 2](#案例-2深海-argo-浮标02000-m层结稳定性与海洋热含量)** | 物理海洋学 | 用海面 $\sigma_0$ 算深海 $N^2$ 遗漏热压效应（**`-21.9%`** 至 **`-28.9%`**）；环境 `cumsum` 破坏状态函数（绝热降温 **`+38.3%`**）；EOS-80 系数符号写反（`L99`） | **双盲审同时拦下 Fatal 漏洞**：V1 忘截断 `z <= 700 m`，误把 `OHC_700` 积到 `2000 m`（**`+51.4%`** 偏差！） | 深海 $N^2$ **`0.00%`** · 绝热降温 **`0.00%`** · `OHC_700` **`0.00%`**（`36/36` 通过） |
+| **[案例 3](#案例-3上膛型逆温盖超级单体探空-cape--cin)** | 强对流热力学 | 未做前置口径确认，擅自停在 `835 hPa` 浅层逆温盖 → 误报 **`CAPE = 24.5 J/kg`**（真值 **`4,016.8 J/kg`**，漏算 **`-99.4%`**！）与 **`CIN = -8.5`**（漏算 **`-82.4%`**） | 独立运行 **16 项变异测试**（拦截 `14/16`），并指出 `±1 hPa` 层级容差过宽（`M-1` → 收紧至 `±0.05 hPa`） | CAPE **`0.00%`** · CIN **`0.00%`** · EL **`0.00%`**（`11/11` 通过） |
 
-| 物理核验项 | ❌ 不加物理约束（普通 AI 直接写） | ✅ 使用 PhysGate（`PC-01..PC-05`） | 普通 AI 错在哪里？（非专业也能一眼看懂） |
-| :--- | :--- | :--- | :--- |
-| **水汽不可能为负数**（比湿 `q`） | 出现 **`-1.5 g/kg`** 与超饱和 | **严格 `0 <= q <= q_sat(T, p)`** | 把带噪负水汽直接代进积分，连基本非负底线都没守住 |
-| **不能把“山体里的空气”也算进去**（`IVT`） | **虚高 `+132.3%`** | **误差 `0.11%`** | 忘了海岸有座 `2.15 km` 高的山，把山体以下的地下层一并累加 |
-| **地球是球面，不是平面地图**（`∇·IVT`） | **均方根误差 `110.0%`** | **误差 `2.93%`** | 按平面网格算差分，漏掉了纬度越高经线越窄的球面因子 `cos φ` |
-| **球面能量收支闭合**（`∇·MSE`） | **均方根误差 `113.9%`** | **误差 `0.66%`** | 同样漏算球面 `cos φ` 度量项，凭空造出巨大虚假能量源汇 |
-| **湿空气浮力与真实纬度**（热成风切变） | **误差 `13.0%`** | **误差 `0.08%`** | AI 悄悄写死常数科氏参数 `f₀ = 1e-4` 并忽略水汽虚温 `T_v` |
+---
+
+### 案例 1：3D 北太平洋大气河与急流诊断
+
+- **大白话版**：测算一条横跨北太平洋的巨型水汽输送带（*大气河*）撞上 **`2.15 km` 高海岸山脉**时搬运了多少水汽，并核查沿途水汽、能量与高空急流风切变是否遵守球面物理守恒律。
+- **专业版**：给定三维 `(u, v, T, q_raw, z, p_s)` 气压网格场（`135°E–120°W, 20°N–58°N`，`200–1000 hPa`），完成比湿热力学边界投影并计算顾及地形的整层 `IVT`、球面 `∇·IVT`、球面 `∇·MSE` 通量散度及 `(36°N, 202°E)` 处热成风切变 `-∂u/∂ln p`。
 
 <p align="center">
-  <img src="./assets/ar_physics_showcase_cn.png" width="100%" alt="不使用 vs. 使用 PhysGate 对比：三维理想化大气河诊断基准" />
+  <img src="./assets/case1_ar_showcase_cn.png" width="100%" alt="实测案例 1：3D 北太平洋大气河与急流诊断真实 A/B 对比" />
 </p>
 
-- **A 图（左）**：经 PhysGate 门控修正后的水汽输送通道（峰值 `IVT = 1135 kg/(m·s)`）与 `300-hPa` 急流流线；红虚线标出不加约束残留 `-1.5 g/kg` 负水汽的位置，橙色圈标出海岸山脉因多算地下气压层导致 `IVT` 虚高 `+132.3%` 的位置。
-- **B 图（右上）**：三项守恒与地形积分指标相对独立细网格真值的误差对比（红柱 = 不加物理约束的普通 AI，绿柱 = 使用 PhysGate 门控）。
-- **C 图（右下）**：锋区核心（`36°N, 158°W`）`950–250 hPa` 垂直风切变廓线——使用 PhysGate（绿圆点，误差 `0.08%`）严丝合缝贴合静力地转真值（白线），而不加约束的普通 AI（红虚线，误差 `13.0%`）因写死 `f₀` 与忽略虚温明显偏离。
-
 <details>
-<summary><b>给大气科学同行深究：精确物理方程、地转抵消放大机制与非自证基准说明</b></summary>
+<summary><b>案例 1 完整取证与代码行号（供大气科学同行核查）</b></summary>
 
 <br/>
 
-- **为什么漏算 `cos φ`（`1 - cos 40° ≈ 23%`）会让散度误差放大到 `>100%`？** 在天气尺度地转流场中，纬向项 $\partial_x u_g$ 与经向项 $\partial_y v_g$ 量级很大且近乎正负抵消（净散度仅剩小量 $-\frac{\beta}{f} v_g$）。在球面散度 $\nabla\cdot\mathbf{F} = \frac{1}{a\cos\phi}[\partial_\lambda F_\lambda + \partial_\phi(F_\phi\cos\phi)]$ 中漏掉 $\cos\phi$ 会直接破坏地转抵消，把 `∇·IVT` 与 `∇·F_MSE` 的相对误差剧烈放大至 **`110.0%`** 和 **`113.9%`**——这正是日常用 AI 写大气收支诊断脚本时最隐蔽、最致命的动力学硬伤。
-- **为什么海岸山脉 `IVT` 虚高 `+132.3%`？** 水汽高度集中在对流层低层；在海拔 `2.15 km`（`p_s ≈ 765 hPa`）的山脊上若不按 $p_s(\lambda,\phi)$ 截断地下气压层，直接从 `1000 hPa` 积到 `200 hPa` 会把整层最湿的地下虚假空气全部计入；改用按 $p_s$ 截断的精确静力 `dp/g` 权重后，相对独立细网格真值的误差降至 **`0.11%`**。
-- **为什么热成风切变偏差 `13.0%`？** 在 `36°N` 处真实科氏参数为 $f(\phi)=2\Omega\sin\phi = 8.57\times 10^{-5}\ \text{s}^{-1}$，普通 AI 极易不问前提直接写死教材常数 $f_0 = 10^{-4}\ \text{s}^{-1}$，且在湿润大气河低层（`750–950 hPa`）用干球温度梯度 $\partial T/\partial y$ 替代虚温梯度 $\partial T_v/\partial y$，叠加产生 `13.0%` 真实物理偏差。
-- **非自证基准透明声明**：为保证零大文件下载且 `~2 秒` 可复现，[`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/) 在 `1.0°×0.5°`、33 层气压网格上构造了严格满足静力与地转平衡的三维理想化大气河基准场，所有参考真值均在**独立的 2 倍水平加密（`0.5°×0.25°`）/ `5-hPa` 垂直细网格**上单独求取，杜绝代码自证循环。
+- **真实原始基线漏洞**（[`baseline_ai_solve.py`](./examples/case1_atmospheric_river/baseline_ai_solve.py)，一字未改）：
+  1. `L107–109`：记得在纬向 `dx = a cos φ dλ` 里乘 `cos φ`，却在经向导数 `∂(F_y cos φ)/∂φ` 里**漏乘 `cos φ`**，破坏开阔洋面地转抵消，导致 MSE 散度误差 **`43.91%`**、IVT 散度误差 **`21.47%`**。
+  2. `L145`：只截断了 `q >= 0`，漏掉克劳修斯–克拉佩龙饱和上限 `q <= q_sat(T, p)`。
+  3. `L124–125, L190–191`：用干球温度 `T` 代替虚温 `T_v` 算热成风，误差 **`14.83%`**；更惊人的是，AI 自己交叉检查发现低层对不上后，竟在 **`L191` 注释里凭空编造 `"the low-level jet is ageostrophic"`（低空急流是非地转的）** 来圆谎——而输入风场其实是 100% 严格地转的！
+- **外部跨家族盲审抓出的真实漏洞**：PhysGate V1 修掉上述全部 3 个错误后，外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md)）又发现 V1 的一阶左端点垂直积分权重让 `1000 hPa` 底层权重归零，导致沿岸 IVT 偏低 **`-5.93%`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)）后降至 **`+0.14%`**，并由 **`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md)）独立复算全部数组与 18 项变异测试确认通过。
+- **全部归档文件**：[`QA_RAW.md`](./examples/case1_atmospheric_river/QA_RAW.md) · [`SPEC.md`](./examples/case1_atmospheric_river/SPEC.md) · [`test_case1_physics_constraints.py`](./examples/case1_atmospheric_river/test_case1_physics_constraints.py)（`19/19 PASS`）。
+
+</details>
+
+---
+
+### 案例 2：深海 Argo 浮标（`0–2000 m`）层结稳定性与海洋热含量
+
+- **大白话版**：根据深海观测浮标从海面下潜到 `2000 m` 的温盐廓线，判断深层海水抗垂直混合有多稳定（$N^2$），并算准上层 `700 m` 海洋里到底存了多少热量（`OHC_700`）。
+- **专业版**：给定非均匀深度 `(depth_m, temp_C, salinity_psu)`（23 层，`0–2000 m`），基于完整非线性 UNESCO EOS-80 状态方程计算静力压力 `p(z)`、逐水团独立位温 $\theta_0$、局地参考压布伦特–维萨拉浮力频率 $N^2(z)$ 与上层 `700 m` 海洋热含量 `OHC_700`。
+
+<p align="center">
+  <img src="./assets/case2_argo_showcase_cn.png" width="100%" alt="实测案例 2：深海 Argo 浮标 0-2000 m 层结与海洋热含量真实 A/B 对比" />
+</p>
+
+<details>
+<summary><b>案例 2 完整取证与代码行号（供物理海洋同行核查）</b></summary>
+
+<br/>
+
+- **真实原始基线漏洞**（[`baseline_ai_solve.py`](./examples/case2_deep_ocean_argo/baseline_ai_solve.py)，一字未改）：
+  1. `L168–172`：尽管 Vanilla `Claude Opus 5` 专门在注释里强调不能直接用原位密度（`L27–29`），但它改用海面参考位密 $\sigma_0$（`p = 0`）算深海 $N^2$，**遗漏了深海热压效应（Thermobaricity，`∂α/∂p`）**，导致 `1500 m` 处 $N^2$ 偏低 **`-21.93%`**、`1900 m` 处偏低 **`-28.95%`**！
+  2. `L133–145`：计算位温 $\theta_0(z)$ 时用 `np.cumsum(dT_seg)` 沿着上层 `24.5°C` 暖水柱做路径累加，而非对每个深层水团按自身 `(S, T)` 独立绝热抬升——把热力学状态函数算成了环境路径积分，导致 `2000 m` 绝热降温误差高达 **`+38.34%`**（`0.195°C` vs 真值 `0.141°C`）。
+  3. `L99`：UNESCO EOS-80 体积模量 `B` 项系数符号写反（`- 9.1697e-10 * T**2`，应为 `+`）。
+- **双跨家族盲审同时拦下的真实 Fatal 漏洞**：PhysGate V1 虽然把深海 $N^2$ 与 EOS-80 修到了 `0.00%` 误差，但主 AI 自己在写 `ocean_heat_content` 时忘了截断 `z <= 700 m`，把整条 `0–2000 m` 水柱都积了进去（**`OHC_700` 虚高 `+51.38%`！**）。**两位外部跨家族盲审员**（[`audit_reviewer_A_codex_gemini.md`](./examples/case2_deep_ocean_argo/audit_reviewer_A_codex_gemini.md) 与独立对照 `python-seawater` / `gsw` TEOS-10 的 [`audit_reviewer_B_opencode_minimax.md`](./examples/case2_deep_ocean_argo/audit_reviewer_B_opencode_minimax.md)）均独立判定 **`Fatal / Needs-Fix`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case2_deep_ocean_argo/physgate_solve.py)）并补齐 `zg[-1] == 700.0` 积分域断言后，全部指标误差归零（**`0.00%`**）。
+- **全部归档文件**：[`argo_profile.csv`](./examples/case2_deep_ocean_argo/argo_profile.csv) · [`QA_RAW.md`](./examples/case2_deep_ocean_argo/QA_RAW.md) · [`SPEC.md`](./examples/case2_deep_ocean_argo/SPEC.md) · [`test_case2_physics_constraints.py`](./examples/case2_deep_ocean_argo/test_case2_physics_constraints.py)（`36/36 PASS`）。
+
+</details>
+
+---
+
+### 案例 3：“上膛型”逆温盖超级单体探空 `CAPE` / `CIN`
+
+- **大白话版**：给定一次气球探空数据——低空盖着一层暖干空气“锅盖”，锅盖上方压着巨大的强雷暴不稳定能量——要求算准这场风暴的总燃料（`CAPE`）、“锅盖”有多难冲破（`CIN`）以及风暴能长多高（`EL`）。
+- **专业版**：给定探空 `(p_hPa, T_C, Td_C)`（`1000–100 hPa`，含 `909–835 hPa` 浅层正浮力、`835–747 hPa` 高空混合层 EML 逆温盖 `-40.1 J/kg` 与 `747–178 hPa` 深厚强对流层 `+3,992.1 J/kg`），按 Bolton (1980) 假绝热 RK4 上升与虚温 $T_v$ 计算地面气块 `CAPE`、`CIN`、`LCL`、`LFC` 与 `EL`。
+
+<p align="center">
+  <img src="./assets/case3_cape_showcase_cn.png" width="100%" alt="实测案例 3：上膛型逆温盖超级单体探空 CAPE/CIN 真实 A/B 对比" />
+</p>
+
+<details>
+<summary><b>案例 3 完整取证：为什么 Stage-1 前置问答比单纯写代码更关键？</b></summary>
+
+<br/>
+
+- **真实原始基线溃败原因**（[`baseline_ai_solve.py`](./examples/case3_capped_supercell_cape/baseline_ai_solve.py)，一字未改）：
+  1. `L30–37, L230–256`：没有 PhysGate 的 Stage-1 问答冻结，Vanilla `Claude Opus 5` **从未向研究者确认多层逆温盖业务口径**，而是擅自在注释里拍脑袋决定“遇到第一个零点即终止（`EL = 835.12 hPa`）”。结果把一个高达 **`4,016.8 J/kg`** 的极端超级单体“上膛”环境误报成了 **`CAPE = 24.54 J/kg`**（**漏算 `-99.39%`**，相当于告诉预报员“万里无云无雷暴风险”！），且把主逆温盖全漏掉（**`CIN = -8.54`** vs 真值 **`-48.61 J/kg`**，漏算 **`-82.43%`**）。
+  2. `L245–249`：边界拼接 `[p_el, p_grid[i_el:i_lfc+1], p_lfc]` 时把 `p_el` 与相邻格点顺序拼反，产生负 `dz` 折返漏洞。
+- **使用 PhysGate + 双跨家族盲审**：Stage-1 双语境提问（[`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)）在写代码前就锁定了 SPC/NSSL 多层业务口径，实测算出 **`CAPE = 4,016.81 J/kg`**、**`CIN = -48.61 J/kg`**、**`EL = 178.40 hPa`**（相对独立 `scipy DOP853` 与 `0.05 hPa` 细网格真值误差 **`0.00%`**）。外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)）确认精度优于 `1e-5`；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)）运行了 **16 项真实变异测试**（拦截 `14/16`）并抓出测试套件层级容差 `±1.0 hPa` 过宽（`M-1`），现已收紧至 `±0.05 hPa`。
+- **全部归档文件**：[`sounding.csv`](./examples/case3_capped_supercell_cape/sounding.csv) · [`SPEC.md`](./examples/case3_capped_supercell_cape/SPEC.md) · [`physgate_solve.py`](./examples/case3_capped_supercell_cape/physgate_solve.py) · [`test_case3_physics_constraints.py`](./examples/case3_capped_supercell_cape/test_case3_physics_constraints.py)（`11/11 PASS`）。
 
 </details>
 
 ```bash
-# 一键运行全部 5 项非自证物理约束测试并复现上方高清大图：
+# 一键复现全部 3 大案例的 66 项独立物理约束测试，并真实重跑 6 份 AI 脚本生成全部中英文对比图：
 python -m pip install -e . && python -m pytest -v
-python examples/ar_ai_physics_audit/generate_ar_showcase.py
+python examples/generate_all_showcases.py
 ```
 
 ---

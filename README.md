@@ -99,46 +99,98 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 ---
 
-## Showcase: Without vs. With PhysGate (3D Atmospheric River Benchmark)
+## Real Isolated A/B Showcases: Without vs. With PhysGate
 
-### The Task (Plain Language + Domain Spec)
-- **In plain words**: Measure how much water vapor a giant ocean storm corridor (*Atmospheric River*) carries into a **`2.15 km` coastal mountain range**, and verify that water, energy, and upper-level wind shear obey basic physical conservation laws.
-- **Domain spec**: Given a 3D latitude–longitude–pressure dataset `(u, v, T, q, z, p_s)` (`135°E–120°W, 20°N–58°N`, `200–1000 hPa`, coastal ridge `p_s ≈ 765 hPa`), compute **(1) Integrated Vapor Transport (`IVT`)**, **(2) spherical moisture & Moist Static Energy (`MSE`) flux divergence**, and **(3) baroclinic jet thermal-wind shear**.
+> **Zero fabrication — real isolated A/B experiments**: Every baseline and PhysGate result below was produced by running the **exact same frontier model (`Claude Opus 5`)** in two isolated sandboxes on identical input data:
+> - **Arm A — Without PhysGate ❌**: Vanilla `claude -p --disable-slash-commands` (exact unmodified outputs committed as `baseline_ai_solve.py`).
+> - **Arm B — With PhysGate ✅**: Full workflow (`QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → real dual cross-family read-only blind audits by **`Codex / Gemini`** and **`OpenCode / MiniMax`** → Stage-6 remediation; exact code & verbatim audit reports committed).
+>
+> *Note on task descriptions below*: The **Plain Language + Domain Spec** summaries below are written solely so readers from any discipline can understand each benchmark at a glance. Inside the live `/physgate` skill, this dual-register format is instead used by the Main AI to ask open-ended `Q1, Q2, Q3…` questions and align physical conventions before writing code.
 
-### Result Gap: Without PhysGate ❌ vs. With PhysGate ✅
+| Case | Discipline | ❌ Without PhysGate (Real `Claude Opus 5` Failures) | 🔍 External Blind-Audit Catch (`Codex/Gemini` & `OpenCode/MiniMax`) | ✅ Final With PhysGate |
+| :--- | :--- | :--- | :--- | :--- |
+| **[Case 1](#case-1-3d-north-pacific-atmospheric-river--jet-streak-diagnostics)** | Synoptic Atmosphere | Missed spherical `cos φ` (**`43.9%`** MSE div, **`21.5%`** IVT div); dropped `T_v` (**`14.8%`** thermal wind) & **hallucinated an excuse** (`L191`) | Caught 1st-order vertical quadrature bug leaving **`-5.93%`** coastal IVT bias | **`0.12%`** MSE · **`0.04%`** IVT · **`1.18%`** shear · **`+0.14%`** coast (`19/19` tests) |
+| **[Case 2](#case-2-deep-ocean-argo-float-02000-m-stratification--ohc)** | Physical Oceanography | Surface-referenced $\sigma_0$ missed thermobaricity (**`-21.9%`** to **`-28.9%`** deep $N^2$); `cumsum` path integral (**`+38.3%`** cooling err); EOS-80 sign typo (`L99`) | Caught **Fatal `+51.4%` `OHC_700` bug** (V1 integrated `0–2000 m` instead of `0–700 m`!) | **`0.00%`** deep $N^2$ · **`0.00%`** cooling · **`0.00%`** `OHC_700` (`36/36` tests) |
+| **[Case 3](#case-3-loaded-gun-capped-supercell-radiosonde-cape--cin)** | Severe Convection | Never asked convention; stopped at `835 hPa` cap → **`CAPE = 24.5 J/kg`** vs **`4,016.8 J/kg`** (**`-99.4%`** err!) & **`CIN = -8.5`** vs **`-48.6 J/kg`** (**`-82.4%`**) | Ran **16 mutation tests** (`14/16` caught) & flagged loose `±1 hPa` crossing tolerance (`M-1` → tightened to `±0.05 hPa`) | **`0.00%`** CAPE · **`0.00%`** CIN · **`0.00%`** EL (`11/11` tests) |
 
-| Physical Check | ❌ Without PhysGate (Unconstrained AI) | ✅ With PhysGate (`PC-01..PC-05`) | Why It Matters (Plain Language) |
-| :--- | :--- | :--- | :--- |
-| **Water cannot be negative** (`q`) | **`-1.5 g/kg`** & `>100%` humidity | **`0 <= q <= q_sat(T, p)`** | AI blindly integrated unphysical negative water vapor |
-| **Don't count air inside mountains** (`IVT`) | **`+132.3%` inflated** | **`0.11%` error** | AI ignored the `2.15 km` mountain and integrated underground |
-| **Earth is a sphere, not flat** (`∇·IVT`) | **`110.0%` RMS error** | **`2.93%` error** | AI used flat-map `dx, dy`, omitting polar convergence `cos φ` |
-| **Energy budget on a sphere** (`∇·MSE`) | **`113.9%` RMS error** | **`0.66%` error** | Same missing `cos φ` metric creates huge phantom energy sinks |
-| **Humid air & real latitude** (Thermal Wind) | **`13.0%` error** | **`0.08%` error** | AI silently hardcoded constant `f₀ = 1e-4` and ignored water vapor `T_v` |
+---
+
+### Case 1: 3D North Pacific Atmospheric River & Jet-Streak Diagnostics
+
+- **Plain language**: Measure how much water vapor a giant Pacific storm corridor (*Atmospheric River*) carries into a **`2.15 km` coastal mountain range**, and check whether moisture, energy, and jet-stream wind shear obey spherical conservation laws.
+- **Domain spec**: Given 3D `(u, v, T, q_raw, z, p_s)` (`135°E–120°W, 20°N–58°N`, `200–1000 hPa`), enforce thermodynamic humidity bounds and compute terrain-aware `IVT`, spherical `∇·IVT`, spherical `∇·MSE`, and baroclinic thermal-wind shear `-∂u/∂ln p` at `(36°N, 202°E)`.
 
 <p align="center">
-  <img src="./assets/ar_physics_showcase.png" width="100%" alt="Before vs. After PhysGate: Idealized 3D Atmospheric River Diagnostic Benchmark" />
+  <img src="./assets/case1_ar_showcase.png" width="100%" alt="Case 1 Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Diagnostics" />
 </p>
 
-- **Panel A**: Physics-gated water-vapor river (`Peak IVT = 1135 kg/(m·s)`) + `300-hPa` jet stream, pinpointing where unconstrained AI leaves negative water (`-1.5 g/kg`, red dashed) and overcounts underground mountain air (`+132.3%`, amber oval).
-- **Panel B**: Relative errors against independent high-resolution ground truth (red = without PhysGate, green = with PhysGate).
-- **Panel C**: Vertical `950–250 hPa` wind-shear profile across the jet core (`36°N, 158°W`) — PhysGate (`0.08%`, green dots) matches hydrostatic truth (white), while unconstrained AI (`13.0%`, red dashed) drifts off due to hardcoded `f₀` and dry `T`.
-
 <details>
-<summary><b>For Atmospheric Scientists: Exact Equations, Geostrophic Cancellation &amp; Non-Circular Verification</b></summary>
+<summary><b>Case 1 Audit Evidence &amp; Exact Code Citations (for Atmospheric Scientists)</b></summary>
 
 <br/>
 
-- **Why is the flat-Earth divergence error `>100%` when `1 - cos(40°) ≈ 23%`?** In synoptic-scale geostrophic flow, $\partial_x u_g$ and $\partial_y v_g$ are large and nearly cancel ($\nabla\cdot\mathbf{v}_g = -(\beta/f) v_g$). Omitting the spherical $\cos\phi$ metric in $\nabla\cdot\mathbf{F} = \frac{1}{a\cos\phi}[\partial_\lambda F_\lambda + \partial_\phi(F_\phi\cos\phi)]$ breaks this cancellation, inflating $\nabla\cdot\mathbf{IVT}$ and $\nabla\cdot\mathbf{F}_{\text{MSE}}$ errors to **`110.0%`** and **`113.9%`** — a classic failure mode in LLM-written atmospheric diagnostics.
-- **Why `+132.3%` over the coastal ridge?** Without masking levels where $p > p_s(\lambda,\phi)$ (`p_s ≈ 765 hPa` over the `2.15 km` ridge), naive uniform `200–1000 hPa` integration sums the moisture-rich `800–1000 hPa` subterranean levels; exact hydrostatic `dp/g` clipping at $p_s$ reduces the error to **`0.11%`**.
-- **Why `13.0%` thermal-wind bias?** At `36°N`, $f(\phi) = 2\Omega\sin\phi = 8.57\times 10^{-5}\ \text{s}^{-1}$ (not the hardcoded textbook $f_0 = 10^{-4}\ \text{s}^{-1}$), and sharp AR moisture gradients make $\partial T_v/\partial y$ materially different from dry $\partial T/\partial y$ in `750–950 hPa`.
-- **Non-circular benchmark transparency**: [`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/) constructs an idealized, hydrostatically & geostrophically balanced 3D field (`1.0°×0.5°`, 33 pressure levels) and evaluates all reference truths **independently** on a `2×`-refined horizontal / `5-hPa` vertical fine grid (zero circular self-checks; reproduces in `~2 s`).
+- **Real unmodified baseline bugs** ([`baseline_ai_solve.py`](./examples/case1_atmospheric_river/baseline_ai_solve.py)):
+  1. `L107–109`: Remembered `cos φ` in `dx = a cos φ dλ` yet **omitted `cos φ` inside `∂(F_y cos φ)/∂φ`**, breaking geostrophic cancellation over the open North Pacific → **`43.91%`** MSE divergence error and **`21.47%`** IVT divergence error.
+  2. `L145`: Clipped `q >= 0` only, omitting the upper Clausius–Clapeyron saturation bound `q <= q_sat(T, p)`.
+  3. `L124–125, L190–191`: Used dry `T` instead of virtual temperature `T_v` → **`14.83%`** thermal-wind error, AND **fabricated a false physical excuse in its own comment (`L191: "the low-level jet is ageostrophic"`)** even though the input wind field is 100% geostrophic!
+- **Real external blind-audit catch**: After PhysGate V1 fixed all three baseline bugs, external blind auditor **`Codex / Gemini`** ([`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md)) caught a 1st-order left-endpoint vertical quadrature bias (`w[-1] = 0` at `1000 hPa`, **`-5.93%`** coastal IVT bias); Stage-6 remediation ([`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)) reduced coastal IVT bias to **`+0.14%`**, with **`OpenCode / MiniMax`** ([`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md)) independently confirming all arrays and running 18 mutation tests.
+- **Artifacts**: [`QA_RAW.md`](./examples/case1_atmospheric_river/QA_RAW.md) · [`SPEC.md`](./examples/case1_atmospheric_river/SPEC.md) · [`test_case1_physics_constraints.py`](./examples/case1_atmospheric_river/test_case1_physics_constraints.py) (`19/19 PASS`).
+
+</details>
+
+---
+
+### Case 2: Deep-Ocean Argo Float (`0–2000 m`) Stratification & OHC
+
+- **Plain language**: From a real-style ocean profiling float (`0` to `2000 m` depth), measure how stably layered the deep ocean is against vertical mixing ($N^2$) and how much heat is stored in the upper `700 m` (`OHC_700`).
+- **Domain spec**: Given non-uniform `(depth_m, temp_C, salinity_psu)` (`23` levels, `0–2000 m`), compute UNESCO EOS-80 in-situ density, hydrostatic pressure `p(z)`, per-parcel potential temperature $\theta_0$, local-pressure-referenced Brunt–Väisälä frequency $N^2(z)$, and upper-`700 m` `OHC_700`.
+
+<p align="center">
+  <img src="./assets/case2_argo_showcase.png" width="100%" alt="Case 2 Real A/B Audit: Deep-Ocean Argo Float 0-2000 m Stratification N^2 & OHC" />
+</p>
+
+<details>
+<summary><b>Case 2 Audit Evidence &amp; Exact Code Citations (for Oceanographers)</b></summary>
+
+<br/>
+
+- **Real unmodified baseline bugs** ([`baseline_ai_solve.py`](./examples/case2_deep_ocean_argo/baseline_ai_solve.py)):
+  1. `L168–172`: Even though Vanilla `Claude Opus 5` explicitly noted not to use raw in-situ density (`L27–29`), it referenced potential density to the sea surface ($\sigma_0$ at `p = 0`), omitting **deep-ocean thermobaricity** (`∂α/∂p`) → **`-21.93%`** error in $N^2(1500\text{ m})$ and **`-28.95%`** error in $N^2(1900\text{ m})$!
+  2. `L133–145`: Computed $\theta_0(z)$ via `np.cumsum(dT_seg)` along the **environmental column** (`24.5°C` surface water) instead of adiabatically lifting each parcel independently at its own `(S, T)` — breaking state-function path independence and creating a **`+38.34%`** error in deep adiabatic cooling (`0.195°C` vs `0.141°C`).
+  3. `L99`: Sign flip in UNESCO EOS-80 secant bulk modulus `B` term (`- 9.1697e-10 * T**2` instead of `+ 9.1697e-10 * T**2`).
+- **Real external blind-audit catch (FATAL!)**: In PhysGate V1, Main AI fixed deep $N^2$ to `0.00%` error — **yet accidentally forgot to truncate `z <= 700 m` in `ocean_heat_content`**, silently integrating `0–2000 m` (**`+51.38%` OHC error!**). **BOTH** independent blind auditors ([`audit_reviewer_A_codex_gemini.md`](./examples/case2_deep_ocean_argo/audit_reviewer_A_codex_gemini.md) and [`audit_reviewer_B_opencode_minimax.md`](./examples/case2_deep_ocean_argo/audit_reviewer_B_opencode_minimax.md), cross-checking against vendored `python-seawater` & `gsw` TEOS-10) independently flagged `FATAL / Needs-Fix`. Stage-6 remediation ([`physgate_solve.py`](./examples/case2_deep_ocean_argo/physgate_solve.py)) drove all errors to **`0.00%`** with explicit `zg[-1] == 700.0` domain assertions.
+- **Artifacts**: [`argo_profile.csv`](./examples/case2_deep_ocean_argo/argo_profile.csv) · [`QA_RAW.md`](./examples/case2_deep_ocean_argo/QA_RAW.md) · [`SPEC.md`](./examples/case2_deep_ocean_argo/SPEC.md) · [`test_case2_physics_constraints.py`](./examples/case2_deep_ocean_argo/test_case2_physics_constraints.py) (`36/36 PASS`).
+
+</details>
+
+---
+
+### Case 3: "Loaded-Gun" Capped Supercell Radiosonde (`CAPE` / `CIN`)
+
+- **Plain language**: From a weather-balloon sounding with a warm dry "lid" (capping inversion) sitting beneath an explosive severe-thunderstorm layer, compute the storm's total fuel (`CAPE`), lid strength (`CIN`), and storm top (`EL`).
+- **Domain spec**: Given radiosonde `(p_hPa, T_C, Td_C)` (`1000–100 hPa`) featuring a shallow boundary-layer pocket (`909–835 hPa`), an Elevated Mixed Layer (EML) cap (`835–747 hPa`, `-40.1 J/kg`), and deep conditional instability (`747–178 hPa`, `+3,992.1 J/kg`), compute surface-based `CAPE`, `CIN`, `LCL`, `LFC`, and `EL` using Bolton (1980) pseudoadiabatic RK4 ascent and virtual temperature $T_v$.
+
+<p align="center">
+  <img src="./assets/case3_cape_showcase.png" width="100%" alt="Case 3 Real A/B Audit: Loaded-Gun Capped Supercell Radiosonde CAPE / CIN" />
+</p>
+
+<details>
+<summary><b>Case 3 Audit Evidence &amp; Why Stage-1 Q&amp;A Prevents Silent Convention Drift</b></summary>
+
+<br/>
+
+- **Real unmodified baseline failure** ([`baseline_ai_solve.py`](./examples/case3_capped_supercell_cape/baseline_ai_solve.py)):
+  1. `L30–37, L230–256`: Without PhysGate's Stage-1 `QA_RAW.md` convention check, Vanilla `Claude Opus 5` **never asked the researcher** how to treat an EML capping inversion and silently chose "stop at the first zero crossing (`EL = 835.12 hPa`)". It turned a **`4,016.8 J/kg`** extreme supercell environment into **`CAPE = 24.54 J/kg`** (**`-99.39%` error!**) and missed the entire EML cap (**`CIN = -8.54`** vs **`-48.61 J/kg`**, **`-82.43%` error!**).
+  2. `L245–249`: Splicing `[p_el, p_grid[i_el:i_lfc+1], p_lfc]` introduced an out-of-order pressure reversal (`p_grid[i_el] < p_el`) at the segment boundary.
+- **With PhysGate + Dual Blind Audit**: Stage-1 Q&A ([`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)) froze the operational SPC/NSSL multi-layer convention before a single line of code was written, yielding **`CAPE = 4,016.81 J/kg`**, **`CIN = -48.61 J/kg`**, **`EL = 178.40 hPa`** (**`0.00%` error** vs independent `scipy DOP853` & `0.05 hPa` oracles). External blind auditor **`Codex / Gemini`** ([`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)) verified all metrics to `< 1e-5` relative error, and **`OpenCode / MiniMax`** ([`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)) ran **16 mutation tests** (`14/16` caught) and caught loose `±1.0 hPa` level tolerances (`M-1`), now tightened to `±0.05 hPa`.
+- **Artifacts**: [`sounding.csv`](./examples/case3_capped_supercell_cape/sounding.csv) · [`SPEC.md`](./examples/case3_capped_supercell_cape/SPEC.md) · [`physgate_solve.py`](./examples/case3_capped_supercell_cape/physgate_solve.py) · [`test_case3_physics_constraints.py`](./examples/case3_capped_supercell_cape/test_case3_physics_constraints.py) (`11/11 PASS`).
 
 </details>
 
 ```bash
-# Reproduce all 5 non-circular Physics Constraint tests & regenerate the figure:
+# Reproduce all 66 independent Physics Constraint tests (Case 1 + Case 2 + Case 3) & regenerate all figures:
 python -m pip install -e . && python -m pytest -v
-python examples/ar_ai_physics_audit/generate_ar_showcase.py
+python examples/generate_all_showcases.py
 ```
 
 ---
