@@ -149,6 +149,35 @@ SPRITES: dict[str, tuple[list[str], dict[str, str]]] = {
         ],
         {"B": "#D97757", "E": "#111827", "P": "#FDE68A"},
     ),
+    "physicist": (
+        [
+            "..HH.HHHHH.HH..",
+            ".HHHHHHHHHHHHH.",
+            "..HHSSSSSSSHH..",
+            "..SSGGGGGGGSS..",
+            "..SSGEESGEESS..",
+            "...SSSSSSSSS...",
+            "....WWTTTWW....",
+            "..WWWWTTTWWWW..",
+            ".WWWWWRWWWWWWW.",
+            ".WWWWWWWWWWWWW.",
+            "..WWWWWWWWWWW..",
+            "...DDDD.DDDD...",
+            "...DDDD.DDDD...",
+            "..KKKK...KKKK..",
+        ],
+        {
+            "H": "#E2E8F0",  # Wild silver-white physicist hair
+            "S": "#FDE68A",  # Warm skin
+            "G": "#0EA5E9",  # Cyan physicist glasses frame
+            "E": "#0F172A",  # Eyes
+            "W": "#F8FAFC",  # Crisp white lab coat
+            "T": "#22C55E",  # Emerald tie / conservation badge
+            "R": "#F97316",  # Pocket pen
+            "D": "#475569",  # Trousers
+            "K": "#1E293B",  # Shoes
+        },
+    ),
 }
 
 
@@ -248,30 +277,40 @@ def build_hero_svg(lang: str) -> str:
         kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
         title = "PhysGate"
         subtitle = "Turn AI into a Physicist"
-        tagline = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
+        tagline1 = "Stop AI from guessing hidden assumptions or faking self-passing tests."
+        tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
         p1 = "Q1/Q2/Q3 Dual-Version Q&A"
         p2 = "Automated Physics Tests"
         p3 = "3-Family Blind Audit"
-        stage_lbl = "THE 3-FAMILY PHYSGATE CAST"
-        c1_role = "Main AI · Builder"
-        c2_role = "Blind Auditor A"
-        c3_role = "Blind Auditor B"
-        foot = "Zero silent guessing  ·  Isolated Claude sub-agent worktrees  ·  Fail-closed review"
+        stage_lbl = "3 AI AGENTS  -->  1 RIGOROUS PHYSICIST"
+        c1_role = "Main AI"
+        c2_role = "Auditor A"
+        c3_role = "Auditor B"
+        gate_pill = "▼  PHYSGATE  ▼"
+        phys_title = "2D Pixel AI Physicist"
+        phys_sub1 = "Asks edge conditions first"
+        phys_sub2 = "Obeys conservation laws"
+        foot = "Model-agnostic (Claude, Gemini, Codex, MiniMax, DeepSeek...)  ·  Fail-closed review"
     else:
         kicker = "仅限手动唤醒的科研物理门控技能  ·  /physgate  |  $physgate"
         title = "PhysGate"
         subtitle = "让 AI 变成一个物理学家"
-        tagline = "先抛 Q1、Q2、Q3（专业+浅显双版）追问 -> 固化物理约束自动测试 -> 三大家族只读盲审。"
+        tagline1 = "告别“脑补隐含假设、凑代码自测过关”的普通 AI 科研模式："
+        tagline2 = "先抛 Q1/Q2/Q3（专业+浅显）追问 -> 固化物理约束测试 -> 跨家族只读盲审。"
         p1 = "Q1/Q2/Q3 专业+浅显追问"
         p2 = "物理约束自动测试"
         p3 = "三大家族只读盲审"
-        stage_lbl = "PHYSGATE 三家族角色同框"
-        c1_role = "主 AI · 提问与开发"
-        c2_role = "只读盲审员 A"
-        c3_role = "只读盲审员 B"
-        foot = "拒绝脑补凑代码  ·  主 AI (Claude) 子 Agent 隔离开发  ·  断连即熔断零扮演"
+        stage_lbl = "三大异构 AI 协同  -->  蜕变为物理学家"
+        c1_role = "主执行 AI"
+        c2_role = "盲审员 A"
+        c3_role = "盲审员 B"
+        gate_pill = "▼  PHYSGATE 物理门控  ▼"
+        phys_title = "蜕变：AI 物理学家"
+        phys_sub1 = "先问清前提与量纲边界"
+        phys_sub2 = "严守物理守恒律与实测闭环"
+        foot = "不限特定模型（支持 Claude / Gemini / Codex / MiniMax / DeepSeek 等异构家族）"
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="100%" role="img" aria-label="{escape(title)} — {escape(subtitle)}">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" width="100%" role="img" aria-label="{escape(title)} — {escape(subtitle)}">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0B1120"/>
@@ -288,11 +327,17 @@ def build_hero_svg(lang: str) -> str:
         .bob-1 {{ animation: floatY 3.0s ease-in-out infinite; }}
         .bob-2 {{ animation: floatY 3.0s ease-in-out -1.0s infinite; }}
         .bob-3 {{ animation: floatY 3.0s ease-in-out -2.0s infinite; }}
+        .bob-p {{ animation: floatY 2.6s ease-in-out -0.5s infinite; }}
+        .beam-pulse {{ animation: pulseOp 2.4s ease-in-out infinite; }}
         .px-eye {{ transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }}
       }}
       @keyframes floatY {{
         0%, 100% {{ transform: translateY(0px); }}
-        50% {{ transform: translateY(-6px); }}
+        50% {{ transform: translateY(-5px); }}
+      }}
+      @keyframes pulseOp {{
+        0%, 100% {{ opacity: 0.45; }}
+        50% {{ opacity: 1.0; }}
       }}
       @keyframes blink {{
         0%, 93%, 100% {{ transform: scaleY(1); }}
@@ -301,70 +346,100 @@ def build_hero_svg(lang: str) -> str:
     </style>
   </defs>
 
-  <rect x="2" y="2" width="1196" height="326" rx="22" fill="url(#bgGrad)" stroke="#243452" stroke-width="1.5"/>
+  <rect x="2" y="2" width="1196" height="400" rx="22" fill="url(#bgGrad)" stroke="#243452" stroke-width="1.5"/>
 
-  <!-- Left Copy Column (strictly bounded inside x <= 740 so right card at x=768 never overlaps) -->
-  <g transform="translate(46, 42)">
+  <!-- Left Copy Column (strictly bounded inside x <= 730 so right stage at x=756 never overlaps) -->
+  <g transform="translate(46, 56)">
     <rect x="0" y="0" width="490" height="28" rx="14" fill="#13213C" stroke="#38BDF8" stroke-opacity="0.45"/>
     <circle cx="16" cy="14" r="4.5" fill="#22C55E"/>
     <text x="30" y="18.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.5" font-weight="600">{escape(kicker)}</text>
 
-    <text x="0" y="84" fill="url(#titleGrad)" font-family="{FONT_SANS}" font-size="52" font-weight="800" letter-spacing="-1">{escape(title)}</text>
-    <text x="242" y="82" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="27" font-weight="700">— {escape(subtitle)}</text>
+    <text x="0" y="88" fill="url(#titleGrad)" font-family="{FONT_SANS}" font-size="54" font-weight="800" letter-spacing="-1">{escape(title)}</text>
+    <text x="248" y="86" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="27" font-weight="700">— {escape(subtitle)}</text>
 
-    <text x="2" y="122" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="13.8">{escape(tagline)}</text>
+    <text x="2" y="130" fill="#94A3B8" font-family="{FONT_SANS}" font-size="14.2" font-weight="600">{escape(tagline1)}</text>
+    <text x="2" y="156" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.8" font-weight="600">{escape(tagline2)}</text>
 
     <!-- 3 Green Checkmark Feature Pills -->
-    <g transform="translate(0, 148)">
-      <rect x="0" y="0" width="234" height="34" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 9, 8, 18)}
-      <text x="34" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p1)}</text>
+    <g transform="translate(0, 184)">
+      <rect x="0" y="0" width="234" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 9, 9, 18)}
+      <text x="34" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p1)}</text>
 
-      <rect x="244" y="0" width="214" height="34" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 253, 8, 18)}
-      <text x="278" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p2)}</text>
+      <rect x="244" y="0" width="214" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 253, 9, 18)}
+      <text x="278" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p2)}</text>
 
-      <rect x="468" y="0" width="210" height="34" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 477, 8, 18)}
-      <text x="502" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p3)}</text>
+      <rect x="468" y="0" width="210" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 477, 9, 18)}
+      <text x="502" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p3)}</text>
     </g>
 
-    <text x="2" y="228" fill="#94A3B8" font-family="{FONT_MONO}" font-size="11.6">{escape(foot)}</text>
+    <text x="2" y="268" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.2">{escape(foot)}</text>
   </g>
 
-  <!-- Right Cute Trio Stage with Official Brand Icons -->
-  <g transform="translate(768, 30)">
-    <rect x="0" y="0" width="396" height="270" rx="20" fill="#0E172A" stroke="#293B5C" stroke-width="1.5"/>
-    <text x="198" y="28" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="0.8">{escape(stage_lbl)}</text>
+  <!-- Right Stage: 3 AI Agents Above -> Converging Through PhysGate -> 2D Pixel Physicist Below -->
+  <g transform="translate(756, 22)">
+    <rect x="0" y="0" width="414" height="360" rx="20" fill="#0E172A" stroke="#293B5C" stroke-width="1.5"/>
+    <text x="207" y="25" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.6">{escape(stage_lbl)}</text>
 
+    <!-- Top Row: 3 AI Agents -->
     <!-- Card 1: Claude -->
-    <g transform="translate(16, 44)">
-      <rect x="0" y="0" width="114" height="206" rx="14" fill="#171E31" stroke="#D97757" stroke-opacity="0.65"/>
-      {render_brand_icon("claude", 12, 10, 22, "h")}
-      <text x="40" y="26" fill="#FDBA74" font-family="{FONT_SANS}" font-size="13.5" font-weight="800">Claude</text>
-      <ellipse cx="57" cy="140" rx="34" ry="6" fill="#070B14" opacity="0.65"/>
-      {render_sprite("claude", 16, 62, scale=5.4, anim_cls="bob-1")}
-      <text x="57" y="176" text-anchor="middle" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2" font-weight="600">{escape(c1_role)}</text>
+    <g transform="translate(16, 38)">
+      <rect x="0" y="0" width="118" height="132" rx="13" fill="#171E31" stroke="#D97757" stroke-opacity="0.65"/>
+      {render_brand_icon("claude", 12, 8, 20, "h")}
+      <text x="38" y="23" fill="#FDBA74" font-family="{FONT_SANS}" font-size="12.8" font-weight="800">Claude</text>
+      {render_sprite("claude", 26, 40, scale=4.4, anim_cls="bob-1")}
+      <text x="59" y="118" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(c1_role)}</text>
     </g>
 
     <!-- Card 2: Gemini -->
-    <g transform="translate(141, 44)">
-      <rect x="0" y="0" width="114" height="206" rx="14" fill="#141F38" stroke="#60A5FA" stroke-opacity="0.65"/>
-      {render_brand_icon("gemini", 12, 10, 22, "h")}
-      <text x="40" y="26" fill="#93C5FD" font-family="{FONT_SANS}" font-size="13.5" font-weight="800">Gemini</text>
-      <ellipse cx="57" cy="140" rx="34" ry="6" fill="#070B14" opacity="0.65"/>
-      {render_sprite("gemini", 16, 62, scale=5.4, anim_cls="bob-2")}
-      <text x="57" y="176" text-anchor="middle" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2" font-weight="600">{escape(c2_role)}</text>
+    <g transform="translate(148, 38)">
+      <rect x="0" y="0" width="118" height="132" rx="13" fill="#141F38" stroke="#60A5FA" stroke-opacity="0.65"/>
+      {render_brand_icon("gemini", 12, 8, 20, "h")}
+      <text x="38" y="23" fill="#93C5FD" font-family="{FONT_SANS}" font-size="12.8" font-weight="800">Gemini</text>
+      {render_sprite("gemini", 26, 40, scale=4.4, anim_cls="bob-2")}
+      <text x="59" y="118" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(c2_role)}</text>
     </g>
 
     <!-- Card 3: Codex -->
-    <g transform="translate(266, 44)">
-      <rect x="0" y="0" width="114" height="206" rx="14" fill="#14222E" stroke="#34D399" stroke-opacity="0.65"/>
-      {render_brand_icon("codex", 12, 10, 22, "h")}
-      <text x="40" y="26" fill="#6EE7B7" font-family="{FONT_SANS}" font-size="13.5" font-weight="800">Codex</text>
-      <ellipse cx="57" cy="140" rx="34" ry="6" fill="#070B14" opacity="0.65"/>
-      {render_sprite("codex", 16, 62, scale=5.4, anim_cls="bob-3")}
-      <text x="57" y="176" text-anchor="middle" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2" font-weight="600">{escape(c3_role)}</text>
+    <g transform="translate(280, 38)">
+      <rect x="0" y="0" width="118" height="132" rx="13" fill="#14222E" stroke="#34D399" stroke-opacity="0.65"/>
+      {render_brand_icon("codex", 12, 8, 20, "h")}
+      <text x="38" y="23" fill="#6EE7B7" font-family="{FONT_SANS}" font-size="12.8" font-weight="800">Codex</text>
+      {render_sprite("codex", 26, 40, scale=4.4, anim_cls="bob-3")}
+      <text x="59" y="118" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(c3_role)}</text>
+    </g>
+
+    <!-- Converging Physics-Gate Funnel Beams -->
+    <g class="beam-pulse">
+      <path d="M 75 172 L 170 202" stroke="#FDBA74" stroke-width="2.0" stroke-dasharray="4 3" fill="none"/>
+      <path d="M 207 172 L 207 194" stroke="#60A5FA" stroke-width="2.2" stroke-dasharray="4 3" fill="none"/>
+      <path d="M 339 172 L 244 202" stroke="#34D399" stroke-width="2.0" stroke-dasharray="4 3" fill="none"/>
+      <path d="M 207 218 L 207 232" stroke="#22C55E" stroke-width="2.6" fill="none"/>
+    </g>
+    <rect x="116" y="191" width="182" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-width="1.3"/>
+    <text x="207" y="207" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.5" font-weight="800">{escape(gate_pill)}</text>
+
+    <!-- Bottom Pedestal: 2D Pixel Physicist + Pixel Chalkboard -->
+    <g transform="translate(16, 232)">
+      <rect x="0" y="0" width="382" height="114" rx="15" fill="#0D231E" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.5"/>
+
+      <!-- Pixel Chalkboard behind/beside Physicist -->
+      <rect x="16" y="16" width="76" height="58" rx="4" fill="#14332B" stroke="#92400E" stroke-width="3"/>
+      <text x="24" y="36" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.5" font-weight="700">∇·F = 0</text>
+      <text x="24" y="53" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.0" font-weight="700">δE  = 0</text>
+      <line x1="24" y1="63" x2="78" y2="63" stroke="#86EFAC" stroke-width="2"/>
+
+      <!-- 2D Pixel Physicist Sprite (Lab Coat + Cyan Glasses + Wild Silver Hair) -->
+      <ellipse cx="132" cy="99" rx="28" ry="5" fill="#06120F" opacity="0.7"/>
+      {render_sprite("physicist", 98, 18, scale=5.4, anim_cls="bob-p")}
+
+      <!-- Transformation Callout -->
+      {render_status_badge(True, 182, 20, 20)}
+      <text x="209" y="35" fill="#86EFAC" font-family="{FONT_SANS}" font-size="14.2" font-weight="800">{escape(phys_title)}</text>
+      <text x="184" y="61" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">• {escape(phys_sub1)}</text>
+      <text x="184" y="84" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">• {escape(phys_sub2)}</text>
     </g>
   </g>
 </svg>
