@@ -54,17 +54,20 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigravity -a codex -y
 ```
 
-| Supported Hosts | Manual Wake-Up Command (`/` in Claude Code & Antigravity · `$` in Codex CLI) |
+| Example Hosts | Manual Wake-Up Command (`/` in Claude Code & Antigravity · `$` in Codex CLI) |
 | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
+| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · <img src="./assets/icons/antigravity.png" width="16" align="absmiddle" /> **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
+
+> **Model & Host Agnostic**: The hosts and models shown here are **examples only**—PhysGate supports **MiniMax** (e.g., MiniMax M3), **DeepSeek**, **OpenCode**, **Gemini CLI**, and any other agent CLI/IDE or LLM supporting `SKILL.md`, as long as Main AI and the blind auditors belong to **different base model families**.
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
 
 ```bash
+# Use SSH (git@github.com:oldsixxiaolv/PhysGate.git) if HTTPS git clone is restricted on your network:
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
-mkdir -p ~/.claude/skills ~/.agents/skills
-for dst in ~/.claude/skills/physgate ~/.agents/skills/physgate; do
+mkdir -p ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills
+for dst in ~/.claude/skills/physgate ~/.gemini/config/skills/physgate ~/.agents/skills/physgate; do
   [ -L "$dst" ] && rm "$dst"
   [ -e "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
   ln -s ~/Developer/PhysGate/skills/physgate "$dst"
@@ -72,8 +75,9 @@ done
 ```
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.agents\skills" | Out-Null
+New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.claude\skills\physgate"
+Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.gemini\config\skills\physgate"
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.agents\skills\physgate"
 ```
 

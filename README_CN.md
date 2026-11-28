@@ -54,17 +54,20 @@
 npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigravity -a codex -y
 ```
 
-| 支持宿主环境 | 统一手动唤醒口令（Claude Code 与 Antigravity 用 `/physgate` · Codex CLI 用 `$physgate`） |
+| 宿主举例 | 统一手动唤醒口令（Claude Code 与 Antigravity 用 `/physgate` · Codex CLI 用 `$physgate`） |
 | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
+| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · <img src="./assets/icons/antigravity.png" width="16" align="absmiddle" /> **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
+
+> **支持任意异构模型家族（以上仅为举例）**：PhysGate 并非只支持上述几个工具或模型——**MiniMax**（如 MiniMax M3）、**DeepSeek**、**OpenCode**、**Gemini CLI** 等任意兼容 `SKILL.md` 的智能体环境与大模型均原生支持，只需保证主 AI 与盲审智能体属于**不同底层模型家族（Family）**即可。
 
 <details>
 <summary><b>备选方式：零 Node 依赖安全软链接（macOS/Linux）与 Windows PowerShell 复制</b></summary>
 
 ```bash
+# 若本机网络限制 HTTPS git clone，可改用 SSH：git clone git@github.com:oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
-mkdir -p ~/.claude/skills ~/.agents/skills
-for dst in ~/.claude/skills/physgate ~/.agents/skills/physgate; do
+mkdir -p ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills
+for dst in ~/.claude/skills/physgate ~/.gemini/config/skills/physgate ~/.agents/skills/physgate; do
   [ -L "$dst" ] && rm "$dst"
   [ -e "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
   ln -s ~/Developer/PhysGate/skills/physgate "$dst"
@@ -72,8 +75,9 @@ done
 ```
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.agents\skills" | Out-Null
+New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.claude\skills\physgate"
+Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.gemini\config\skills\physgate"
 Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.agents\skills\physgate"
 ```
 
