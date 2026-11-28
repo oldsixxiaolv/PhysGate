@@ -13,14 +13,14 @@ This document records the empirical installation, packaging, positive/negative w
 | **Claude Code CLI** | `2.1.263` (`~/.local/bin/claude`) | `~/.claude/skills/physgate` symlink, `.claude-plugin/marketplace.json` validation, positive `/physgate` wake-up, computational negative test, Stage-5 `--output-format json` → `.md` capture |
 | **OpenAI Codex CLI** | `codex-cli 0.172.0` (`~/.local/bin/codex`) | `.agents/skills/physgate` + `agents/openai.yaml` (`policy.allow_implicit_invocation: false`), `.codex-plugin/plugin.json`, positive `$physgate` wake-up, computational negative test, Stage-5 `-s read-only -o` capture |
 | **OpenCode CLI** | `opencode v2.4.2` (`~/.opencode/bin/opencode`) | `.agents/skills/physgate` discovery, positive `/physgate` wake-up, computational negative test, read-only `--agent plan` execution |
-| **`skills` CLI (`skills.sh`)** | `npx skills@latest` | Local tree install (`npx --yes skills@latest add /Users/yihanglv/Developer/PhysGate -s physgate -a claude-code -a codex -a opencode -y`, `RC=0`) & remote `npx skills@latest add oldsixxiaolv/PhysGate --list` (`RC=0`) |
+| **`skills` CLI (`skills.sh`)** | `npx skills@latest` | Local tree install (`npx --yes skills@latest add /Users/yihanglv/Developer/PhysGate -s physgate -a claude-code -a codex -a opencode -y`, `RC=0`), remote `--list` (`RC=0`), & remote GitHub slug install (`npx --yes skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y`, `RC=0`) |
 | **Python Env A (NumPy 2.x)** | `/opt/miniconda3/bin/python3` (`Python 3.13.9`, `setuptools 80.9.0`, `numpy 2.5.3`, `scipy 1.18.1`, `matplotlib 3.11.2`, `pytest 9.1.1`) | Plain `python -m pip install -e .` (`RC=0`), `requirements.txt` check (`RC=0`), `5 passed in 0.37s`, deterministic PNG rendering under `matplotlib 3.11.2` |
 | **Python Env B (NumPy 1.x)** | `/opt/miniconda3/envs/xiaolv/bin/python3` (`Python 3.11.14`, `numpy 1.26.4`, `scipy 1.17.1`, `matplotlib 3.10.9`, `pytest 9.1.1`, `pytest-randomly 5.0.0`) | `5 passed in 1.10s` (`--randomly-seed=2831863178`), identical 6-decimal physics residuals |
 
 ### Unverified / Host-Dependent Items (`待核`)
 - **Implicit-invocation suppression specification on `OpenCode` and `Antigravity`**: **`待核`** — OpenCode did not invoke `physgate` on our computational negative prompt below, but formal host-level specification guarantees are only documented for Claude Code (`disable-model-invocation: true`) and Codex CLI (`agents/openai.yaml` `allow_implicit_invocation: false`).
-- **Remote GitHub slug install (`npx skills@latest add oldsixxiaolv/PhysGate ...`) and `-g` global install**: **`待核` until final release push to `origin/main`** (remote `--list` and local-clone install are verified below).
-- **Remote marketplace plugin commands (`claude plugin marketplace add` / `codex plugin add`)**: manifest JSON schemas validated locally; end-to-end remote marketplace install marked **`待核` until final release push**.
+- **Global `-g` flag with `npx skills@latest add -g ...`**: **`待核`** (project-scoped `-a claude-code -a codex -a opencode` installs from both local path and remote GitHub slug `oldsixxiaolv/PhysGate` are empirically verified with `RC=0`; global symlink layout is verified via `~/.claude/skills/physgate` and `~/.agents/skills/physgate`).
+- **Remote marketplace plugin commands (`claude plugin marketplace add` / `codex plugin add`)**: manifest JSON schemas validated locally; end-to-end remote marketplace install marked **`待核`**.
 
 ---
 
