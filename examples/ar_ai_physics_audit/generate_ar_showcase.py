@@ -55,8 +55,10 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     tv = virtual_temperature(ds.temp, ds.q_true)
     dtv_dy = np.gradient(tv[:, :, i_lon], lat_rad, axis=1, edge_order=2)[:, j_lat] / R_EARTH
     tw_physgate = -(R_D / f_loc) * dtv_dy
+    # Authentic LLM thermal-wind bug: silently hardcodes constant mid-latitude f0 = 1e-4 s^-1 & uses dry T instead of Tv
+    f0_const = 1.0e-4
     dt_dry_dy = np.gradient(ds.temp[:, :, i_lon], lat_rad, axis=1, edge_order=2)[:, j_lat] / R_EARTH
-    tw_naive = -(R_D / f_loc) * dt_dry_dy / np.cos(lat_rad[j_lat])
+    tw_naive = -(R_D / f0_const) * dt_dry_dy
 
     sub_k = slice(1, -1)
     tw_ok_err_pct = float(
@@ -105,8 +107,8 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
         p3_xlbl = "Vertical Geostrophic Shear  -∂u / ∂(ln p)   [m / s]"
         p3_ylbl = "Pressure (hPa)"
         leg_exact = "Hydrostatic Ground Truth"
-        leg_pg = f"With PhysGate (err {tw_ok_err_pct:.2f}%)"
-        leg_bad = f"Without PhysGate (err {tw_bad_err_pct:.1f}%)"
+        leg_pg = f"With PhysGate (T_v + f(φ), err {tw_ok_err_pct:.2f}%)"
+        leg_bad = f"Without PhysGate (dry T + f0=1e-4, err {tw_bad_err_pct:.1f}%)"
     else:
         sup_title = "不使用 vs. 使用 PhysGate 对比 · 三维理想化大气河水汽与能量诊断基准"
         sup_sub = "所有误差均对照独立 2 倍水平加密 / 5-hPa 细网格参考真值实测（严禁代码自证循环）"
@@ -129,8 +131,8 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
         p3_xlbl = "垂直地转风切变  -∂u / ∂(ln p)   [m / s]"
         p3_ylbl = "气压层 (hPa)"
         leg_exact = "静力地转真值"
-        leg_pg = f"使用 PhysGate（误差 {tw_ok_err_pct:.2f}%）"
-        leg_bad = f"不加约束（误差 {tw_bad_err_pct:.1f}%）"
+        leg_pg = f"使用 PhysGate（虚温 T_v + 真实 f(φ)，误差 {tw_ok_err_pct:.2f}%）"
+        leg_bad = f"不加约束（干球 T + 写死 f0=1e-4，误差 {tw_bad_err_pct:.1f}%）"
 
     fig.text(0.05, 0.942, sup_title, color=txt_main, fontsize=17.5, fontweight="bold")
     fig.text(0.05, 0.902, sup_sub, color=cyan_hi, fontsize=11.4, fontweight="bold")

@@ -101,28 +101,39 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 ## Showcase: Without vs. With PhysGate (3D Atmospheric River Benchmark)
 
-### The Micro-Task
-Given a 3D North Pacific atmospheric dataset `(u, v, T, q, z, p_s)` across `135°E–120°W, 20°N–58°N` (`200–1000 hPa`, including a `2.15 km` coastal mountain ridge with `p_s ≈ 765 hPa`), write a Python diagnostic module to compute **(1) Integrated Vapor Transport (`IVT`)**, **(2) spherical moisture & Moist Static Energy (`MSE`) flux divergence**, and **(3) baroclinic jet thermal-wind shear**.
-
-> **Benchmark Transparency**: To stay lightweight and 100% reproducible (`~2 s` via `pytest`, zero multi-GB downloads), [`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/) uses an **idealized, hydrostatically balanced 3D analytical benchmark** with raw neural-style humidity noise (`q < 0` spectral ringing & supersaturation). All errors below are measured against an **independent `2×`-horizontal / `5-hPa` fine-grid reference** (zero circular self-checking).
+### The Task (Plain Language + Domain Spec)
+- **In plain words**: Measure how much water vapor a giant ocean storm corridor (*Atmospheric River*) carries into a **`2.15 km` coastal mountain range**, and verify that water, energy, and upper-level wind shear obey basic physical conservation laws.
+- **Domain spec**: Given a 3D latitude–longitude–pressure dataset `(u, v, T, q, z, p_s)` (`135°E–120°W, 20°N–58°N`, `200–1000 hPa`, coastal ridge `p_s ≈ 765 hPa`), compute **(1) Integrated Vapor Transport (`IVT`)**, **(2) spherical moisture & Moist Static Energy (`MSE`) flux divergence**, and **(3) baroclinic jet thermal-wind shear**.
 
 ### Result Gap: Without PhysGate ❌ vs. With PhysGate ✅
 
-| Diagnostic Metric | ❌ Without PhysGate (Unconstrained AI) | ✅ With PhysGate (`PC-01..PC-05` Enforced) | What Went Wrong Without Physics Gates? |
+| Physical Check | ❌ Without PhysGate (Unconstrained AI) | ✅ With PhysGate (`PC-01..PC-05`) | Why It Matters (Plain Language) |
 | :--- | :--- | :--- | :--- |
-| **Specific Humidity Bounds** | `q_min = -1.5 g/kg`, supersaturated | **`0 <= q <= q_sat(T, p)`** | Used raw noisy humidity without thermodynamic clamping |
-| **Coastal Ridge IVT (`p_s = 765 hPa`)** | **`+132.3%` bias** | **`0.11%` error** | Integrated subterranean `800–1000 hPa` levels below terrain |
-| **Moisture Flux Divergence (`∇·IVT`)** | **`110.0%` RMS error** | **`2.93%` error** | Treated Earth as flat Cartesian grid (omitted spherical `cos φ`) |
-| **Column MSE Flux Divergence** | **`113.9%` RMS error** | **`0.66%` error** | Omitted spherical `cos φ` meridian convergence term |
-| **Jet Thermal-Wind Shear (`36°N`)** | **`39.7%` error** | **`0.08%` error** | Used dry temperature `T` instead of virtual `T_v` + flat metric |
+| **Water cannot be negative** (`q`) | **`-1.5 g/kg`** & `>100%` humidity | **`0 <= q <= q_sat(T, p)`** | AI blindly integrated unphysical negative water vapor |
+| **Don't count air inside mountains** (`IVT`) | **`+132.3%` inflated** | **`0.11%` error** | AI ignored the `2.15 km` mountain and integrated underground |
+| **Earth is a sphere, not flat** (`∇·IVT`) | **`110.0%` RMS error** | **`2.93%` error** | AI used flat-map `dx, dy`, omitting polar convergence `cos φ` |
+| **Energy budget on a sphere** (`∇·MSE`) | **`113.9%` RMS error** | **`0.66%` error** | Same missing `cos φ` metric creates huge phantom energy sinks |
+| **Humid air & real latitude** (Thermal Wind) | **`13.0%` error** | **`0.08%` error** | AI silently hardcoded constant `f₀ = 1e-4` and ignored water vapor `T_v` |
 
 <p align="center">
   <img src="./assets/ar_physics_showcase.png" width="100%" alt="Before vs. After PhysGate: Idealized 3D Atmospheric River Diagnostic Benchmark" />
 </p>
 
-- **Panel A**: Physics-gated `IVT` plume (`Peak = 1135 kg/(m·s)`) + `300-hPa` jet streamlines, marking where unconstrained AI leaves negative `q = -1.5 g/kg` (red dashed) and overestimates coastal ridge `IVT` by `+132.3%` (amber oval).
-- **Panel B**: Direct comparison of relative error against the independent fine-grid reference (red bars = without PhysGate, green bars = with PhysGate).
-- **Panel C**: Vertical `950–250 hPa` wind-shear profile across the frontal jet core — PhysGate (`0.08%` error, green dots) tracks hydrostatic truth (white), while unconstrained AI (`39.7%`, red dashed) drifts sharply off.
+- **Panel A**: Physics-gated water-vapor river (`Peak IVT = 1135 kg/(m·s)`) + `300-hPa` jet stream, pinpointing where unconstrained AI leaves negative water (`-1.5 g/kg`, red dashed) and overcounts underground mountain air (`+132.3%`, amber oval).
+- **Panel B**: Relative errors against independent high-resolution ground truth (red = without PhysGate, green = with PhysGate).
+- **Panel C**: Vertical `950–250 hPa` wind-shear profile across the jet core (`36°N, 158°W`) — PhysGate (`0.08%`, green dots) matches hydrostatic truth (white), while unconstrained AI (`13.0%`, red dashed) drifts off due to hardcoded `f₀` and dry `T`.
+
+<details>
+<summary><b>For Atmospheric Scientists: Exact Equations, Geostrophic Cancellation &amp; Non-Circular Verification</b></summary>
+
+<br/>
+
+- **Why is the flat-Earth divergence error `>100%` when `1 - cos(40°) ≈ 23%`?** In synoptic-scale geostrophic flow, $\partial_x u_g$ and $\partial_y v_g$ are large and nearly cancel ($\nabla\cdot\mathbf{v}_g = -(\beta/f) v_g$). Omitting the spherical $\cos\phi$ metric in $\nabla\cdot\mathbf{F} = \frac{1}{a\cos\phi}[\partial_\lambda F_\lambda + \partial_\phi(F_\phi\cos\phi)]$ breaks this cancellation, inflating $\nabla\cdot\mathbf{IVT}$ and $\nabla\cdot\mathbf{F}_{\text{MSE}}$ errors to **`110.0%`** and **`113.9%`** — a classic failure mode in LLM-written atmospheric diagnostics.
+- **Why `+132.3%` over the coastal ridge?** Without masking levels where $p > p_s(\lambda,\phi)$ (`p_s ≈ 765 hPa` over the `2.15 km` ridge), naive uniform `200–1000 hPa` integration sums the moisture-rich `800–1000 hPa` subterranean levels; exact hydrostatic `dp/g` clipping at $p_s$ reduces the error to **`0.11%`**.
+- **Why `13.0%` thermal-wind bias?** At `36°N`, $f(\phi) = 2\Omega\sin\phi = 8.57\times 10^{-5}\ \text{s}^{-1}$ (not the hardcoded textbook $f_0 = 10^{-4}\ \text{s}^{-1}$), and sharp AR moisture gradients make $\partial T_v/\partial y$ materially different from dry $\partial T/\partial y$ in `750–950 hPa`.
+- **Non-circular benchmark transparency**: [`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/) constructs an idealized, hydrostatically & geostrophically balanced 3D field (`1.0°×0.5°`, 33 pressure levels) and evaluates all reference truths **independently** on a `2×`-refined horizontal / `5-hPa` vertical fine grid (zero circular self-checks; reproduces in `~2 s`).
+
+</details>
 
 ```bash
 # Reproduce all 5 non-circular Physics Constraint tests & regenerate the figure:
