@@ -30,8 +30,9 @@
 ### 1.3 显式只读调用、预检取证与断连熔断红线（Fail-Closed, Zero Roleplay）
 发起正式盲审前，必须对**每一个配置的外部审查席位**执行连通性与真实模型身份预检（单次审查建议超时上限 `300s`～`600s`），且**所有审查命令必须显式启用只读模式/只读工具集**，严禁赋予审查智能体文件写入权限：
 - **常见显式只读非交互调用模板**（将 `<model_id>` 与 `<provider>/<model>` 替换为目标宿主实测可用 ID）：
-  - **Codex CLI**（显式 `-s read-only` 沙箱）：`codex exec -s read-only -C "<project_root>" -m "<model_id>" -o ".physgate_reviews/raw_reviewer_A.md" - < ".physgate_reviews/review_prompt.txt"`（从会话头日志核实 `model:` 与 `provider:` 回显）
-  - **OpenCode CLI**（显式 `--agent plan` 只读规划 Agent）：先运行 `opencode models` 核实可用列表，再运行 `opencode run --agent plan -m "<provider>/<model>" "$(cat .physgate_reviews/review_prompt.txt)" > ".physgate_reviews/raw_reviewer_B.md"`
+  - **Gemini CLI**（只读规划模式）：`gemini -p "$(cat .physgate_reviews/review_prompt.txt)" -m "<model_id>" > ".physgate_reviews/raw_reviewer_A.md"`
+  - **Codex CLI**（显式 `-s read-only` 沙箱）：`codex exec -s read-only -C "<project_root>" -m "<model_id>" -o ".physgate_reviews/raw_reviewer_B.md" - < ".physgate_reviews/review_prompt.txt"`（从会话头日志核实 `model:` 与 `provider:` 回显）
+  - **OpenCode CLI**（显式 `--agent plan` 只读规划 Agent，支持接入 MiniMax / DeepSeek 等多家族模型）：先运行 `opencode models` 核实可用列表，再运行 `opencode run --agent plan -m "<provider>/<model>" "$(cat .physgate_reviews/review_prompt.txt)" > ".physgate_reviews/raw_reviewer_B.md"`
   - **Claude Code CLI**（`--permission-mode plan` + 只读工具，同时导出 `.json` 元数据与 `.md` 纯文本供书记员统一核对）：`cat ".physgate_reviews/review_prompt.txt" | claude -p --permission-mode plan --tools "Read,Grep,Glob" --output-format json > ".physgate_reviews/raw_reviewer_C.json"`，并用 `python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); open(sys.argv[2],"w").write(d["result"])' .physgate_reviews/raw_reviewer_C.json .physgate_reviews/raw_reviewer_C.md` 提取正文（确保每个席位均有对应的 `raw_reviewer_<seat>.md`！）
 - **预检证据落盘与网关诚实性边界**：必须将各席位实测返回的模型身份回显（如会话头 `model:`/`provider:` 或 `raw_reviewer_*.json` 中的 `modelUsage`）如实填入 `REVIEW_BOARD.md` 第 1 节核验证据列，严禁预填 `PASS`。注意：客户端回显仅代表路由/网关声称的模型标识；若使用不透明第三方中转网关且无法确认其真实底层基座血统，一律视为血统不明（`unknown`）并按第 28 行规则熔断中止！
 - **熔断红线**：只要**任一必选外部审查席位**出现未安装、未连接、鉴权失败、超时、空输出、返回错误，或无法凑齐 $\ge 2$ 个与主 AI 及彼此两两不同家族的模型——**必须立即中断流程，向用户如实报告失败命令、退出码与原始报错信息**。

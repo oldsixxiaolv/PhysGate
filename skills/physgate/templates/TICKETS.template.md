@@ -1,7 +1,7 @@
 # TICKETS.md — 轻量垂直切片与并发隔离计划（PhysGate Task Graph）
 
 - **关联契约**：[`./SPEC.md`](./SPEC.md)
-- **集成分支（Integration Branch）**：`<如 physgate/cape-diagnostics>`
+- **集成分支（Integration Branch）**：`<如 physgate/ar-moisture-audit>`
 - **冻结基准提交（Frozen Baseline Commit）**：`<包含 SPEC.md、QA_RAW.md、TICKETS.md 的 commit SHA>`
 
 > **切片粒度与隔离铁律**：本文件严格按任务实际复杂度拆分为 **2～4 个**（可为 2 个、3 个或 4 个，严禁超过 4 个或拆出琐碎配置票）有清晰阻塞边（`Blocked by`）的垂直切片。每个切片在基于冻结基准提交创建的独立 `git worktree` 与专属分支内实现并验证，完成后按依赖序合并回集成分支。

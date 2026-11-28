@@ -5,18 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "physgate-examples"
 version = "0.2.0"
-description = "Reference atmospheric physics example and physics-constraint test suite for PhysGate"
+description = "Reference 3D AI Atmospheric River physics-audit showcase and test suite for PhysGate"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
-    "scipy>=1.11",
     "matplotlib>=3.8",
     "pytest>=8.0",
 ]
 
 [tool.setuptools]
-packages = ["examples.ar_ai_physics_audit", "examples.cape_virtual_temp"]
+packages = ["examples.ar_ai_physics_audit"]
 
 [tool.pytest.ini_options]
-pythonpath = [".", "examples/cape_virtual_temp", "examples/ar_ai_physics_audit"]
-testpaths = ["examples/ar_ai_physics_audit", "examples/cape_virtual_temp"]
+pythonpath = [".", "examples/ar_ai_physics_audit"]
+testpaths = ["examples/ar_ai_physics_audit"]
