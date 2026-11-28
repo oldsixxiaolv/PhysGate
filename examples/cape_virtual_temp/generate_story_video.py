@@ -283,7 +283,7 @@ def scene_2_worktrees(t: float, lang: str) -> Image.Image:
     # Merge footer
     draw.rounded_rectangle((450, 398, 914, 444), radius=11, fill=(10, 38, 25, 255), outline="#22C55E", width=1)
     draw_status_badge(img, True, 464, 409, 22)
-    m_txt = "Worktrees Merged · First-Pass Physics Constraint Self-Check Passed" if lang == "en" else "独立分支合并完成 · 首版物理约束判据自检全部通过"
+    m_txt = "Worktrees Merged · First-Pass Physics Tests Passed" if lang == "en" else "独立分支合并完成 · 首版物理约束判据自检全部通过"
     draw.text((496, 411), m_txt, fill="#86EFAC", font=get_font(13, bold=True))
     return img
 
@@ -341,11 +341,16 @@ def scene_3_audit(t: float, lang: str) -> Image.Image:
         draw_status_badge(img, True, 298, 356 + i * 38, 20)
         draw.text((326, 356 + i * 38), it, fill="#E2E8F0", font=get_font(12, bold=True))
 
-    # Right Box: Verbatim Clerk -> REVIEW_BOARD.md
-    draw.rounded_rectangle((672, 52, 932, 460), radius=18, fill=(28, 24, 16, 255), outline="#F59E0B", width=2)
-    k_t = "Non-Voting Clerk" if lang == "en" else "独立书记员子 Agent"
-    draw.text((692, 68), k_t, fill="#FDE047", font=get_font(16, bold=True))
-    draw_sprite(draw, "clerk", 756, 112 + bob, scale=5)
+    # Right Box: Claude's Non-Voting Clerk Sub-Agent -> REVIEW_BOARD.md
+    draw.rounded_rectangle((672, 52, 932, 460), radius=18, fill=(28, 22, 18, 255), outline="#D97757", width=2)
+    draw_brand_nametag(
+        img, draw, "claude",
+        "Claude's Clerk" if lang == "en" else "Claude 的书记员",
+        690, 66, "#FDBA74",
+    )
+    k_sub = "Main AI's Sub-Agent (Non-Voting)" if lang == "en" else "主 AI (Claude) 子 Agent · 不参审"
+    draw.text((690, 96), k_sub, fill="#FDE68A", font=get_font(12, bold=True))
+    draw_sprite(draw, "clerk", 756, 126 + bob, scale=5)
     draw.rounded_rectangle((690, 214, 914, 442), radius=12, fill=(15, 20, 32, 255), outline="#F59E0B", width=1)
     rb_hdr = "Review Board\n(REVIEW_BOARD.md)" if lang == "en" else "独立盲审看板\n(REVIEW_BOARD.md)"
     draw.text((706, 228), rb_hdr, fill="#FDE68A", font=get_font(13, bold=True))
@@ -410,7 +415,7 @@ def scene_4_delivery(t: float, lang: str) -> Image.Image:
     return img
 
 
-def render_story(lang: str, gif_path: pathlib.Path, mp4_path: pathlib.Path) -> None:
+def render_story(lang: str, gif_path: pathlib.Path) -> None:
     # 4 scenes: 3.5s + 3.0s + 3.0s + 2.5s = 12.0s @ 20fps (240 frames) so text is super comfortable to read
     counts = [70, 60, 60, 50]
     funcs = [scene_1_qa, scene_2_worktrees, scene_3_audit, scene_4_delivery]
@@ -423,18 +428,6 @@ def render_story(lang: str, gif_path: pathlib.Path, mp4_path: pathlib.Path) -> N
                 frame = fn(k / max(1, count - 1), lang).convert("RGB")
                 frame.save(tdir / f"frame_{fidx:04d}.png")
                 fidx += 1
-
-        # High-definition H.264 MP4
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-framerate", str(FPS), "-i", str(tdir / "frame_%04d.png"),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart",
-                str(mp4_path),
-            ],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
 
         # Crisp 256-color palette GIF for instant GitHub README autoplay
         pal = tdir / "palette.png"
@@ -462,9 +455,9 @@ def render_story(lang: str, gif_path: pathlib.Path, mp4_path: pathlib.Path) -> N
 def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[2]
     assets = root / "assets"
-    render_story("en", assets / "physgate_story.gif", assets / "physgate_story.mp4")
-    render_story("cn", assets / "physgate_story_cn.gif", assets / "physgate_story_cn.mp4")
-    for fn in ["physgate_story.gif", "physgate_story.mp4", "physgate_story_cn.gif", "physgate_story_cn.mp4"]:
+    render_story("en", assets / "physgate_story.gif")
+    render_story("cn", assets / "physgate_story_cn.gif")
+    for fn in ["physgate_story.gif", "physgate_story_cn.gif"]:
         p = assets / fn
         print(f"Rendered {fn}: {p.stat().st_size // 1024} KB")
 

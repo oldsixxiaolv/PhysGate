@@ -8,7 +8,6 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Trigger: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
-[![Physics Constraints: Automated](https://img.shields.io/badge/Physics_Constraints-Automated_Pytest-22C55E?style=flat-square&labelColor=0F172A)](./examples/ar_ai_physics_audit/test_ar_physics_constraints.py)
 
 **English** · [简体中文](./README_CN.md)
 
@@ -22,8 +21,6 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 
 <div align="center">
   <img src="./assets/physgate_story.gif" width="100%" alt="PhysGate Conceptual Animated Workflow" />
-  <br/>
-  <sub>Autoplay GIF above · <a href="./assets/physgate_story.mp4">Watch / Download HD H.264 MP4 Video</a></sub>
 </div>
 
 ---
@@ -45,7 +42,7 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 | **`SPEC.md`** | **Final Task Specification Contract** — freezes the dual-register research design, rejected alternatives, and physical red lines before any implementation code is written. |
 | **`PC-01, PC-02, …`** | **Physics Constraints** — executable automated tests verifying conservation laws, dimensional consistency, physical positivity/bounds, and limiting regimes (never paper-only promises). |
 | **`TICKETS.md`** | **Vertical Worktree Slices (`2–4` slices)** — Main AI (**Claude**) dispatches its **Claude Sub-Agents** in isolated `git worktrees` so parallel agents never overwrite each other's files. |
-| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board** — a non-voting **Clerk** sub-agent quotes every blind auditor's critique verbatim (preserving disagreements, zero watering-down). |
+| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board** — Main AI (**Claude**) spawns a dedicated non-voting **Clerk Sub-Agent** that quotes every blind auditor's critique verbatim (preserving disagreements, zero watering-down). |
 
 </details>
 
@@ -54,14 +51,12 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 ## Quick Install & Manual Wake-Up
 
 ```bash
-npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
+npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigravity -a codex -y
 ```
 
-| Host | Manual Wake-Up Command (`disable-model-invocation: true` — zero auto-trigger) |
+| Supported Hosts | Manual Wake-Up Command (`/` in Claude Code & Antigravity · `$` in Codex CLI) |
 | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
-| **OpenCode / Antigravity** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
-| <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `$physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
+| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
@@ -93,10 +88,10 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | Seat & Brand | Audits? | Read-Only Channel | Example Frontier Model | Base Family |
 | :--- | :---: | :--- | :--- | :--- |
 | <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · Main AI** | ❌ Excluded | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · Auditor A** | ✅ Blind Audit | `Codex CLI` (`-s read-only`) | **Gemini 4 Carbon** / **GPT-6 Astra** | `google` / `openai` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · Auditor B** | ✅ Blind Audit | `OpenCode CLI` (`--agent plan`) | **MiniMax M3** / **DeepSeek V4.1** | `minimax` / `deepseek` |
+| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · Auditor A** | ✅ Blind Audit | `Gemini CLI` (read-only) | **Gemini 4 Carbon** | `google` |
+| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · Auditor B** | ✅ Blind Audit | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-*(If any external auditor is disconnected, times out, or shares a base model family, PhysGate aborts immediately—Main AI is strictly forbidden from roleplaying reviewers.)*
+> **Tip**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also plug in heterogeneous models from other distinct families such as **MiniMax** (e.g., **MiniMax M3**), **DeepSeek**, or models invoked via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or from the same family, PhysGate aborts immediately—zero roleplay).
 
 ---
 

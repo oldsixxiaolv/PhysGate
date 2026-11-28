@@ -8,7 +8,6 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Trigger: Manual Only](https://img.shields.io/badge/唤醒口令-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
-[![Physics Constraints: Automated](https://img.shields.io/badge/物理约束判据-Pytest_全自动闭环-22C55E?style=flat-square&labelColor=0F172A)](./examples/ar_ai_physics_audit/test_ar_physics_constraints.py)
 
 [English](./README.md) · **简体中文**
 
@@ -22,8 +21,6 @@
 
 <div align="center">
   <img src="./assets/physgate_story_cn.gif" width="100%" alt="PhysGate 概念动画短片" />
-  <br/>
-  <sub>上方为免点击自动循环动图 · <a href="./assets/physgate_story_cn.mp4">点击观看 / 下载高清 H.264 MP4 小视频</a></sub>
 </div>
 
 ---
@@ -45,7 +42,7 @@
 | **`SPEC.md`** | **Final Task Specification Contract（最终任务契约）** — 正式写代码前，将你拍板确认的双版研究思路、被排除的备选路线与物理红线原原本本固化。 |
 | **`PC-01, PC-02, …`** | **Physics Constraints（物理约束判据 #01, #02…）** — 用于检验结果是否可行的底层物理判据（如质量/能量守恒、非负与饱和上限、渐近极限），必须转化为可自动运行的测试脚本而非纸面空谈。 |
 | **`TICKETS.md`** | **Vertical Worktree Slices（2～4 个垂直任务切片）** — 由主 AI（**Claude**）统筹拆解，并派出 **Claude 子 Agent** 在各自独立的 `git worktree` 中并发开发，防止多智能体互改覆盖同一文件。 |
-| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board（独立跨家族盲审看板）** — 盲审结束后，由不参审的**书记员子 Agent** 将各异构审稿人的批评与分歧**原话照录**汇总，严禁删减或替主 AI 辩护。 |
+| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board（独立跨家族盲审看板）** — 盲审结束后，由主 AI（**Claude**）派出的不参审**书记员子 Agent（Clerk Sub-Agent）**将各异构审稿人的批评与分歧**原话照录**汇总，严禁删减或替主 AI 辩护。 |
 
 </details>
 
@@ -54,14 +51,12 @@
 ## 极速安装与手动唤醒
 
 ```bash
-npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a codex -a opencode -y
+npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigravity -a codex -y
 ```
 
-| 宿主环境 | 手动唤醒口令（`disable-model-invocation: true`，日常对话零自动触发、零上下文占用） |
+| 支持宿主环境 | 统一手动唤醒口令（Claude Code 与 Antigravity 用 `/physgate` · Codex CLI 用 `$physgate`） |
 | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** | `/physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
-| **OpenCode / Antigravity** | `/physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
-| <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `$physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
+| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate 对三维 AI 大气河（Atmospheric River）预报场进行球面水汽与能量守恒物理审计` |
 
 <details>
 <summary><b>备选方式：零 Node 依赖安全软链接（macOS/Linux）与 Windows PowerShell 复制</b></summary>
@@ -90,13 +85,13 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{Family}(\text{Auditor B})$$
 
-| 席位与官方标识 | 是否参审 | 显式只读通道 | 前沿模型示例 | 基座家族 |
+| 席位与官方标识 | 是否参审 | 显式只读通道 | 对应前沿模型示例 | 基座家族 |
 | :--- | :---: | :--- | :--- | :--- |
 | <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **Gemini 4 Carbon** / **GPT-6 Astra** | `google` / `openai` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `OpenCode CLI` (`--agent plan`) | **MiniMax M3** / **DeepSeek V4.1** | `minimax` / `deepseek` |
+| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
+| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-*(若任一外部盲审智能体未连接、超时或与主 AI 属于同一模型家族，PhysGate 立即报错中断，严禁主 AI 自行分饰两角模拟审稿。)*
+> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **MiniMax**（如 **MiniMax M3**）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的其他异构大模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族则立即报错中断，严禁主 AI 模拟扮演）。
 
 ---
 

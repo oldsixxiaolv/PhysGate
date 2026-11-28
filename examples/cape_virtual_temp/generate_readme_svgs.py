@@ -134,20 +134,20 @@ SPRITES: dict[str, tuple[list[str], dict[str, str]]] = {
     ),
     "clerk": (
         [
-            "......AAA......",
+            "...............",
             "....BBBBBBB....",
             "...BBBBBBBBB...",
             "...BBEBBBBEB...",
+            "..BBBBBBBBBBB..",
+            ".BBBBPPPPPPBBB.",
+            ".BBBBPPPPPPBBB.",
+            "..BBBBBBBBBBB..",
             "...BBBBBBBBBB..",
-            "..BBBBPPPPBBB..",
-            "..BBBBPPPPBBB..",
-            "...BBBBBBBBBB..",
-            "....BBBBBBB....",
-            "....BB...BB....",
-            "....BB...BB....",
+            "...BB.BB.BB.BB.",
+            "...BB.BB.BB.BB.",
             "...............",
         ],
-        {"A": "#FDE047", "B": "#F59E0B", "E": "#0F172A", "P": "#FEF3C7"},
+        {"B": "#D97757", "E": "#111827", "P": "#FDE68A"},
     ),
 }
 
@@ -248,23 +248,23 @@ def build_hero_svg(lang: str) -> str:
         kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
         title = "PhysGate"
         subtitle = "Turn AI into a Physicist"
-        tagline = "Throw Q1, Q2, Q3 (Technical + Plain) first -> Lock executable Physics Constraints -> Blind-audit across 3 AI families."
-        p1 = "Q1/Q2/Q3 Dual-Register Q&A"
-        p2 = "Automated Physics Constraint Tests"
-        p3 = "3-Family Read-Only Blind Audit"
+        tagline = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
+        p1 = "Q1/Q2/Q3 Dual-Version Q&A"
+        p2 = "Automated Physics Tests"
+        p3 = "3-Family Blind Audit"
         stage_lbl = "THE 3-FAMILY PHYSGATE CAST"
         c1_role = "Main AI · Builder"
         c2_role = "Blind Auditor A"
         c3_role = "Blind Auditor B"
-        foot = "Zero silent guessing  ·  Isolated Claude sub-agent worktrees  ·  Fail-closed cross-family review"
+        foot = "Zero silent guessing  ·  Isolated Claude sub-agent worktrees  ·  Fail-closed review"
     else:
         kicker = "仅限手动唤醒的科研物理门控技能  ·  /physgate  |  $physgate"
         title = "PhysGate"
         subtitle = "让 AI 变成一个物理学家"
-        tagline = "先抛 Q1、Q2、Q3（专业+浅显双版）追问到底 -> 固化可自动检验的物理约束判据 -> 跨三大家族独立只读盲审。"
+        tagline = "先抛 Q1、Q2、Q3（专业+浅显双版）追问 -> 固化物理约束自动测试 -> 三大家族只读盲审。"
         p1 = "Q1/Q2/Q3 专业+浅显追问"
-        p2 = "物理约束判据自动测试"
-        p3 = "三大家族独立只读盲审"
+        p2 = "物理约束自动测试"
+        p3 = "三大家族只读盲审"
         stage_lbl = "PHYSGATE 三家族角色同框"
         c1_role = "主 AI · 提问与开发"
         c2_role = "只读盲审员 A"
@@ -303,7 +303,7 @@ def build_hero_svg(lang: str) -> str:
 
   <rect x="2" y="2" width="1196" height="326" rx="22" fill="url(#bgGrad)" stroke="#243452" stroke-width="1.5"/>
 
-  <!-- Left Copy Column -->
+  <!-- Left Copy Column (strictly bounded inside x <= 740 so right card at x=768 never overlaps) -->
   <g transform="translate(46, 42)">
     <rect x="0" y="0" width="490" height="28" rx="14" fill="#13213C" stroke="#38BDF8" stroke-opacity="0.45"/>
     <circle cx="16" cy="14" r="4.5" fill="#22C55E"/>
@@ -312,24 +312,24 @@ def build_hero_svg(lang: str) -> str:
     <text x="0" y="84" fill="url(#titleGrad)" font-family="{FONT_SANS}" font-size="52" font-weight="800" letter-spacing="-1">{escape(title)}</text>
     <text x="242" y="82" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="27" font-weight="700">— {escape(subtitle)}</text>
 
-    <text x="2" y="122" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="14.5">{escape(tagline)}</text>
+    <text x="2" y="122" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="13.8">{escape(tagline)}</text>
 
     <!-- 3 Green Checkmark Feature Pills -->
     <g transform="translate(0, 148)">
-      <rect x="0" y="0" width="218" height="34" rx="10" fill="#132238" stroke="#334155"/>
+      <rect x="0" y="0" width="234" height="34" rx="10" fill="#132238" stroke="#334155"/>
       {render_status_badge(True, 9, 8, 18)}
-      <text x="34" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.5" font-weight="600">{escape(p1)}</text>
+      <text x="34" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p1)}</text>
 
-      <rect x="228" y="0" width="236" height="34" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 237, 8, 18)}
-      <text x="262" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.5" font-weight="600">{escape(p2)}</text>
+      <rect x="244" y="0" width="214" height="34" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 253, 8, 18)}
+      <text x="278" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p2)}</text>
 
-      <rect x="474" y="0" width="222" height="34" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 483, 8, 18)}
-      <text x="508" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.5" font-weight="600">{escape(p3)}</text>
+      <rect x="468" y="0" width="210" height="34" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 477, 8, 18)}
+      <text x="502" y="21.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p3)}</text>
     </g>
 
-    <text x="2" y="228" fill="#94A3B8" font-family="{FONT_MONO}" font-size="12">{escape(foot)}</text>
+    <text x="2" y="228" fill="#94A3B8" font-family="{FONT_MONO}" font-size="11.6">{escape(foot)}</text>
   </g>
 
   <!-- Right Cute Trio Stage with Official Brand Icons -->
@@ -374,9 +374,9 @@ def build_hero_svg(lang: str) -> str:
 def build_workflow_svg(lang: str) -> str:
     if lang == "en":
         top_title = "HOW PHYSGATE WORKS  ·  CONCEPTUAL 4-ACT WORKFLOW"
-        a1_tag, a1_t = "ACT 1", "Throw Q1, Q2, Q3 & Lock Contract"
+        a1_tag, a1_t = "ACT 1", "Q1, Q2, Q3 & Task Contract"
         q_hdr = "Q1 · Q2 · Q3... (No Multiple Choice)"
-        q_sub = "Every question has Technical + Plain versions"
+        q_sub = "Each Q has Technical + Plain versions"
         a1_f1 = "Final Task Contract (SPEC.md)"
         a1_f2 = "Raw Verbatim Q&A Log (QA_RAW.md)"
         a1_f3 = "Physics Constraints (PC-01, PC-02...)"
@@ -385,13 +385,14 @@ def build_workflow_svg(lang: str) -> str:
         a2_main = "Main AI: Claude"
         a2_sub_lbl = "Main AI (Claude)'s Sub-Agents (2-4 Slices)"
         wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
-        a2_foot = "Merge & Pass Physics Constraint Tests"
+        a2_foot = "Merge & Pass Physics Tests"
 
-        a3_tag, a3_t = "ACT 3", "Cross-Family Read-Only Audit"
+        a3_tag, a3_t = "ACT 3", "3-Family Read-Only Audit"
         a3_ex = "Claude Excluded"
+        a3_clerk_l1, a3_clerk_l2 = "Claude's", "Clerk Sub"
         a3_raw = "Raw Paths Only · Check Code & Tests"
-        a3_foot1 = "Clerk Quotes Verbatim ->"
-        a3_foot2 = "Review Board (REVIEW_BOARD.md)"
+        a3_foot1 = "Claude's Clerk Sub-Agent Quotes"
+        a3_foot2 = "Verbatim -> REVIEW_BOARD.md"
 
         a4_tag, a4_t = "ACT 4", "Delta Audit & Final Sign-Off"
         a4_b1 = "Fix + Cross-Family Delta Audit"
@@ -416,9 +417,10 @@ def build_workflow_svg(lang: str) -> str:
 
         a3_tag, a3_t = "第三幕", "三家族跨模型只读盲审"
         a3_ex = "Claude 回避禁审"
+        a3_clerk_l1, a3_clerk_l2 = "Claude 子Agent", "书记员"
         a3_raw = "仅投喂纯原始路径 · 严查测试放水"
-        a3_foot1 = "书记员逐字原话照录汇总 ->"
-        a3_foot2 = "独立盲审看板 (REVIEW_BOARD.md)"
+        a3_foot1 = "主 AI (Claude) 的书记员子 Agent"
+        a3_foot2 = "原话照录 -> 盲审看板 (REVIEW_BOARD)"
 
         a4_tag, a4_t = "第四幕", "联合整改与人类终验闭环"
         a4_b1 = "按盲审意见修复 + 强制增量复核"
@@ -560,21 +562,23 @@ def build_workflow_svg(lang: str) -> str:
     {render_brand_icon("claude", 47, 81, 20, "w")}
     <text x="74" y="95.5" fill="#FECACA" font-family="{FONT_SANS}" font-size="12" font-weight="700">{escape(a3_ex)}</text>
 
-    <!-- Independent Auditors: Gemini + Codex + Clerk -->
+    <!-- Independent Auditors: Gemini + Codex + Claude's Clerk Sub-Agent -->
     <rect x="14" y="120" width="254" height="120" rx="11" fill="#141F36" stroke="#60A5FA" stroke-opacity="0.45"/>
-    <g transform="translate(24, 128)">
-      {render_brand_icon("gemini", 16, 0, 20, "w")}
-      <text x="42" y="15" fill="#93C5FD" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">Gemini</text>
-      {render_sprite("gemini", 12, 24, scale=3.9, anim_cls="wbob-2")}
+    <g transform="translate(20, 128)">
+      {render_brand_icon("gemini", 8, 0, 19, "w")}
+      <text x="32" y="14.5" fill="#93C5FD" font-family="{FONT_SANS}" font-size="11.2" font-weight="800">Gemini</text>
+      {render_sprite("gemini", 10, 25, scale=3.8, anim_cls="wbob-2")}
     </g>
-    <g transform="translate(110, 128)">
-      {render_brand_icon("codex", 14, 0, 20, "w")}
-      <text x="40" y="15" fill="#6EE7B7" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">Codex</text>
-      {render_sprite("codex", 12, 24, scale=3.9, anim_cls="wbob-3")}
+    <g transform="translate(102, 128)">
+      {render_brand_icon("codex", 8, 0, 19, "w")}
+      <text x="32" y="14.5" fill="#6EE7B7" font-family="{FONT_SANS}" font-size="11.2" font-weight="800">Codex</text>
+      {render_sprite("codex", 10, 25, scale=3.8, anim_cls="wbob-3")}
     </g>
-    <g transform="translate(196, 134)">
-      <text x="26" y="10" text-anchor="middle" fill="#FDE047" font-family="{FONT_SANS}" font-size="10.8" font-weight="700">Clerk</text>
-      {render_sprite("clerk", 4, 18, scale=3.3, anim_cls="wbob-1")}
+    <line x1="184" y1="128" x2="184" y2="210" stroke="#334155" stroke-dasharray="3 3"/>
+    <g transform="translate(190, 126)">
+      <text x="36" y="11" text-anchor="middle" fill="#FDBA74" font-family="{FONT_SANS}" font-size="9.6" font-weight="700">{escape(a3_clerk_l1)}</text>
+      <text x="36" y="22.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_SANS}" font-size="9.6" font-weight="700">{escape(a3_clerk_l2)}</text>
+      {render_sprite("clerk", 11, 28, scale=3.3, anim_cls="wbob-1")}
     </g>
     <text x="141" y="230" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11" font-weight="600">{escape(a3_raw)}</text>
 
