@@ -1,4 +1,4 @@
-"""Render full-width, high-impact bilingual showcase figures for the AI Atmospheric River Audit."""
+"""Render full-width bilingual Before-vs-After showcase figures from live non-circular audit metrics."""
 
 from __future__ import annotations
 
@@ -11,17 +11,12 @@ from matplotlib.gridspec import GridSpec
 import numpy as np
 
 from examples.ar_ai_physics_audit.ar_physics_audit import (
-    C_PD,
-    G0,
-    L_V,
     OMEGA,
     R_D,
     R_EARTH,
-    build_ar_rollout_dataset,
-    mass_layer_weights,
-    naive_vibe_ai_diagnostics,
-    physics_gated_ar_diagnostics,
-    spherical_divergence,
+    build_ar_benchmark_dataset,
+    run_physgate_diagnostics,
+    run_unconstrained_ai_diagnostics,
     virtual_temperature,
 )
 
@@ -36,31 +31,18 @@ def _configure_fonts(lang: str) -> None:
 
 def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float]:
     _configure_fonts(lang)
-    ds = build_ar_rollout_dataset()
-    gated = physics_gated_ar_diagnostics(ds)
-    naive = naive_vibe_ai_diagnostics(ds)
+    ds = build_ar_benchmark_dataset()
+    gated = run_physgate_diagnostics(ds)
+    naive = run_unconstrained_ai_diagnostics(ds)
 
     peak_ivt = float(np.max(gated["ivt_mag"]))
     min_q_raw_gkg = float(np.min(ds.q_raw_ai) * 1e3)
-    moist_err_bad = float(naive["rel_moist_err"] * 100.0)
-    moist_err_ok = float(gated["rel_moist_err"] * 100.0)
-
-    # Relative MSE divergence error (%) so all 3 Panel-B bars share a clean 0..180% axis!
-    weights = mass_layer_weights(ds.p_pa, ds.ps_pa)
-    mse_3d = C_PD * ds.temp + G0 * ds.z_m + L_V * ds.q_true
-    div_mse_true = spherical_divergence(
-        np.sum(mse_3d * ds.u * weights, axis=0),
-        np.sum(mse_3d * ds.v * weights, axis=0),
-        ds.lon_deg,
-        ds.lat_deg,
-    )
-    sl = (slice(2, -2), slice(2, -2))
-    rms_div_mse = float(np.sqrt(np.mean(div_mse_true[sl] ** 2)))
-    mse_err_bad_pct = float(naive["rms_mse_err"] / rms_div_mse * 100.0)
-    mse_err_ok_pct = float(gated["rms_mse_err"] / rms_div_mse * 100.0)
-
-    crest_mask = ds.ps_pa < 80000.0
-    terrain_bias_pct = float(np.mean(naive["ivt_mag"][crest_mask]) / np.mean(gated["ivt_mag"][crest_mask]) - 1.0) * 100.0
+    div_ivt_bad = float(naive["div_ivt_err_pct"])
+    div_ivt_ok = float(gated["div_ivt_err_pct"])
+    coastal_bad = float(naive["coastal_ivt_err_pct"])
+    coastal_ok = float(abs(gated["coastal_ivt_err_pct"]))
+    div_mse_bad = float(naive["div_mse_err_pct"])
+    div_mse_ok = float(gated["div_mse_err_pct"])
 
     # Thermal-wind vertical profile at AR frontal core (lon ~ 202E, lat ~ 36N)
     j_lat = int(np.argmin(np.abs(ds.lat_deg - 36.0)))
@@ -74,7 +56,15 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     dtv_dy = np.gradient(tv[:, :, i_lon], lat_rad, axis=1, edge_order=2)[:, j_lat] / R_EARTH
     tw_physgate = -(R_D / f_loc) * dtv_dy
     dt_dry_dy = np.gradient(ds.temp[:, :, i_lon], lat_rad, axis=1, edge_order=2)[:, j_lat] / R_EARTH
-    tw_naive = -(R_D / f_loc) * dt_dry_dy * (1.0 / np.cos(lat_rad[j_lat]))
+    tw_naive = -(R_D / f_loc) * dt_dry_dy / np.cos(lat_rad[j_lat])
+
+    sub_k = slice(1, -1)
+    tw_ok_err_pct = float(
+        np.linalg.norm(tw_physgate[sub_k] - du_dlnp_actual[sub_k]) / np.linalg.norm(du_dlnp_actual[sub_k]) * 100.0
+    )
+    tw_bad_err_pct = float(
+        np.linalg.norm(tw_naive[sub_k] - du_dlnp_actual[sub_k]) / np.linalg.norm(du_dlnp_actual[sub_k]) * 100.0
+    )
 
     bg = "#0B1120"
     panel_bg = "#111A2E"
@@ -86,67 +76,66 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     cyan_hi = "#38BDF8"
     amber_hi = "#F59E0B"
 
-    fig = plt.figure(figsize=(17.2, 7.8), dpi=200, facecolor=bg)
+    fig = plt.figure(figsize=(17.2, 7.9), dpi=200, facecolor=bg)
     gs = GridSpec(
         2, 2, figure=fig,
-        width_ratios=[1.32, 1.0], height_ratios=[1.0, 1.08],
-        wspace=0.31, hspace=0.36, left=0.05, right=0.975, top=0.855, bottom=0.095,
+        width_ratios=[1.30, 1.0], height_ratios=[1.0, 1.08],
+        wspace=0.33, hspace=0.38, left=0.05, right=0.975, top=0.855, bottom=0.095,
     )
 
-    # Note: zero Unicode superscript minus (\u207b) anywhere so PingFang HK renders 100% glyph-clean!
     if lang == "en":
-        sup_title = "PhysGate Showcase · Auditing a 3D AI Atmospheric River & Jet-Streak Forecast Rollout"
-        sup_sub = "North Pacific to Coastal Cordillera (135°E–120°W, 20°–58°N)  ·  5 Automated Physics Constraints (PC-01..PC-05) Passed"
-        p1_title = "A. Physics-Gated Integrated Vapor Transport (IVT) & 300-hPa Jet Stream"
-        cbar_lbl = "IVT Magnitude [kg / (m·s)]"
-        q_ring_lbl = f"Naive AI: q < 0 Ringing\n({min_q_raw_gkg:.1f} g/kg eliminated)"
-        terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nNaive AI +{terrain_bias_pct:.0f}% subterranean bias"
-        core_lbl = f"AR Plume Core\nPeak IVT = {peak_ivt:.0f} kg/(m·s)"
+        sup_title = "Before vs. After PhysGate · Idealized 3D Atmospheric River Diagnostic Benchmark"
+        sup_sub = "Verified against independent 2x-horizontal / 5-hPa fine-grid reference truth (zero circular self-checks)"
+        p1_title = "A. Physics-Gated Moisture Transport (IVT) & Where Unconstrained AI Fails"
+        cbar_lbl = "Integrated Vapor Transport IVT [kg / (m·s)]"
+        q_ring_lbl = f"Without PhysGate:\nNegative q = {min_q_raw_gkg:.1f} g/kg unclipped"
+        terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nWithout PhysGate: +{coastal_bad:.1f}% underground bias"
+        core_lbl = f"With PhysGate (0 <= q <= q_sat)\nPeak IVT = {peak_ivt:.0f} kg/(m·s)"
 
-        p2_title = "B. Spherical Conservation Error (% Bias: Naive AI vs. PhysGate)"
+        p2_title = "B. Error vs. Independent Ground Truth (Without vs. With PhysGate)"
         b_cats = [
-            "Moisture Budget\n(omits cos φ metric)",
-            "Coastal Ridge IVT\n(ignores terrain p_s)",
-            "Moist Static Energy\n(column flux closure)",
+            "Moisture Flux Divergence\n(flat Earth omits cos φ)",
+            "Coastal Ridge IVT\n(integrates below p_s)",
+            "Column MSE Divergence\n(flat Earth omits cos φ)",
         ]
-        lbl_bad = "Naive Vibe-Coded AI"
-        lbl_ok = "PhysGate Verified"
+        lbl_bad = "Without PhysGate (Unconstrained AI)"
+        lbl_ok = "With PhysGate (PC-01..PC-05 Verified)"
 
-        p3_title = "C. Baroclinic Jet-Front Thermal-Wind Balance (36°N, 158°W)"
+        p3_title = "C. Jet-Front Thermal-Wind Shear Check (36°N, 158°W)"
         p3_xlbl = "Vertical Geostrophic Shear  -∂u / ∂(ln p)   [m / s]"
         p3_ylbl = "Pressure (hPa)"
-        leg_exact = "Hydrostatic Truth"
-        leg_pg = "PhysGate (T_v + Spherical)"
-        leg_bad = "Naive AI (Dry T + Flat Metric)"
+        leg_exact = "Hydrostatic Ground Truth"
+        leg_pg = f"With PhysGate (err {tw_ok_err_pct:.2f}%)"
+        leg_bad = f"Without PhysGate (err {tw_bad_err_pct:.1f}%)"
     else:
-        sup_title = "PhysGate 实战算例 · AI 大气河（Atmospheric River）与高空急流三维预报场物理门控审计"
-        sup_sub = "北太平洋至北美西海岸地形脊（135°E–120°W, 20°–58°N） ·  5 项物理约束判据（PC-01..PC-05）自动闭环通过"
-        p1_title = "A. 物理门控整层水汽输送（IVT）与 300-hPa 高空急流流线场"
+        sup_title = "不使用 vs. 使用 PhysGate 对比 · 三维理想化大气河水汽与能量诊断基准"
+        sup_sub = "所有误差均对照独立 2 倍水平加密 / 5-hPa 细网格参考真值实测（严禁代码自证循环）"
+        p1_title = "A. 物理门控后的整层水汽输送（IVT）与普通 AI 踩坑位置标注"
         cbar_lbl = "整层水汽输送通量 IVT [kg / (m·s)]"
-        q_ring_lbl = f"普通 AI：负水汽频谱振铃\n(q = {min_q_raw_gkg:.1f} g/kg 已拦截修正)"
-        terr_lbl = f"海岸山脉地形脊 (p_s = 765 hPa)\n普通 AI 漏算地形致 IVT 虚高 +{terrain_bias_pct:.0f}%"
-        core_lbl = f"大气河水汽通道核心\n峰值 IVT = {peak_ivt:.0f} kg/(m·s)"
+        q_ring_lbl = f"不加物理约束：\n未拦截负比湿 q = {min_q_raw_gkg:.1f} g/kg"
+        terr_lbl = f"海岸山脉（山顶 p_s = 765 hPa）\n不加约束多算地下层致 IVT 虚高 +{coastal_bad:.1f}%"
+        core_lbl = f"使用 PhysGate 门控修正后\n峰值 IVT = {peak_ivt:.0f} kg/(m·s)"
 
-        p2_title = "B. 球面水汽与能量守恒审计误差对比（普通 AI vs. PhysGate）"
+        p2_title = "B. 相对独立真值的误差对比（不加物理约束 vs. 使用 PhysGate）"
         b_cats = [
-            "球面水汽收支残差\n(漏算 cos φ 经线收敛)",
-            "海岸地形 IVT 偏差\n(未截断地下气压层)",
-            "整层湿静力能失衡\n(球面能量通量散度)",
+            "水汽通量散度误差\n（漏算球面 cos φ 项）",
+            "海岸山脉 IVT 偏差\n（未按地形 p_s 截断）",
+            "湿静力能通量散度\n（漏算球面 cos φ 项）",
         ]
-        lbl_bad = "普通 AI（脑补直出）"
-        lbl_ok = "PhysGate 物理门控"
+        lbl_bad = "不加物理约束（普通 AI 直接写）"
+        lbl_ok = "使用 PhysGate（5 项物理判据通过）"
 
-        p3_title = "C. 斜压急流锋区热成风平衡垂直廓线校核（36°N, 158°W）"
+        p3_title = "C. 斜压急流锋区热成风垂直切变校核（36°N, 158°W）"
         p3_xlbl = "垂直地转风切变  -∂u / ∂(ln p)   [m / s]"
         p3_ylbl = "气压层 (hPa)"
-        leg_exact = "解析平衡真值"
-        leg_pg = "PhysGate（含虚温 T_v + 球面度量）"
-        leg_bad = "普通 AI（干球 T + 平面差分偏离）"
+        leg_exact = "静力地转真值"
+        leg_pg = f"使用 PhysGate（误差 {tw_ok_err_pct:.2f}%）"
+        leg_bad = f"不加约束（误差 {tw_bad_err_pct:.1f}%）"
 
     fig.text(0.05, 0.942, sup_title, color=txt_main, fontsize=17.5, fontweight="bold")
-    fig.text(0.05, 0.902, sup_sub, color=cyan_hi, fontsize=11.5, fontweight="bold")
+    fig.text(0.05, 0.902, sup_sub, color=cyan_hi, fontsize=11.4, fontweight="bold")
 
-    # ---------------- PANEL A: SPATIAL AR IVT + 300-hPa JET + PITFALL ZONES ----------------
+    # ---------------- PANEL A: SPATIAL MAP ----------------
     ax1 = fig.add_subplot(gs[:, 0], facecolor=panel_bg)
     ar_cmap = LinearSegmentedColormap.from_list(
         "ar_plume",
@@ -165,7 +154,7 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     )
 
     min_q_gkg = np.min(ds.q_raw_ai, axis=0) * 1e3
-    ax1.contour(lon2d, lat2d, min_q_gkg, levels=[-0.8], colors=[red_bad], linewidths=2.2, linestyles="--")
+    ax1.contour(lon2d, lat2d, min_q_gkg, levels=[-0.6], colors=[red_bad], linewidths=2.2, linestyles="--")
     ax1.contour(lon2d, lat2d, ds.ps_pa / 100.0, levels=[830.0], colors=[amber_hi], linewidths=2.2)
 
     bbox_bad = dict(boxstyle="round,pad=0.42", facecolor="#2A0F18", edgecolor=red_bad, lw=1.6, alpha=0.95)
@@ -173,18 +162,18 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     bbox_ok = dict(boxstyle="round,pad=0.42", facecolor="#0A281A", edgecolor=green_ok, lw=1.6, alpha=0.95)
 
     ax1.annotate(
-        q_ring_lbl, xy=(196.0, 46.2), xytext=(142.0, 50.8),
+        q_ring_lbl, xy=(196.0, 46.2), xytext=(141.0, 50.6),
         color="#FECACA", fontsize=10.3, fontweight="bold", bbox=bbox_bad,
         arrowprops=dict(arrowstyle="->", color=red_bad, lw=1.8, connectionstyle="arc3,rad=-0.15"),
     )
     ax1.annotate(
-        terr_lbl, xy=(236.5, 43.0), xytext=(182.0, 23.2),
+        terr_lbl, xy=(236.2, 42.5), xytext=(178.0, 23.0),
         color="#FDE68A", fontsize=10.3, fontweight="bold", bbox=bbox_warn,
         arrowprops=dict(arrowstyle="->", color=amber_hi, lw=1.8, connectionstyle="arc3,rad=0.18"),
     )
-    ax1.text(194.0, 35.8, core_lbl, color="#BBF7D0", fontsize=10.6, fontweight="bold", bbox=bbox_ok, ha="center")
+    ax1.text(194.0, 35.8, core_lbl, color="#BBF7D0", fontsize=10.5, fontweight="bold", bbox=bbox_ok, ha="center")
 
-    ax1.set_title(p1_title, color=txt_main, fontsize=13.0, fontweight="bold", loc="left", pad=10)
+    ax1.set_title(p1_title, color=txt_main, fontsize=12.8, fontweight="bold", loc="left", pad=10)
     ax1.set_xlim(135, 240)
     ax1.set_ylim(20, 58)
     ax1.set_xticks([140, 160, 180, 200, 220, 240])
@@ -200,36 +189,36 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     cbar.ax.tick_params(colors=txt_sub, labelsize=9.8)
     cbar.outline.set_edgecolor(grid_col)
 
-    # ---------------- PANEL B: CONSERVATION AUDIT BARS (All 3 in balanced % Error!) ----------------
+    # ---------------- PANEL B: HONEST NON-ZERO ERROR BARS ----------------
     ax2 = fig.add_subplot(gs[0, 1], facecolor=panel_bg)
     y_pos = np.arange(3)[::-1]
-    bad_vals = [moist_err_bad, terrain_bias_pct, mse_err_bad_pct]
-    ok_vals = [moist_err_ok, 0.0, mse_err_ok_pct]
-    bad_tags = [f"{moist_err_bad:.1f}%", f"+{terrain_bias_pct:.1f}%", f"{mse_err_bad_pct:.1f}%"]
-    ok_tags = ["<0.01%", "0.00%", "<0.01%"]
+    bad_vals = [div_ivt_bad, coastal_bad, div_mse_bad]
+    ok_vals = [div_ivt_ok, coastal_ok, div_mse_ok]
+    bad_tags = [f"{div_ivt_bad:.1f}%", f"+{coastal_bad:.1f}%", f"{div_mse_bad:.1f}%"]
+    ok_tags = [f"{div_ivt_ok:.2f}%", f"{coastal_ok:.2f}%", f"{div_mse_ok:.2f}%"]
 
     h = 0.34
     ax2.barh(y_pos + h / 2, bad_vals, height=h, color=red_bad, alpha=0.88, edgecolor="#FCA5A5", linewidth=1.0, label=lbl_bad)
-    ax2.barh(y_pos - h / 2, np.full(3, 2.2), height=h, color=green_ok, alpha=0.95, edgecolor="#86EFAC", linewidth=1.0, label=lbl_ok)
+    ax2.barh(y_pos - h / 2, np.maximum(ok_vals, 1.8), height=h, color=green_ok, alpha=0.95, edgecolor="#86EFAC", linewidth=1.0, label=lbl_ok)
 
-    max_x = max(bad_vals) * 1.48
+    max_x = max(bad_vals) * 1.28
     ax2.set_xlim(0, max_x)
+    ax2.set_ylim(-0.52, 3.05)
     for idx, yv in enumerate(y_pos):
         ax2.text(bad_vals[idx] + max_x * 0.02, yv + h / 2, bad_tags[idx], va="center", color="#FCA5A5", fontsize=10.8, fontweight="bold")
-        ax2.text(2.2 + max_x * 0.02, yv - h / 2, ok_tags[idx], va="center", color="#86EFAC", fontsize=10.8, fontweight="bold")
+        ax2.text(max(ok_vals[idx], 1.8) + max_x * 0.02, yv - h / 2, ok_tags[idx], va="center", color="#86EFAC", fontsize=10.8, fontweight="bold")
 
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels(b_cats, color=txt_main, fontsize=10.3, fontweight="bold")
+    ax2.set_yticklabels(b_cats, color=txt_main, fontsize=10.2, fontweight="bold")
     ax2.set_xticks([])
-    ax2.set_title(p2_title, color=txt_main, fontsize=12.6, fontweight="bold", loc="left", pad=10)
+    ax2.set_title(p2_title, color=txt_main, fontsize=12.4, fontweight="bold", loc="left", pad=10)
     for sp in ax2.spines.values():
         sp.set_color(grid_col)
-    ax2.legend(loc="lower right", frameon=True, facecolor="#0B1120", edgecolor=grid_col, labelcolor=txt_main, fontsize=9.8)
+    ax2.legend(loc="upper center", ncol=2, frameon=True, facecolor="#0B1120", edgecolor=grid_col, labelcolor=txt_main, fontsize=8.8)
 
     # ---------------- PANEL C: THERMAL-WIND VERTICAL PROFILE ----------------
     ax3 = fig.add_subplot(gs[1, 1], facecolor=panel_bg)
     p_hpa = ds.p_pa / 100.0
-    sub_k = slice(1, -1)
     ax3.plot(du_dlnp_actual[sub_k], p_hpa[sub_k], color=txt_main, lw=3.0, label=leg_exact, zorder=3)
     ax3.plot(tw_physgate[sub_k], p_hpa[sub_k], "o", color=green_ok, markersize=7.0, markeredgecolor="#052E16", label=leg_pg, zorder=4)
     ax3.plot(tw_naive[sub_k], p_hpa[sub_k], "--", color=red_bad, lw=2.4, label=leg_bad, zorder=2)
@@ -239,11 +228,11 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     ax3.set_xlabel(p3_xlbl, color=txt_main, fontsize=10.6, fontweight="bold")
     ax3.set_ylabel(p3_ylbl, color=txt_main, fontsize=10.6, fontweight="bold")
     ax3.tick_params(colors=txt_sub, labelsize=10.0)
-    ax3.set_title(p3_title, color=txt_main, fontsize=12.6, fontweight="bold", loc="left", pad=10)
+    ax3.set_title(p3_title, color=txt_main, fontsize=12.4, fontweight="bold", loc="left", pad=10)
     for sp in ax3.spines.values():
         sp.set_color(grid_col)
     ax3.grid(color=grid_col, linestyle=":", alpha=0.55)
-    ax3.legend(loc="lower right", frameon=True, facecolor="#0B1120", edgecolor=grid_col, labelcolor=txt_main, fontsize=9.4)
+    ax3.legend(loc="lower right", frameon=True, facecolor="#0B1120", edgecolor=grid_col, labelcolor=txt_main, fontsize=9.2)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=200, facecolor=bg)
@@ -252,17 +241,22 @@ def render_showcase(out_path: pathlib.Path, lang: str = "en") -> dict[str, float
     return {
         "peak_ivt": peak_ivt,
         "min_q_raw_gkg": min_q_raw_gkg,
-        "moist_err_bad": moist_err_bad,
-        "terrain_bias_pct": terrain_bias_pct,
-        "mse_err_bad_pct": mse_err_bad_pct,
+        "div_ivt_bad": div_ivt_bad,
+        "div_ivt_ok": div_ivt_ok,
+        "coastal_bad": coastal_bad,
+        "coastal_ok": coastal_ok,
+        "div_mse_bad": div_mse_bad,
+        "div_mse_ok": div_mse_ok,
+        "tw_bad_err_pct": tw_bad_err_pct,
+        "tw_ok_err_pct": tw_ok_err_pct,
     }
 
 
 def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[2]
-    m_en = render_showcase(root / "assets" / "ar_physics_showcase.png", lang="en")
+    metrics = render_showcase(root / "assets" / "ar_physics_showcase.png", lang="en")
     render_showcase(root / "assets" / "ar_physics_showcase_cn.png", lang="cn")
-    print("Rendered full-width AR showcase figures:", m_en)
+    print("Measured non-circular metrics:", metrics)
 
 
 if __name__ == "__main__":

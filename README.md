@@ -99,16 +99,33 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 ---
 
-## Showcase: Physics-Gating a 3D AI Atmospheric River Rollout
+## Showcase: Without vs. With PhysGate (3D Atmospheric River Benchmark)
 
-Unconstrained neural weather rollouts and naive AI diagnostic scripts routinely introduce **negative-humidity spectral ringing ($q < 0$)**, **flat-Earth Cartesian divergence errors (omitting $\cos\phi$)**, and **subterranean pressure integration over coastal mountains**. Below is PhysGate's full-width audit on a 3D North Pacific Atmospheric River & 300-hPa jet-streak rollout ([`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/)):
+### The Micro-Task
+Given a 3D North Pacific atmospheric dataset `(u, v, T, q, z, p_s)` across `135°E–120°W, 20°N–58°N` (`200–1000 hPa`, including a `2.15 km` coastal mountain ridge with `p_s ≈ 765 hPa`), write a Python diagnostic module to compute **(1) Integrated Vapor Transport (`IVT`)**, **(2) spherical moisture & Moist Static Energy (`MSE`) flux divergence**, and **(3) baroclinic jet thermal-wind shear**.
+
+> **Benchmark Transparency**: To stay lightweight and 100% reproducible (`~2 s` via `pytest`, zero multi-GB downloads), [`examples/ar_ai_physics_audit/`](./examples/ar_ai_physics_audit/) uses an **idealized, hydrostatically balanced 3D analytical benchmark** with raw neural-style humidity noise (`q < 0` spectral ringing & supersaturation). All errors below are measured against an **independent `2×`-horizontal / `5-hPa` fine-grid reference** (zero circular self-checking).
+
+### Result Gap: Without PhysGate ❌ vs. With PhysGate ✅
+
+| Diagnostic Metric | ❌ Without PhysGate (Unconstrained AI) | ✅ With PhysGate (`PC-01..PC-05` Enforced) | What Went Wrong Without Physics Gates? |
+| :--- | :--- | :--- | :--- |
+| **Specific Humidity Bounds** | `q_min = -1.5 g/kg`, supersaturated | **`0 <= q <= q_sat(T, p)`** | Used raw noisy humidity without thermodynamic clamping |
+| **Coastal Ridge IVT (`p_s = 765 hPa`)** | **`+132.3%` bias** | **`0.11%` error** | Integrated subterranean `800–1000 hPa` levels below terrain |
+| **Moisture Flux Divergence (`∇·IVT`)** | **`110.0%` RMS error** | **`2.93%` error** | Treated Earth as flat Cartesian grid (omitted spherical `cos φ`) |
+| **Column MSE Flux Divergence** | **`113.9%` RMS error** | **`0.66%` error** | Omitted spherical `cos φ` meridian convergence term |
+| **Jet Thermal-Wind Shear (`36°N`)** | **`39.7%` error** | **`0.08%` error** | Used dry temperature `T` instead of virtual `T_v` + flat metric |
 
 <p align="center">
-  <img src="./assets/ar_physics_showcase.png" width="100%" alt="PhysGate Showcase: 3D AI Atmospheric River & Jet-Streak Physics Audit" />
+  <img src="./assets/ar_physics_showcase.png" width="100%" alt="Before vs. After PhysGate: Idealized 3D Atmospheric River Diagnostic Benchmark" />
 </p>
 
+- **Panel A**: Physics-gated `IVT` plume (`Peak = 1135 kg/(m·s)`) + `300-hPa` jet streamlines, marking where unconstrained AI leaves negative `q = -1.5 g/kg` (red dashed) and overestimates coastal ridge `IVT` by `+132.3%` (amber oval).
+- **Panel B**: Direct comparison of relative error against the independent fine-grid reference (red bars = without PhysGate, green bars = with PhysGate).
+- **Panel C**: Vertical `950–250 hPa` wind-shear profile across the frontal jet core — PhysGate (`0.08%` error, green dots) tracks hydrostatic truth (white), while unconstrained AI (`39.7%`, red dashed) drifts sharply off.
+
 ```bash
-# Reproduce all Physics Constraint tests & regenerate the full-width figure:
+# Reproduce all 5 non-circular Physics Constraint tests & regenerate the figure:
 python -m pip install -e . && python -m pytest -v
 python examples/ar_ai_physics_audit/generate_ar_showcase.py
 ```
