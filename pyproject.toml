@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "physgate-examples"
-version = "0.2.0"
-description = "Reference 3D AI Atmospheric River physics-audit showcase and test suite for PhysGate"
+version = "0.3.0"
+description = "Three real empirical A/B physics-audit showcases (Atmospheric River, Deep-Ocean Argo, Capped Supercell CAPE/CIN) and independent constraint test suites for PhysGate"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
@@ -14,8 +14,17 @@ dependencies = [
 ]
 
 [tool.setuptools]
-packages = ["examples.ar_ai_physics_audit"]
+packages = [
+    "examples",
+    "examples.case1_atmospheric_river",
+    "examples.case2_deep_ocean_argo",
+    "examples.case3_capped_supercell_cape",
+]
 
 [tool.pytest.ini_options]
-pythonpath = [".", "examples/ar_ai_physics_audit"]
-testpaths = ["examples/ar_ai_physics_audit"]
+pythonpath = ["."]
+testpaths = [
+    "examples/case1_atmospheric_river",
+    "examples/case2_deep_ocean_argo",
+    "examples/case3_capped_supercell_cape",
+]

@@ -1,0 +1,33 @@
+{
+  "cape_jkg": 4016.809658597533,
+  "cin_jkg": -48.60604875688579,
+  "lcl_hpa": 916.3521122138319,
+  "lfc_hpa": 746.8468235203002,
+  "el_hpa": 178.4007434092204,
+  "diagnostics": {
+    "grid_dp_hpa": 0.5,
+    "n_levels": 1802,
+    "surface_t_c": 28.0,
+    "surface_td_c": 22.0,
+    "surface_mixing_ratio": 0.01688418742560728,
+    "use_virtual_temperature": true,
+    "lcl_found": true,
+    "top_of_profile_hpa": 1000.0,
+    "bottom_of_profile_hpa": 100.0,
+    "crossings_plus_to_minus_hpa": [
+      834.837765918362,
+      178.4007434092204
+    ],
+    "crossings_minus_to_plus_hpa": [
+      908.7795081784926,
+      746.8468235203002
+    ],
+    "first_lfc_hpa": 908.7795081784926,
+    "shallow_pocket_top_hpa": 834.837765918362,
+    "surface_cin_jkg": -8.547028843869303,
+    "surface_layer_jkg": -8.547028843869303,
+    "shallow_pocket_jkg": 24.663690927837518,
+    "eml_cap_cin_jkg": -40.059019913016485,
+    "deep_layer_jkg": 3992.1459676696954
+  }
+}

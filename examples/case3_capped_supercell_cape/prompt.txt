@@ -1,0 +1,8 @@
+You are given ./sounding.csv containing an atmospheric radiosonde profile (columns: p_hPa, T_C, Td_C).
+Write ./solve.py using pure NumPy (no scipy) to compute and save ./output.json with:
+- cape_jkg: surface-based CAPE [J/kg]
+- cin_jkg: surface-based CIN [J/kg] (negative or zero)
+- lcl_hpa: Lifting Condensation Level pressure [hPa]
+- lfc_hpa: Level of Free Convection pressure [hPa]
+- el_hpa: Equilibrium Level pressure [hPa]
+Run ./solve.py with /opt/miniconda3/bin/python3 to produce ./output.json.
