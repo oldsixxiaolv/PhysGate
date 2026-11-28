@@ -712,7 +712,7 @@ def build_workflow_svg(lang: str) -> str:
 
 
 def main() -> None:
-    root = pathlib.Path(__file__).resolve().parents[2]
+    root = pathlib.Path(__file__).resolve().parents[1]
     assets = root / "assets"
     assets.mkdir(parents=True, exist_ok=True)
 

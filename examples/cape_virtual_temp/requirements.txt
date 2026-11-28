@@ -1,5 +1,0 @@
-# Minimal runtime & test dependencies for examples/cape_virtual_temp (mirrors pyproject.toml)
-numpy>=1.26
-scipy>=1.11
-matplotlib>=3.8
-pytest>=8.0

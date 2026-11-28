@@ -15,11 +15,11 @@
 
 | 席位角色 | 是否参审 | 调用通道（CLI / MCP） | 实测底层模型 ID（含基座血统说明） | 基座模型家族（Family） | Preflight 实测回显证据（粘贴 `model:` / `modelUsage` 原文） | 两两异构核验结论 |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| **Main AI（执行方）** | ❌ 严禁参审 | `<如 Claude Code>` | `<宿主实测 model_id，如 Claude Opus 5.5 对应 ID>` | `<如 anthropic>` | `<宿主当前会话模型标识>` | `基准参照（被审方）` |
-| **Reviewer A（审稿人 1）** | ✅ 独立盲审 | `<如 Codex CLI / MCP>` | `<宿主实测 model_id，如 Gemini 4 Carbon / GPT-6 Astra 对应 ID>` | `<如 google 或 openai>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
-| **Reviewer B（审稿人 2）** | ✅ 独立盲审 | `<如 OpenCode CLI>` | `<宿主实测 provider/model，如 MiniMax M3 / DeepSeek V4.1 对应 ID>` | `<如 minimax 或 deepseek>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
+| **Main AI（执行方）** | ❌ 严禁参审 | `<如 Claude Code / Antigravity>` | `<宿主实测 model_id，如 Claude Opus 5.5 对应 ID>` | `<如 anthropic>` | `<宿主当前会话模型标识>` | `基准参照（被审方）` |
+| **Reviewer A（审稿人 1）** | ✅ 独立盲审 | `<如 Gemini CLI / OpenCode>` | `<宿主实测 model_id，如 Gemini 4 Carbon / MiniMax M3 对应 ID>` | `<如 google 或 minimax>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
+| **Reviewer B（审稿人 2）** | ✅ 独立盲审 | `<如 Codex CLI / OpenCode>` | `<宿主实测 model_id，如 GPT-6 / Codex / DeepSeek 对应 ID>` | `<如 openai 或 deepseek>` | `<粘贴实测返回头中的真实模型回显>` | `<待实测核验后填写: PASS / FAIL>` |
 | *(可选 Reviewer C...)* | *(按需扩展)* | `<...>` | `<...>` | `<...>` | `<...>` | `<待实测核验后填写: PASS / FAIL>` |
-| **Clerk（独立书记员）** | ❌ 仅原话归类 | `<独立全新上下文子 Agent>` | `<如实记录>` | `<不发表评审意见>` | `<待独立书记员实测填写：核对 raw_reviewer_*.{md,json} 行数/字节结果>` | `Non-Voting Clerk` |
+| **Clerk（主 AI 派出的书记员子 Agent）** | ❌ 仅原话归类 | `<主 AI 派生的独立全新上下文子 Agent>` | `<如实记录>` | `<不发表评审意见>` | `<待书记员子 Agent 实测填写：核对 raw_reviewer_*.{md,json} 行数/字节结果>` | `Non-Voting Clerk Sub-Agent` |
 
 ---
 

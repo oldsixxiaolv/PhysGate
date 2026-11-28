@@ -21,7 +21,7 @@ import tempfile
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
-from examples.cape_virtual_temp.generate_readme_svgs import SPRITES
+from scripts.generate_readme_svgs import SPRITES
 
 W, H = 960, 500
 FPS = 20
@@ -46,7 +46,7 @@ def get_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
 
 @lru_cache(maxsize=16)
 def load_brand_icon(brand: str, size: int) -> Image.Image:
-    icons_dir = pathlib.Path(__file__).resolve().parents[2] / "assets" / "icons"
+    icons_dir = pathlib.Path(__file__).resolve().parents[1] / "assets" / "icons"
     fname = "codex_badge.png" if brand == "codex" else f"{brand}.png"
     im = Image.open(icons_dir / fname).convert("RGBA")
     if brand in ("claude", "gemini"):
@@ -453,7 +453,7 @@ def render_story(lang: str, gif_path: pathlib.Path) -> None:
 
 
 def main() -> None:
-    root = pathlib.Path(__file__).resolve().parents[2]
+    root = pathlib.Path(__file__).resolve().parents[1]
     assets = root / "assets"
     render_story("en", assets / "physgate_story.gif")
     render_story("cn", assets / "physgate_story_cn.gif")
