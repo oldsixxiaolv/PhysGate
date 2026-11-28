@@ -15,9 +15,8 @@ dependencies = [
 ]
 
 [tool.setuptools]
-package-dir = {"" = "examples/cape_virtual_temp"}
-py-modules = ["cape_bolton1980"]
+packages = ["examples.ar_ai_physics_audit", "examples.cape_virtual_temp"]
 
 [tool.pytest.ini_options]
-pythonpath = ["examples/cape_virtual_temp"]
-testpaths = ["examples/cape_virtual_temp"]
+pythonpath = [".", "examples/cape_virtual_temp", "examples/ar_ai_physics_audit"]
+testpaths = ["examples/ar_ai_physics_audit", "examples/cape_virtual_temp"]
