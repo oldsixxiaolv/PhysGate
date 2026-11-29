@@ -101,17 +101,18 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 ## 真实隔离环境 A/B 实测：不使用 ❌ vs. 使用 PhysGate ✅（三大算例）
 
-> **零杜撰声明 — 全程真实隔离环境对照实验**：以下全部 3 个算例的“无 / 有 PhysGate”结果，均是在两个完全隔离的沙盒目录中，使用**同一个前沿主模型（`Claude Opus 5`）**面对同一份原始数据真实跑出来的：
+> **零杜撰、零自判声明 — 第三方外部权威标尺衡量**：以下全部 3 个算例的“无 / 有 PhysGate”结果，均是在两个完全隔离的沙盒目录中，用**同一个前沿主模型（`Claude Opus 5`）**面对同一份数据、仅限纯 `NumPy`（禁止调用外部领域库）真实跑出来的：
 > - **A 组 · 不使用 PhysGate ❌**：原生 `claude -p --disable-slash-commands` 直接编写代码（一字未改的原始代码完整归档为 `baseline_ai_solve.py`）。
-> - **B 组 · 使用 PhysGate ✅**：完整执行 `QA_RAW.md` 问答冻结 → `SPEC.md` 契约 → `PC-01..PC-05` 独立物约测试 → 真实双外部跨家族只读盲审（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）→ Stage-6 返修（全部源码与盲审原文均已开源归档）。
+> - **B 组 · 使用 PhysGate ✅**：完整执行 `QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → 真实双外部跨家族只读盲审（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）→ Stage-6 返修（全部源码与盲审原文均已开源归档）。
+> - **误差究竟以什么为“正确标准”？（杜绝自判与虚假 `0.00%`）**：我们**绝不用自己的代码公式反过来给自己打分**。**案例 1** 对照独立的 `4 阶`球面差分、`5 hPa` 细网格积分与输入风场自身精确地转切变 `-∂u/∂ln p`；**案例 2** 对照国际权威海洋热力学标准 **IOC/SCOR/IAPSO TEOS-10（`gsw 3.6.23`）**；**案例 3** 对照国际权威大气库 **Unidata/UCAR `MetPy 1.7.1`**（`parcel_profile` + `virtual_temperature`）。因此，PhysGate 的最终结果依然保留了真实、诚实的物理与离散残差（`0.07%–5.97%`，如 EOS-80 与 TEOS-10 差异、随温潜热 $L_v(T)$ 与常潜热差异、2 阶与 4 阶差分截断差异），绝非强行刷出来的 `0.00%`。
 >
 > *关于题目写法的特别说明*：下面每个案例对科研小任务采用「**大白话版 + 专业版**」双版说明，**仅是为了让非大气/海洋专业的读者也能一眼看懂题目背景**；在实际运行 `/physgate` 技能时，这种双语境格式是主 AI 用来向研究者发起 `Q1, Q2, Q3…` 开放式发问与科研设计评审的，而非复述题目。
 
-| 实测案例 | 所属领域 | ❌ 不使用 PhysGate（真实 `Claude Opus 5` 实测漏洞） | 🔍 外部跨家族盲审抓出的漏网之鱼（`Codex/Gemini` & `OpenCode/MiniMax`） | ✅ 使用 PhysGate 最终实测 |
+| 实测案例 | 外部权威判定标尺 | ❌ 不使用 PhysGate（真实 `Claude Opus 5` 实测） | 🔍 外部跨家族盲审抓出的漏网之鱼（`Codex/Gemini` & `OpenCode/MiniMax`） | ✅ 使用 PhysGate 最终实测 |
 | :--- | :--- | :--- | :--- | :--- |
-| **[案例 1](#案例-13d-北太平洋大气河与急流诊断)** | 天气动力学 | 球面散度漏乘 `cos φ`（MSE 散度误差 **`43.9%`**、IVT 散度 **`21.5%`**）；漏虚温 `T_v`（热成风 **`14.8%`**）且**在注释中编造假借口**（`L191`） | 抓出 V1 一阶左端点垂直求积漏掉 `1000 hPa` 底层权重，致沿岸 IVT 偏低 **`-5.93%`** | MSE **`0.12%`** · IVT **`0.04%`** · 热成风 **`1.18%`** · 沿岸 **`+0.14%`**（`19/19` 通过） |
-| **[案例 2](#案例-2深海-argo-浮标02000-m层结稳定性与海洋热含量)** | 物理海洋学 | 用海面 $\sigma_0$ 算深海 $N^2$ 遗漏热压效应（**`-21.9%`** 至 **`-28.9%`**）；环境 `cumsum` 破坏状态函数（绝热降温 **`+38.3%`**）；EOS-80 系数符号写反（`L99`） | **双盲审同时拦下 Fatal 漏洞**：V1 忘截断 `z <= 700 m`，误把 `OHC_700` 积到 `2000 m`（**`+51.4%`** 偏差！） | 深海 $N^2$ **`0.00%`** · 绝热降温 **`0.00%`** · `OHC_700` **`0.00%`**（`36/36` 通过） |
-| **[案例 3](#案例-3上膛型逆温盖超级单体探空-cape--cin)** | 强对流热力学 | 未做前置口径确认，擅自停在 `835 hPa` 浅层逆温盖 → 误报 **`CAPE = 24.5 J/kg`**（真值 **`4,016.8 J/kg`**，漏算 **`-99.4%`**！）与 **`CIN = -8.5`**（漏算 **`-82.4%`**） | 独立运行 **16 项变异测试**（拦截 `14/16`），并指出 `±1 hPa` 层级容差过宽（`M-1` → 收紧至 `±0.05 hPa`） | CAPE **`0.00%`** · CIN **`0.00%`** · EL **`0.00%`**（`11/11` 通过） |
+| **[案例 1](#案例-13d-北太平洋大气河与急流诊断)** · 天气动力 | `4 阶`球面差分 + `5 hPa` 细网格 + 精确 `-∂u/∂ln p` | 漏乘球面 `cos φ`（MSE **`45.0%`**、IVT **`22.9%`**）；漏虚温 `T_v`（热成风 **`14.8%`**）且**注释编造借口**（`L191`） | 抓出 V1 一阶左端点垂直求积漏掉 `1000 hPa` 底层权重，致沿岸 IVT 偏低 **`-5.93%`** | MSE **`5.92%`** · IVT **`5.97%`** · 热成风 **`1.18%`** · 沿岸 **`+0.14%`**（`19/19` 通过） |
+| **[案例 2](#案例-2深海-argo-浮标02000-m层结稳定性与海洋热含量)** · 物理海洋 | **国际海洋标准 TEOS-10（`gsw 3.6.23`）** | 海面 $\sigma_0$ 遗漏热压效应（深海 $N^2$ **`-22.9%`** 至 **`-29.5%`**）；环境 `cumsum` 破坏状态函数（绝热降温 **`+38.1%`**）；EOS-80 符号写反（`L99`） | **双盲审同时拦下 Fatal 漏洞**：V1 忘截断 `z <= 700 m`，误把 `OHC_700` 积到 `2000 m`（**`+51.5%`** 偏差！） | $N^2_{1500}$ **`-1.23%`** · $N^2_{1900}$ **`-0.83%`** · 绝热降温 **`-0.15%`** · `OHC_700` **`+0.07%`**（`36/36` 通过） |
+| **[案例 3](#案例-3上膛型逆温盖超级单体探空-cape--cin)** · 强对流 | **权威大气库 `MetPy 1.7.1`**（虚温 + SPC 负面积 CIN） | 未问口径擅自停在 `835 hPa` 逆温盖 → 误报 **`CAPE = 24.5`** vs **`4,074.0 J/kg`**（**`-99.4%`**）与 **`CIN = -8.5`** vs **`-45.9 J/kg`**（**`-81.4%`**） | 独立运行 **16 项变异测试**（拦截 `14/16`），并指出 `±1 hPa` 层级容差过宽（`M-1` → 收紧至 `±0.05 hPa`） | CAPE **`-1.40%`** · CIN **`+5.92%`** · EL **`-0.16%`** · LFC **`-0.22%`**（`11/11` 通过） |
 
 ---
 
@@ -130,7 +131,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 <br/>
 
 - **真实原始基线漏洞**（[`baseline_ai_solve.py`](./examples/case1_atmospheric_river/baseline_ai_solve.py)，一字未改）：
-  1. `L107–109`：记得在纬向 `dx = a cos φ dλ` 里乘 `cos φ`，却在经向导数 `∂(F_y cos φ)/∂φ` 里**漏乘 `cos φ`**，破坏开阔洋面地转抵消，导致 MSE 散度误差 **`43.91%`**、IVT 散度误差 **`21.47%`**。
+  1. `L107–109`：记得在纬向 `dx = a cos φ dλ` 里乘 `cos φ`，却在经向导数 `∂(F_y cos φ)/∂φ` 里**漏乘 `cos φ`**，破坏开阔洋面地转抵消，对照独立 `4 阶`球面差分产生 **`44.97%`** MSE 散度误差与 **`22.85%`** IVT 散度误差（PhysGate `2 阶`球面算子误差为 **`5.92%`** 与 **`5.97%`**）。
   2. `L145`：只截断了 `q >= 0`，漏掉克劳修斯–克拉佩龙饱和上限 `q <= q_sat(T, p)`。
   3. `L124–125, L190–191`：用干球温度 `T` 代替虚温 `T_v` 算热成风，误差 **`14.83%`**；更惊人的是，AI 自己交叉检查发现低层对不上后，竟在 **`L191` 注释里凭空编造 `"the low-level jet is ageostrophic"`（低空急流是非地转的）** 来圆谎——而输入风场其实是 100% 严格地转的！
 - **外部跨家族盲审抓出的真实漏洞**：PhysGate V1 修掉上述全部 3 个错误后，外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md)）又发现 V1 的一阶左端点垂直积分权重让 `1000 hPa` 底层权重归零，导致沿岸 IVT 偏低 **`-5.93%`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)）后降至 **`+0.14%`**，并由 **`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md)）独立复算全部数组与 18 项变异测试确认通过。
@@ -155,10 +156,10 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 <br/>
 
 - **真实原始基线漏洞**（[`baseline_ai_solve.py`](./examples/case2_deep_ocean_argo/baseline_ai_solve.py)，一字未改）：
-  1. `L168–172`：尽管 Vanilla `Claude Opus 5` 专门在注释里强调不能直接用原位密度（`L27–29`），但它改用海面参考位密 $\sigma_0$（`p = 0`）算深海 $N^2$，**遗漏了深海热压效应（Thermobaricity，`∂α/∂p`）**，导致 `1500 m` 处 $N^2$ 偏低 **`-21.93%`**、`1900 m` 处偏低 **`-28.95%`**！
-  2. `L133–145`：计算位温 $\theta_0(z)$ 时用 `np.cumsum(dT_seg)` 沿着上层 `24.5°C` 暖水柱做路径累加，而非对每个深层水团按自身 `(S, T)` 独立绝热抬升——把热力学状态函数算成了环境路径积分，导致 `2000 m` 绝热降温误差高达 **`+38.34%`**（`0.195°C` vs 真值 `0.141°C`）。
+  1. `L168–172`：尽管 Vanilla `Claude Opus 5` 专门在注释里强调不能直接用原位密度（`L27–29`），但它改用海面参考位密 $\sigma_0$（`p = 0`）算深海 $N^2$，**遗漏了深海热压效应（Thermobaricity，`∂α/∂p`）**，对照国际海洋标准 **IOC/SCOR/IAPSO TEOS-10（`gsw 3.6.23`）**，`1500 m` 处 $N^2$ 偏低 **`-22.89%`**、`1900 m` 处偏低 **`-29.54%`**！
+  2. `L133–145`：计算位温 $\theta_0(z)$ 时用 `np.cumsum(dT_seg)` 沿着上层 `24.5°C` 暖水柱做路径累加，而非对每个深层水团按自身 `(S, T)` 独立绝热抬升——把热力学状态函数算成了环境路径积分，导致 `2000 m` 绝热降温相对 TEOS-10 偏高 **`+38.13%`**（`0.1945°C` vs `0.1408°C`）。
   3. `L99`：UNESCO EOS-80 体积模量 `B` 项系数符号写反（`- 9.1697e-10 * T**2`，应为 `+`）。
-- **双跨家族盲审同时拦下的真实 Fatal 漏洞**：PhysGate V1 虽然把深海 $N^2$ 与 EOS-80 修到了 `0.00%` 误差，但主 AI 自己在写 `ocean_heat_content` 时忘了截断 `z <= 700 m`，把整条 `0–2000 m` 水柱都积了进去（**`OHC_700` 虚高 `+51.38%`！**）。**两位外部跨家族盲审员**（[`audit_reviewer_A_codex_gemini.md`](./examples/case2_deep_ocean_argo/audit_reviewer_A_codex_gemini.md) 与独立对照 `python-seawater` / `gsw` TEOS-10 的 [`audit_reviewer_B_opencode_minimax.md`](./examples/case2_deep_ocean_argo/audit_reviewer_B_opencode_minimax.md)）均独立判定 **`Fatal / Needs-Fix`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case2_deep_ocean_argo/physgate_solve.py)）并补齐 `zg[-1] == 700.0` 积分域断言后，全部指标误差归零（**`0.00%`**）。
+- **双跨家族盲审同时拦下的真实 Fatal 漏洞**：PhysGate V1 虽然把深海 $N^2$ 修到了相对 TEOS-10 仅 **`-1.23%`**，但主 AI 自己在写 `ocean_heat_content` 时忘了截断 `z <= 700 m`，把整条 `0–2000 m` 水柱都积了进去（**`OHC_700` 虚高 `+51.48%`！**）。**两位外部跨家族盲审员**（[`audit_reviewer_A_codex_gemini.md`](./examples/case2_deep_ocean_argo/audit_reviewer_A_codex_gemini.md) 与独立对照 `python-seawater` / `gsw` TEOS-10 的 [`audit_reviewer_B_opencode_minimax.md`](./examples/case2_deep_ocean_argo/audit_reviewer_B_opencode_minimax.md)）均独立判定 **`Fatal / Needs-Fix`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case2_deep_ocean_argo/physgate_solve.py)）并补齐 `zg[-1] == 700.0` 积分域断言后，`OHC_700` 相对 TEOS-10 偏差降至 **`+0.07%`**（其余 `0.15%–1.23%` 属于 EOS-80 与 TEOS-10 标准及纬度重力 `g(30°N)` 的正常物理差异）。
 - **全部归档文件**：[`argo_profile.csv`](./examples/case2_deep_ocean_argo/argo_profile.csv) · [`QA_RAW.md`](./examples/case2_deep_ocean_argo/QA_RAW.md) · [`SPEC.md`](./examples/case2_deep_ocean_argo/SPEC.md) · [`test_case2_physics_constraints.py`](./examples/case2_deep_ocean_argo/test_case2_physics_constraints.py)（`36/36 PASS`）。
 
 </details>
@@ -180,9 +181,9 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 <br/>
 
 - **真实原始基线溃败原因**（[`baseline_ai_solve.py`](./examples/case3_capped_supercell_cape/baseline_ai_solve.py)，一字未改）：
-  1. `L30–37, L230–256`：没有 PhysGate 的 Stage-1 问答冻结，Vanilla `Claude Opus 5` **从未向研究者确认多层逆温盖业务口径**，而是擅自在注释里拍脑袋决定“遇到第一个零点即终止（`EL = 835.12 hPa`）”。结果把一个高达 **`4,016.8 J/kg`** 的极端超级单体“上膛”环境误报成了 **`CAPE = 24.54 J/kg`**（**漏算 `-99.39%`**，相当于告诉预报员“万里无云无雷暴风险”！），且把主逆温盖全漏掉（**`CIN = -8.54`** vs 真值 **`-48.61 J/kg`**，漏算 **`-82.43%`**）。
+  1. `L30–37, L230–256`：没有 PhysGate 的 Stage-1 问答冻结，Vanilla `Claude Opus 5` **从未向研究者确认多层逆温盖业务口径**，而是擅自在注释里拍脑袋决定“遇到第一个零点即终止（`EL = 835.12 hPa`）”。对照国际权威大气库 **Unidata/UCAR `MetPy 1.7.1`**（`parcel_profile` + 虚温 `virtual_temperature`：`CAPE = 4,074.0 J/kg`、`CIN = -45.9 J/kg`、`EL = 178.7 hPa`），无 PhysGate 误报 **`CAPE = 24.54 J/kg`**（漏算 **`-99.40%`**，相当于告诉预报员“万里无云无雷暴风险”！），且把主逆温盖全漏掉（**`CIN = -8.54 J/kg`**，漏算 **`-81.39%`**）。
   2. `L245–249`：边界拼接 `[p_el, p_grid[i_el:i_lfc+1], p_lfc]` 时把 `p_el` 与相邻格点顺序拼反，产生负 `dz` 折返漏洞。
-- **使用 PhysGate + 双跨家族盲审**：Stage-1 双语境提问（[`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)）在写代码前就锁定了 SPC/NSSL 多层业务口径，实测算出 **`CAPE = 4,016.81 J/kg`**、**`CIN = -48.61 J/kg`**、**`EL = 178.40 hPa`**（相对独立 `scipy DOP853` 与 `0.05 hPa` 细网格真值误差 **`0.00%`**）。外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)）确认精度优于 `1e-5`；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)）运行了 **16 项真实变异测试**（拦截 `14/16`）并抓出测试套件层级容差 `±1.0 hPa` 过宽（`M-1`），现已收紧至 `±0.05 hPa`。
+- **使用 PhysGate + 双跨家族盲审**：Stage-1 双语境提问（[`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)）在写代码前就锁定了 SPC/NSSL 多层业务口径，实测算出 **`CAPE = 4,016.81 J/kg`**（相对 `MetPy 1.7.1` 仅 **`-1.40%`**）、**`CIN = -48.61 J/kg`**（相对 `MetPy 1.7.1` 为 **`+5.92%`**，来自 Bolton 随温潜热 $L_v(T)$ 与 MetPy 常数潜热 $L_v=2.501\times 10^6\text{ J/kg}$ 的真实热力学公式差异）、**`EL = 178.40 hPa`**（**`-0.16%`**）与 **`LFC = 746.85 hPa`**（**`-0.22%`**）。外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)）确认数值求解精度优于 `1e-5`；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)）运行了 **16 项真实变异测试**（拦截 `14/16`）并抓出测试套件层级容差 `±1.0 hPa` 过宽（`M-1`），现已收紧至 `±0.05 hPa`。
 - **全部归档文件**：[`sounding.csv`](./examples/case3_capped_supercell_cape/sounding.csv) · [`SPEC.md`](./examples/case3_capped_supercell_cape/SPEC.md) · [`physgate_solve.py`](./examples/case3_capped_supercell_cape/physgate_solve.py) · [`test_case3_physics_constraints.py`](./examples/case3_capped_supercell_cape/test_case3_physics_constraints.py)（`11/11 PASS`）。
 
 </details>
