@@ -1,91 +1,93 @@
-# 01 — 苏格拉底双版追问、初始研究思路审定与逐字记录规范（Stage 1 & Stage 2）
+# 01 — Dual-Register Socratic Questioning, Research Design Review & Verbatim Logging (Stage 1 & Stage 2)
 
-本文档定义 `PhysGate` 在 **Stage 1（双版追问对齐）** 与 **Stage 2（双版初始研究思路审定）** 的精确执行协议，以及贯穿全流程的 **`QA_RAW.md` 原始问答逐字采集要求**。
+This reference defines the exact execution protocol for **Stage 1 (Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and the continuous **`QA_RAW.md` append-only verbatim logging requirement**.
 
----
-
-## 1. Stage 1 核心原则：把方向盘彻底交还科研工作者
-
-本阶段受 Matt Pocock `/grill-me`（设计树前沿探索）启发，但针对**严肃科研场景**做了根本性改造：
-
-1. **禁止给推荐答案或任何形式的选项（No Multiple-Choice, No Inline Binary Menus, No Recommended Answers）**：
-   - 严禁像 `/grill-me` 那样给出 `➡️ 推荐答案` 让用户回复“是/同意”，严禁列 A/B/C 选择题，**也严禁在题干正文中夹带 `(a) ... 还是 (b) ...` 式的二选一预设菜单诱导用户偷懒**。
-   - **正面做法**：直接抛出开放、聚焦的科学/工程问题（询问用户对某一物理定义、近似条件、边界准则或离散规则的具体设定，并客观阐明该参数/准则影响哪些物理项或截断精度），要求用户用自己的话**逐题回答**。
-2. **查事实归 AI，做决断归人类**：
-   - 用户给出的参考文献（PDF/Markdown/代码/数据表头）中已经白纸黑字写明的客观信息，主 AI 必须自己先读懂，不要拿文献表面事实反问用户；
-   - 凡涉及**目标界定、公式变体取舍、近似条件、边界/初值设定、单位约定、数据分辨率匹配与异常值处理**等科学决策，一律抛给用户拍板。
-3. **按前沿轮次收敛推进（Frontier Rounds & Convergence）**：
-   - 每一轮只提出当前前提已明朗、彼此独立的待决问题（建议每轮 2～5 题，编号 `Q1`, `Q2`...）；依赖本轮答案才能决定的下游问题留到下一轮再问。
-   - **防无限盘问规则**：只追问真正改变方程形式、数值实现或验收判据的未决分支，不要就无关紧要的代码变量命名反复盘问；典型科研小任务通常在 **1～3 轮**前沿追问内即可完全收敛。若超过 4 轮仍未收敛，说明初始任务范围过大，应协助用户先切出最小独立子任务。
+> **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`QA_RAW.md`, `SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`) intact.
 
 ---
 
-## 2. 强制提问输出格式：每题双版本（专业版 + 浅显易懂版）
+## 1. Stage 1 Core Principles: Put the Researcher Back in the Driver's Seat
 
-向用户抛出的**每一道问题**，都必须严格包含以下两段，缺一不可：
+Inspired by Matt Pocock's `/grill-me` (decision-tree frontier exploration), adapted fundamentally for **rigorous scientific computing**:
+
+1. **No Recommended Answers, No Multiple-Choice, No Inline Binary Menus**:
+   - Never provide a "Recommended answer" that lets the user rubber-stamp "yes/agreed", never present A/B/C menus, and **never embed `(a) ... or (b) ...` preset binary choices inside the question stem to nudge the user**.
+   - **Correct practice**: Pose direct, focused, open-ended scientific/engineering questions (asking the user to specify a physical definition, approximation, boundary rule, or discretization convention, while objectively explaining which physical terms or truncation accuracy that choice affects), and ask the user to answer **item by item in their own words**.
+2. **AI Reads Facts; Humans Make Scientific Decisions**:
+   - Objective facts explicitly stated in the user's reference papers (PDF/Markdown/code/data headers) must be read and understood by Main AI first—never quiz the user on surface facts already printed in the paper.
+   - Any scientific judgment—scope boundaries, equation variants, physical approximations, initial/boundary conditions, unit conventions, resolution matching, and missing-data rules—must be put to the user for decision.
+3. **Frontier Rounds & Convergence**:
+   - Each round asks only independent open questions whose prerequisites are already clear (typically 2–5 questions per round, numbered `Q1`, `Q2`, ...); downstream questions that depend on this round's answers wait for the next round.
+   - **Anti-Interrogation Rule**: Only ask about unresolved branches that genuinely change the equations, numerical implementation, or acceptance criteria—never nitpick trivial variable names. A well-scoped micro-task normally converges in **1–3 rounds**. If more than 4 rounds are still unconverged, the initial scope is too broad; help the user carve out the smallest self-contained sub-task first.
+
+---
+
+## 2. Mandatory Question Output Format: Dual Registers (Technical + Plain-Language)
+
+Every single question presented to the user must include both blocks below, with zero omissions:
 
 ```markdown
-### Q<编号>：<问题简短标题>
+### Q<number>: <Short Question Title>
 
-- **【专业版】**：使用本学科精准学术术语、物理量符号、方程项或数值离散概念，直指待定物理/数值边界（若涉及参考文献具体页码/公式号/图表，直接标明出处）。
-- **【浅显易懂版】**：用直观物理图景与精炼日常语言复述同一问题——把“这本质上是在定什么规则、物理图像上对应什么效应”讲得一目了然，方便快速核对直觉并作答。
+- **Technical**: Use exact domain terminology, physical symbols, governing equation terms, or numerical discretization concepts to pinpoint the undecided physical/numerical boundary (cite exact paper page, equation number, or table when applicable).
+- **Plain-Language**: Restate the exact same question using intuitive physical imagery and concise everyday wording—making "what rule we are deciding and what physical effect it controls" immediately clear for rapid intuition checks.
 ```
 
-> **格式自检清单**：（1）严禁附带任何推荐答案；（2）客观陈述物理影响机制（允许）≠ 罗列 `(a)/(b)` 预设选项菜单供勾选（严禁）；（3）整轮问题末尾统一请用户按题号逐一作答。
+> **Format Self-Check**: (1) Zero recommended answers; (2) objectively describing physical impact (allowed) != listing `(a)/(b)` preset option menus to pick from (forbidden); (3) end each round by asking the user to reply item by item by question number.
 
 ---
 
-## 3. 冲突预警与隐含假设强制追问机制（零脑补铁律）
+## 3. Conflict Detection & Hidden-Assumption Probing (Zero Silent Guessing)
 
-收到用户的每一轮回答后，主 AI 必须将用户的回答与**参考文献原文、物理量纲法则及已有数据特征**做交叉比对。一旦命中以下任一触发器，**必须开启新一轮追问让用户拍板，绝对禁止替用户脑补补齐**：
+After every user reply, Main AI must cross-check the user's statements against **the reference literature, dimensional analysis, and observed input data properties**. If either trigger fires, **you must open another questioning round—never silently fill in missing assumptions**:
 
-### 触发器 A：与参考文献的潜在冲突
-- **前提冲突**：参考文献公式建立在特定适用域（如特定无量纲数范围、稀薄/稠密近似、各向同性、静力平衡、纯液相无冰相假设）之上，而用户的应用场景可能越界。
-- **单位与量纲冲突**：用户的输入单位与文献经验公式系数所绑定的量纲/单位制不一致（如摄氏度 $^{\circ}\text{C}$ vs 开尔文 $\text{K}$、$\text{hPa}$ vs $\text{Pa}$、混合比 $\text{g kg}^{-1}$ vs $\text{kg kg}^{-1}$、通量正负号方向约定等）。
-- **物理边界冲突**：用户设定的积分区间、截断阈值或初边值条件可能导致文献方程出现奇点、分母为零、虚数根或违背守恒律。
+### Trigger A: Potential Conflict with Reference Literature
+- **Validity-Regime Conflict**: The cited equation relies on a specific validity domain (e.g., dimensionless number range, dilute/dense approximation, isotropy, hydrostatic balance, liquid-only / no ice phase) that the user's application may violate.
+- **Unit & Dimensional Conflict**: Input data units clash with the dimensional system hardwired into empirical formula coefficients (e.g., $^\circ\text{C}$ vs. $\text{K}$, $\text{hPa}$ vs. $\text{Pa}$, mixing ratio $\text{g kg}^{-1}$ vs. $\text{kg kg}^{-1}$, sign conventions for fluxes or pressure gradients).
+- **Physical Boundary Conflict**: The user's integration limits, clipping thresholds, or initial/boundary conditions could trigger singularities, division by zero, complex roots, or conservation violations.
 
-**冲突追问方式（开放裁决，禁设二选一菜单）**：客观指出用户的表述 `[引用用户原话]` 与参考文献 `[文献名, 公式/页码]` 中的 `[文献具体前提/单位/适用域]` 存在何种数学或物理不一致、并阐明各自对应的物理后果，随后用【专业版】+【浅显易懂版】开放式请用户明确本次任务采用的具体物理约定与换算准则。
+**How to Probe Conflicts (Open Ruling, No Binary Menu)**: Objectively state how the user's statement `[quote user's exact words]` conflicts mathematically or physically with `[paper, Eq./page]`'s `[premise/units/validity domain]`, explain the concrete physical consequences of each, and ask in **Technical + Plain-Language** format for the exact physical convention and unit conversion rule to adopt.
 
-### 触发器 B：尚未明确的隐含假设
-主动排查并追问以下高频“沉默假设”（只要与本任务相关且用户尚未明确表态，必须追问）：
-- **时间演化假设**：稳态（$\partial/\partial t = 0$）还是非稳态瞬变？时间步长与物理弛豫时间尺度的关系？
-- **力学/热力学近似**：静力近似还是非静力？绝热还是非绝热（伪绝热 vs 可逆绝热）？线性化小扰动还是保留非线性项？理想气体/不可压缩/Boussinesq 近似是否启用？
-- **时空分辨率与离散格式**：输入数据的时间分辨率、空间网格/垂直层间距是多少？跨网格特征界面（如浮力零点、相变面、边界层顶）如何定位与插值？数值积分/微分采用何种离散格式？
-- **缺失值、奇异点与极端工况规则**：观测缺测值（NaN）、微量超饱和噪声、无解工况或多重交点夹层出现时，采用何种物理钳制、分段累加或返回标记规则？
+### Trigger B: Unspecified Hidden Assumptions
+Actively audit and ask about the following high-frequency "silent assumptions" whenever relevant and not yet explicitly decided by the user:
+- **Temporal Evolution**: Steady-state ($\partial/\partial t = 0$) or transient evolution? Relationship between time step and physical relaxation timescale?
+- **Mechanical / Thermodynamic Approximations**: Hydrostatic vs. non-hydrostatic? Adiabatic vs. diabatic (pseudoadiabatic vs. reversible adiabatic)? Linearized perturbation vs. full nonlinear terms? Ideal gas / incompressible / Boussinesq approximation?
+- **Spatiotemporal Resolution & Discretization**: What are the temporal cadence and horizontal/vertical grid spacings? How are sub-grid interfaces (e.g., buoyancy zero-crossings, phase boundaries, mixed-layer tops) located and interpolated? Which quadrature/differentiation scheme is used?
+- **Missing Values, Singularities & Extreme Regimes**: How should NaNs, small supersaturation noise, no-solution regimes, or multi-layer crossing inversions be clamped, segmented, or signaled?
 
-**Stage 1 完成判据（`🛑 GATE 1`）**：只有当设计树上所有分支均已问透、所有文献冲突与隐含假设均由用户亲自给出明确答复后，才可进入 Stage 2。每轮发问后必须**立即停止，等待用户回复**。
+**Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every literature conflict and hidden assumption has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
 
 ---
 
-## 4. Stage 2：完整初始研究思路双版展示与备选路线审定
+## 4. Stage 2: Dual-Register Initial Research Design & Rejected Alternatives Review
 
-当主 AI 已完全明白用户意图且无任何未决隐含假设时，输出**完整初始研究思路**供用户审阅。输出结构必须严格包含以下三部分：
+Once Main AI fully understands the user's intent with zero unresolved hidden assumptions, present the **Initial Research Design** for human review. The output must strictly contain all three sections below:
 
 ```markdown
-## 初始研究思路审定草案
+## Initial Research Design Draft
 
-### 1. 专业版研究思路
-（使用严谨学科语言，完整交代：输入物理量与规格 → 核心控制方程/文献公式及编号 → 坐标/单位标准化与预处理 → 数值离散/求解步骤 → 边界与特殊工况处理 → 目标输出量与诊断指标。）
+### 1. Technical Research Design
+(Rigorous domain specification covering: input variables & units -> core governing equations / cited formula numbers -> coordinate/unit standardization & preprocessing -> numerical discretization & solver steps -> boundary & edge-case handling -> target output quantities & diagnostics.)
 
-### 2. 浅显精悍版研究思路
-（用极其精悍、直击本质的几句话或短列表，剥离繁琐符号，讲清“先拿什么数据 → 按什么物理直觉算哪几步 → 最终得到什么结果”，让研究者一眼核验主干逻辑有没有跑偏。）
+### 2. Concise Plain-Language Research Design
+(Crisp, intuition-first summary stripping away heavy notation: "what inputs go in -> what core physical steps we compute -> what outputs come out", so the researcher can verify the backbone logic at a glance.)
 
-### 3. 被排除的备选路线及原因
-- **备选路线 1**：<简述另一种常见算法/近似/调包路线> —— **排除原因**：<结合此前用户拍板的前提、精度需求或透明性要求，一句话说清为何不采用>。
-- **备选路线 2**（如有）：...
+### 3. Rejected Alternatives & Rationale
+- **Alternative 1**: <brief description of another common algorithm/approximation/library route> — **Why rejected**: <one-sentence explanation tied to the user's approved premises, accuracy needs, or transparency requirements>.
+- **Alternative 2** (if applicable): ...
 ```
 
-**Stage 2 硬门控（`🛑 GATE 2`）**：
-- 展示完毕后，明确询问用户：**“以上研究思路是否准确？有无需要调整、补充或推翻的环节？”**
-- **立即停止输出并等待用户回复**。若用户提出修改意见，据此调整（如有新隐含分支则继续用双版开放问题追问），重新展示直至用户明确确认研究思路无误；确认后方可读取 `../references/02-constraints-spec-tickets.md` 进入 Stage 3。
+**Stage 2 Hard Gate (`🛑 GATE 2`)**:
+- After presenting the draft, explicitly ask: **"Does this research design accurately reflect your intent? What needs to be adjusted, added, or overturned?"**
+- **Stop immediately and wait for the user's reply.** If the user requests changes, revise accordingly (and open another dual-register questioning round if new ambiguities arise) and re-present until the user explicitly approves. Only after explicit approval may you `Read` `./references/02-constraints-spec-tickets.md` to enter Stage 3.
 
 ---
 
-## 5. `QA_RAW.md` 逐轮实时原话追加规范（防上下文压缩失真）
+## 5. `QA_RAW.md` Real-Time Append-Only Verbatim Logging (Anti-Compaction Drift)
 
-若等到 Stage 3c 才凭上下文记忆一次性回写前期对话，长会话或上下文自动压缩（Compaction）极易导致字句失真。因此必须执行**逐轮实时落盘（Real-Time Append-Only Logging）**：
+Waiting until Stage 3c to reconstruct earlier Q&A from memory risks silent loss or distortion during long sessions or automatic context compaction. Enforce **real-time append-only disk logging**:
 
-1. **从第 0 轮起实时落盘**：收到 `/physgate`（或 `$physgate`）初始任务时，立即在项目根目录创建 `QA_RAW.md` 写入 `## Round 0 — User Initial Request`（一字不改）及主 AI 的 `Round 1` 提问原文；此后每收到一轮用户回复、每发出一轮追问或研究思路草案，**当回合立即原样追加至 `QA_RAW.md`**。
-2. **四严禁**：严禁事后凭记忆默写重构、严禁缩写摘要、严禁润色用户措辞、严禁篡改已写入的历史轮次。
-3. **Stage 3c 封存与路径回显**：在 Stage 3b 用户最终拍板确认后，将最终拍板问答追加写入 `QA_RAW.md` 并写入 `--- [FROZEN PRE-IMPLEMENTATION TRANSCRIPT AT STAGE 3c] ---` 分隔线，同时将 `QA_RAW.md` 与 `SPEC.md` 路径回显给用户核验。
-4. **Stage 6–7 补充问答实时追加**：在 Stage 6 人类审阅或 Stage 7 补充物理条件阶段产生的任何新问答与拍板指令，同样**当回合实时以只追加（append-only）方式**记入 `QA_RAW.md` 末尾的 `## Stage 6–7 Verbatim Amendments` 章节，确保外部增量复核能够核对人类每一句后期原话。
+1. **Log from Round 0 in Real Time**: Immediately upon receiving `/physgate` (or `$physgate`), create `QA_RAW.md` at the project root with `## Round 0 — User Initial Request` (word-for-word) and Main AI's `Round 1` questions verbatim. On every subsequent turn, **immediately append** the user's exact reply and Main AI's exact questions or design draft to `QA_RAW.md`.
+2. **Four Prohibitions**: Never reconstruct from memory after the fact; never summarize or abbreviate; never polish or rewrite the user's phrasing; never alter already-written rounds.
+3. **Stage 3c Sealing & Path Echo**: Upon explicit user sign-off at Stage 3b, append the final approval exchange to `QA_RAW.md`, append the separator line `--- [FROZEN PRE-IMPLEMENTATION TRANSCRIPT AT STAGE 3c] ---`, and echo the file paths of both `QA_RAW.md` and `SPEC.md` to the user.
+4. **Stage 6–7 Amendments**: Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation must likewise be **appended verbatim in real time** under `## Stage 6–7 Verbatim Amendments` at the end of `QA_RAW.md`, ensuring external delta auditors can verify every late-stage human requirement.

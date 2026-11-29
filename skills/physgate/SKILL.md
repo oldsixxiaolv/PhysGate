@@ -1,52 +1,52 @@
 ---
 name: physgate
-description: "PhysGate — Turn AI into a Physicist (让 AI 变成一个物理学家): Dual-register Socratic alignment, executable physics test anchors, lightweight git-worktree slicing, and cross-family blind peer review (manual invocation only via /physgate or $physgate)."
+description: "PhysGate — Turn AI into a Physicist: Dual-register Socratic alignment, executable physics test anchors, lightweight git-worktree slicing, and cross-family blind peer review (manual invocation only via /physgate or $physgate)."
 disable-model-invocation: true
 argument-hint: "[scientific micro-task + reference literature / data paths]"
 ---
 
-# PhysGate — 让 AI 变成一个物理学家（Turn AI into a Physicist）
+# PhysGate — Turn AI into a Physicist
 
-> **核心铁律（零例外）**：违反本规则的字面要求，即违反本规则的精神。本技能通过 `disable-model-invocation: true`（Claude Code）与 `agents/openai.yaml` 的 `allow_implicit_invocation: false`（Codex CLI）锁死隐式自动唤醒。在任何标有 `🛑 STAGE GATE` 的人类拍板节点，**未收到用户明确答复前，严禁跨入下一阶段、严禁提前编写正式科研代码、严禁提前调用审查智能体**。
+> **Iron Rule (Zero Exceptions)**: Violating the letter of this protocol violates its spirit. Implicit auto-invocation is locked off via `disable-model-invocation: true` (Claude Code) and `allow_implicit_invocation: false` in `agents/openai.yaml` (Codex CLI). At every human sign-off checkpoint marked `🛑 STAGE GATE`, **never advance to the next stage, never write production scientific code early, and never invoke review agents early until the user replies explicitly**.
 
-## 定位与适用边界
+## Scope & Progressive Disclosure
 
-- **聚焦科研“小任务”**：科研工作者使用 AI 时不应让 AI 包办整个课题，而应针对明确方向拆解出边界清晰的小任务交由 AI 协同攻克。若用户初始需求过于庞杂，先协助用户在第 1 阶段收敛到当前最核心的一个具体可验证小任务。
-- **渐进式按需读取（防抢跑）**：为防止上下文污染与“看到后文就提前写代码”，**严格走到哪一阶段，才 `Read` 对应阶段的 `references/` 与 `templates/` 文件**，禁止在开局一次性把所有参考文档与模板全部读入上下文。
+- **Focus on Scientific Micro-Tasks**: Researchers should not hand an entire project to an AI in one shot; decompose clear, bounded micro-tasks for tight human–AI collaboration. If the user's initial request is overly broad, help narrow Stage 1 down to the single core verifiable micro-task first.
+- **On-Demand Progressive Disclosure (Anti-Premature Coding)**: To prevent context pollution and premature coding, **only `Read` the `references/` and `templates/` files for the exact stage you are entering**—never preload all reference documents and templates upfront.
 
 ---
 
-## 阶段总览与硬性门控（Stage Gates）
+## Stage Overview & Hard Gates
 
-| 阶段 | 核心动作 | 按需读取文档 | 硬性门控（Stage Gate）与完成判据 |
+| Stage | Core Actions | On-Demand Reference | Hard Stage Gate & Completion Criteria |
 | :--- | :--- | :--- | :--- |
-| **Stage 1**<br>苏格拉底双版追问 | 阅读参考文献与环境客观事实；抛出**无预设选项、无二选一菜单**的开放问题（每题含**专业版 + 浅显易懂版**）；**每轮问答实时逐字追加写入 `QA_RAW.md`**；对文献冲突与隐含假设持续追问 | [`./references/01-socratic-questioning.md`](./references/01-socratic-questioning.md) | `🛑 GATE 1`：每轮提问后**立即停下等待用户逐题作答**。<br>**完成判据**：所有研究边界、文献潜在冲突、隐含物理/数值假设均由用户亲自拍板并已逐轮实时记入 `QA_RAW.md`。 |
-| **Stage 2**<br>初始研究思路审定 | 输出完整初始研究思路（**专业版 + 浅显精悍版**两版展示），并简述**被排除的备选路线及原因**（同步逐字追加至 `QA_RAW.md`） | 同上（见 `01` 第 4 节） | `🛑 GATE 2`：展示后**立即停下等待用户确认或修改**。<br>**完成判据**：用户明确认可初始研究思路方向（或修改意见已吸收重审通过）。 |
-| **Stage 3**<br>物理约束共创与契约冻结 | **3a** 生成候选底层物理约束判据并征询补充/修正；<br>**3b** 用户回复后，展示**最终版研究思路 + 物理约束总表**请用户最终拍板；<br>**3c** 拍板当场固化 `SPEC.md`、封存前期 `QA_RAW.md` 并向用户回显路径 | [`./references/02-constraints-spec-tickets.md`](./references/02-constraints-spec-tickets.md)<br>[`./templates/SPEC.template.md`](./templates/SPEC.template.md) | `🛑 GATE 3a`：展示候选物理约束后**停下等用户回复**。<br>`🛑 GATE 3b`：展示最终版研究思路 + 物理约束后**停下等用户最终拍板**。<br>**完成判据**：收到拍板后，`SPEC.md` 与逐字 `QA_RAW.md` 已落盘冻结并向用户回显路径。 |
-| **Stage 4**<br>轻量切片、Worktree 实现与物理自检 | 生成 `TICKETS.md`（**2～4 个前后依赖切片**）；在新建集成分支提交契约基准；**每个切片均在独立 `git worktree` 与专属分支实现后合并**；把物理约束写成非自证自动化测试并跑通首版实测日志 | 同上（见 `02` 第 3–5 节）<br>[`./templates/TICKETS.template.md`](./templates/TICKETS.template.md) | **内部自检门控**：<br>**完成判据**：`TICKETS.md` 全部切片合入集成分支，首版结果已产出，**自动化物理约束测试全部实测通过且保存完整日志**。 |
-| **Stage 5**<br>异构多智能体盲审与书记员汇总 | 建立 `REVIEW_BOARD.md`；以**显式只读模式**向全部配置的 ≥2 个**两两不同基座家族**外部智能体投喂**纯原始文件路径清单**并行盲审（核查业务代码 + **防“放水测试”**）并强制归档原始输出；派独立**书记员子 Agent** 逐条原话汇总《联合整改意见》 | [`./references/03-independent-review.md`](./references/03-independent-review.md)<br>[`./templates/REVIEW_BOARD.template.md`](./templates/REVIEW_BOARD.template.md) | **断连熔断门控**：任一配置审查席位未连接、失败、超时或基座家族重复/不明时**立即中断报错，严禁模拟扮演**。<br>**完成判据**：原始初审与 `REVIEW_BOARD.md` 一字未改落盘，书记员产出零删减、保留分歧原话的《联合整改意见》。 |
-| **Stage 6**<br>首轮整改、增量复核与人类审阅 | 主 AI 按《联合整改意见》修复测试与代码（严禁放宽 `SPEC.md` 阈值；**凡改动代码、测试或契约，必须交原外部异构审查席位做只读增量复核**），**重跑全部物理约束测试并贴出实测输出**，呈交用户审阅 | 同上（见 `03` 第 5 节） | `🛑 GATE 4`：呈交整改结果、增量复核回执与实测测试日志后**立即停下等待用户审阅**。<br>**完成判据**：用户给出补充物理条件、修改意见或最终验收确认。 |
-| **Stage 7**<br>人类补充条件终轮整改交付 | 将 Stage 6–7 人类新问答实时逐字追加至 `QA_RAW.md`，同步增补 `SPEC.md` 与物理测试脚本，完成代码整改并经原外部异构审查席位对变更做只读增量复核，**再次重跑全套物理测试、贴出实测日志**后交付 | 同上（见 `03` 第 6 节） | **终验闭环判据**：所有人类补充物理条件已转化为自动测试、变更已通过增量盲审复核且**全套物理测试实测通过、日志已贴出**。 |
+| **Stage 1**<br>Dual-Register Socratic Questioning | Inspect reference literature and objective workspace facts; ask open-ended questions (**no recommended answers, no multiple-choice or binary `(a)/(b)` menus**; every question has **Technical + Plain-Language** registers); **append every turn verbatim to `QA_RAW.md` in real time**; probe literature conflicts and hidden assumptions | [`./references/01-socratic-questioning.md`](./references/01-socratic-questioning.md) | `🛑 GATE 1`: **Stop immediately after each round of questions** and wait for the user to answer item by item.<br>**Done when**: Every task boundary, literature conflict, and hidden physical/numerical assumption has been decided by the user and logged verbatim in `QA_RAW.md`. |
+| **Stage 2**<br>Initial Research Design Review | Present the complete initial research design in **both Technical and Concise Plain-Language** registers, plus **rejected alternatives and why** (appended verbatim to `QA_RAW.md`) | Same (`01`, Section 4) | `🛑 GATE 2`: **Stop immediately after presenting** and wait for user approval or revisions.<br>**Done when**: The user explicitly approves the research design direction (or revisions have been re-reviewed and approved). |
+| **Stage 3**<br>Physics Constraints & Contract Freeze | **3a** Propose candidate first-principles physics constraints (`PC-01..N`) and ask the user to edit/supplement;<br>**3b** After user feedback, present the **final research design + physics constraints table** for final sign-off;<br>**3c** Immediately freeze `SPEC.md`, seal the pre-implementation `QA_RAW.md`, and echo both file paths to the user | [`./references/02-constraints-spec-tickets.md`](./references/02-constraints-spec-tickets.md)<br>[`./templates/SPEC.template.md`](./templates/SPEC.template.md) | `🛑 GATE 3a`: **Stop after presenting candidate constraints** and wait for user feedback.<br>`🛑 GATE 3b`: **Stop after presenting final design + constraints** and wait for explicit sign-off.<br>**Done when**: Upon sign-off, `SPEC.md` and verbatim `QA_RAW.md` are frozen on disk and echoed to the user. |
+| **Stage 4**<br>Lightweight Slicing, Worktree Implementation & Self-Check | Generate `TICKETS.md` (**2–4 sequential/parallel vertical slices**); commit the frozen contract baseline on a new integration branch; **implement each slice in an isolated `git worktree` + dedicated branch**, then merge; code every `PC-XX` into non-circular automated tests and run the first empirical test log | Same (`02`, Sections 3–5)<br>[`./templates/TICKETS.template.md`](./templates/TICKETS.template.md) | **Internal Verification Gate**:<br>**Done when**: All `TICKETS.md` slices are merged into the integration branch, first-pass results exist, and **all automated physics constraint tests empirically PASS with full logs saved**. |
+| **Stage 5**<br>Cross-Family Blind Review & Clerk Synthesis | Initialize `REVIEW_BOARD.md`; dispatch **explicitly read-only** parallel blind audits to all configured `>= 2` external reviewers from **pairwise distinct foundation model families**, feeding **raw file paths only** (auditing both solver code and **anti-rubber-stamp tests**) and archiving verbatim raw outputs; spawn an independent non-voting **Clerk sub-agent** to synthesize verbatim joint action items | [`./references/03-independent-review.md`](./references/03-independent-review.md)<br>[`./templates/REVIEW_BOARD.template.md`](./templates/REVIEW_BOARD.template.md) | **Fail-Closed Circuit Breaker**: If any configured reviewer is disconnected, fails, times out, or has a duplicate/unknown base family, **abort immediately and report honestly—never roleplay**.<br>**Done when**: Raw blind audits and `REVIEW_BOARD.md` are archived byte-for-byte, and the Clerk produces a zero-omission verbatim synthesis preserving all disagreements. |
+| **Stage 6**<br>First Remediation, Delta Re-Audit & Human Review | Fix tests and implementation per the joint action items (never relax `SPEC.md` tolerances; **any change to code, tests, or contract requires a read-only delta blind re-audit by the original external reviewers**); **re-run all physics constraint tests and paste real output logs**; submit to the user for review | Same (`03`, Section 5) | `🛑 GATE 4`: **Stop immediately after submitting** fixes, delta audit receipts, and real test logs; wait for user review.<br>**Done when**: The user provides supplementary physical conditions, revisions, or final sign-off. |
+| **Stage 7**<br>Human Amendments & Final Verified Delivery | Append all Stage 6–7 user Q&A verbatim to `QA_RAW.md` in real time; amend `SPEC.md` and add automated tests; apply final code fixes and pass read-only delta re-audit by the original external reviewers; **re-run the entire physics test suite and paste full passing logs** before final delivery | Same (`03`, Section 6) | **Final Closure Criteria**: Every user-added physical condition is enforced by automated tests, all changes pass delta blind review, and **the complete physics test suite empirically passes with logs pasted**. |
 
 ---
 
-## 执行步骤指令（主 AI 必循）
+## Execution Protocol (Mandatory for Main AI)
 
-1. **启动动作（收到 `/physgate` 或 `$physgate` 唤醒时）**：先行自查用户给出的参考文献与目录客观事实；**仅读取** [`./references/01-socratic-questioning.md`](./references/01-socratic-questioning.md)，将初始输入记入 `QA_RAW.md` `Round 0`，发出 **Stage 1** 第一轮双版开放提问（同步记入 `QA_RAW.md`）后**立即停止输出，等待用户逐题作答**。
-2. **推进动作（每次收到用户回复后）**：先将用户原话一字不改追加写入 `QA_RAW.md`；再对照上表核验当前阶段**完成判据**——未满足则留在当前阶段继续追问对齐；已满足则宣布进入下一阶段，按表内指针 `Read` 对应阶段参考文件执行，遇 `🛑 STAGE GATE` 立即停下等待。
+1. **On Invocation (`/physgate` or `$physgate`)**: Inspect objective facts in the user's referenced papers and workspace first; **`Read` ONLY** [`./references/01-socratic-questioning.md`](./references/01-socratic-questioning.md); log the initial prompt in `QA_RAW.md` under `Round 0`; post **Stage 1** Round 1 dual-register open questions (simultaneously logged to `QA_RAW.md`), then **stop immediately and wait for the user to answer item by item**.
+2. **On Every Subsequent User Reply**: Append the user's exact words verbatim to `QA_RAW.md` first; check the current stage's **Done when** criteria in the table above—if unmet, stay in the current stage and keep aligning; if met, announce the transition to the next stage, `Read` only that stage's referenced files, and stop immediately at every `🛑 STAGE GATE`.
 
 ---
 
-## 高危违规红线与反合理化自检表（Red Flags）
+## High-Risk Red Flags & Anti-Rationalization Checklist
 
-| 常见违规借口（Rationalization） | 物理门控铁律（Reality） |
+| Common Rationalization | PhysGate Iron Rule (Reality) |
 | :--- | :--- |
-| “给个默认推荐选项或 `(a)/(b)` 二选一能让用户省事” | **严禁给推荐答案或任何形式的选项菜单**。必须抛出双版开放问题由用户逐一用自己的话拍板。 |
-| “文献里大概默认是稳态/静力近似/线性插值，我先替用户定了” | **严禁替用户脑补任何隐含假设**。发现文献冲突或隐含前提未明，必须多追问一轮让用户拍板。 |
-| “用户刚回复完物理约束，我顺手直接写 `SPEC.md` 并开写代码” | **严禁跳过 `GATE 3b`**。必须先展示“最终版研究思路 + 物理约束”获用户明确拍板后，才固化 `SPEC.md` 并进入切片。 |
-| “等 Stage 3c 再凭记忆默写整份 `QA_RAW.md`，或者顺手帮用户润色一下” | **`QA_RAW.md` 必须从第 0 轮起每轮实时逐字追加**（防止长对话压缩失真），严禁事后默写、摘要、润色或删改。 |
-| “这个两百行脚本拆成 8 个细碎 Ticket 显得更规范” | **严禁过度拆分**。`TICKETS.md` 严格控制在 **2～4 个**有前后依赖的垂直切片。 |
-| “用户催着赶时间明早组会用，这次先跳过 Stage 5 外部盲审或增量复核” | **严禁以时间紧迫为由跳过异构盲审、增量复核或任何门控**。 |
-| “外部模型没连上或同属一家，我派本地子 Agent 分饰两角模拟审一下” | **绝对禁止模拟扮演审查智能体**！外部异构模型断连、报错或基座家族重复/不明时，必须**直接中断如实报错**。 |
-| “发给审查智能体时，我顺便写段背景总结说明代码写得多严谨” | **严禁污染审查输入**。只能投喂纯原始文件路径清单 + 中立审查任务，禁止夹带总结、自夸或引导词。 |
-| “这次只微调了一行常数/按用户意见改了点边界，不用重跑测试脚本了” | **任何代码或约束改动后必须重跑全部物理约束测试并贴出实测日志**，且严禁通过放宽容差凑绿灯。 |
+| "Adding a recommended default or `(a)/(b)` binary choice saves the user time." | **Never offer recommended answers or any option menu.** Ask dual-register open-ended questions so the researcher decides in their own words. |
+| "The paper probably assumes steady-state / hydrostatic / linear interpolation—I'll decide for them." | **Never silently invent hidden assumptions.** Any literature conflict or unspecified premise requires another open questioning round. |
+| "The user just replied on physics constraints; I'll write `SPEC.md` and start coding right away." | **Never skip `GATE 3b`.** Present the final research design + physics constraints table and obtain explicit sign-off before freezing `SPEC.md`. |
+| "I'll reconstruct `QA_RAW.md` from memory at Stage 3c and tidy up the wording." | **`QA_RAW.md` must be append-only verbatim from Round 0 onward** (protecting against context compaction). Never reconstruct, summarize, polish, or edit past turns. |
+| "Splitting this 200-line script into 8 micro-tickets looks more disciplined." | **Never over-fragment.** Keep `TICKETS.md` strictly to **2–4** dependency-ordered vertical slices. |
+| "The user is in a rush for tomorrow's group meeting—let's skip Stage 5 blind review or delta re-audit." | **Never skip cross-family blind review, delta re-audits, or any stage gate under time pressure.** |
+| "External reviewer CLI failed or shares a model family—I'll spawn local sub-agents to roleplay." | **Roleplaying reviewers is strictly forbidden.** If an external reviewer fails, times out, or has a duplicate/unknown family, **abort immediately and report honestly**. |
+| "I'll attach a brief summary explaining how careful my implementation is when sending to reviewers." | **Never contaminate blind review inputs.** Send raw file paths + neutral audit prompt only—zero summaries, self-praise, or leading questions. |
+| "I only tweaked one constant / boundary line per user feedback—no need to re-run tests." | **Every code or constraint change requires re-running the entire physics test suite and pasting real output logs**, and relaxing tolerances to force green tests is forbidden. |
