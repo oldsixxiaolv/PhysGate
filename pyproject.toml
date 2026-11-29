@@ -11,7 +11,11 @@ dependencies = [
     "numpy>=1.26",
     "matplotlib>=3.8",
     "pytest>=8.0",
+    "gsw>=3.6",
 ]
+
+[project.optional-dependencies]
+metpy = ["metpy>=1.6"]
 
 [tool.setuptools]
 packages = [
