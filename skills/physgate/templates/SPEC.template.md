@@ -1,78 +1,78 @@
-# SPEC.md — 最终任务契约文件（PhysGate Frozen Contract）
+# SPEC.md — Frozen Task Specification Contract (PhysGate)
 
-- **任务名称**：`<填写科研小任务名称>`
-- **契约固化时间**：`<YYYY-MM-DD HH:MM:SS>`
-- **拍板状态**：`FROZEN AT STAGE 3c（经人类研究者明确拍板确认）`
-- **关联逐字问答记录**：[`./QA_RAW.md`](./QA_RAW.md)
+- **Task Title**: `<Scientific micro-task title>`
+- **Frozen Timestamp**: `<YYYY-MM-DD HH:MM:SS>`
+- **Approval Status**: `FROZEN AT STAGE 3c (Explicitly signed off by the human researcher)`
+- **Linked Verbatim Transcript**: [`./QA_RAW.md`](./QA_RAW.md)
 
-> **契约不可篡改声明**：本文件于人类研究者拍板确认“最终版研究思路 + 物理约束”当场原样固化。除 Stage 7 经人类研究者明确补充/修正并追加至第 6 节修订记录外，执行方 AI 严禁私自篡改目标、偷换近似假设或事后根据运行结果放宽任何一条物理约束的先验测试容差。
-
----
-
-## 1. 科研小任务目标与范围界定（Task Scope）
-
-- **核心科学/计算问题**：`<一句话精确界定本次要解决的具体小任务>`
-- **明确纳入范围（In-Scope）**：
-  - `<纳入项 1>`
-  - `<纳入项 2>`
-- **明确排除范围（Out-of-Scope）**：
-  - `<本次不做的内容，防止范围蔓延>`
+> **Immutability Clause**: This contract is frozen verbatim at the exact moment the human researcher signs off on the Final Research Design + Physics Constraints Table. Except for explicit human amendments appended to Section 6 during Stage 7, the executor AI is strictly prohibited from altering scope, swapping physical approximations, or loosening any a priori test tolerance after inspecting runtime results.
 
 ---
 
-## 2. 原始参考文献与输入数据锚点（References & Inputs）
+## 1. Scientific Micro-Task Scope
 
-| 类别 | 原始文件绝对/相对路径 | 关键公式编号 / 页码 / 变量说明 | 原始单位与坐标系约定 |
+- **Core Scientific / Computational Question**: `<One-sentence precise definition of the micro-task>`
+- **In-Scope**:
+  - `<In-scope deliverable 1>`
+  - `<In-scope deliverable 2>`
+- **Out-of-Scope**:
+  - `<Explicitly excluded items to prevent scope creep>`
+
+---
+
+## 2. Original Reference Literature & Input Data Anchors
+
+| Category | Original File Path (Absolute / Relative) | Key Equation Numbers / Pages / Variables | Original Units & Coordinate Conventions |
 | :--- | :--- | :--- | :--- |
-| 参考文献 1 | `<path/to/paper1.pdf>` | `<如 Eq. (10), p. 1047>` | `<如 T: K, p: hPa>` |
-| 输入数据 1 | `<path/to/data.csv>` | `<变量名、维度、时空分辨率>` | `<原始数据单位与缺测标记>` |
+| Reference 1 | `<path/to/paper1.pdf>` | `<e.g., Eq. (10), p. 1047>` | `<e.g., T: K, p: hPa>` |
+| Input Data 1 | `<path/to/data.csv>` | `<Variables, dimensions, spatiotemporal resolution>` | `<Raw units & missing-value sentinel>` |
 
 ---
 
-## 3. 人类已拍板假设与文献冲突裁决表（Approved Assumptions & Rulings）
+## 3. Human-Approved Assumptions & Literature Conflict Rulings
 
-| 编号 | 关键决策点 / 潜在文献冲突 / 隐含假设 | 人类最终拍板结论（对应 `QA_RAW.md` 轮次） | 代码与数学落地方案 |
+| ID | Decision Point / Literature Conflict / Hidden Assumption | Human Final Ruling (`QA_RAW.md` Reference) | Mathematical & Code Realization |
 | :--- | :--- | :--- | :--- |
-| `A-01` | `<如：稳态近似 / 静力平衡 / 相变潜热处理>` | `<引用人类拍板结论，标注 Round X QY>` | `<具体方程项与参数取值>` |
-| `A-02` | `<如：数据时间/垂直分辨率与跨层插值方式>` | `<引用人类拍板结论，标注 Round X QY>` | `<如：对数气压坐标线性插值>` |
-| `A-03` | `<如：单位冲突裁决 / 缺测值与极端无解工况约定>` | `<引用人类拍板结论，标注 Round X QY>` | `<具体换算系数与 None/NaN 异常返回值>` |
+| `A-01` | `<e.g., Steady-state / hydrostatic balance / latent heat treatment>` | `<Quote human ruling, citing Round X QY>` | `<Exact equation term & parameter values>` |
+| `A-02` | `<e.g., Grid resolution & cross-level interpolation scheme>` | `<Quote human ruling, citing Round X QY>` | `<e.g., linear interpolation in ln(p)>` |
+| `A-03` | `<e.g., Unit conflict ruling / NaN & no-solution behavior>` | `<Quote human ruling, citing Round X QY>` | `<Exact conversion factor & None/NaN/exception rule>` |
 
 ---
 
-## 4. 最终版研究思路（Final Research Design — Dual Versions）
+## 4. Final Research Design (Dual Registers)
 
-### 4.1 专业版研究思路（Technical Specification）
-`<完整、严谨的科学计算流程：输入预处理与单位标准化 → 核心物理控制方程/离散格式 → 分步求解算法 → 边界与奇异点处理 → 输出物理量与诊断指标>`
+### 4.1 Technical Specification
+`<Complete, rigorous scientific computation pipeline: input preprocessing & unit standardization -> core governing equations & discretization -> step-by-step solver algorithm -> boundary & singularity handling -> output quantities & diagnostics>`
 
-### 4.2 浅显精悍版研究思路（Concise Plain-Language Summary）
-`<用极其精悍直白的几句话，概括“拿什么输入 → 按哪几步核心物理逻辑计算 → 产出什么结果”，确保直觉与专业细节零偏差>`
+### 4.2 Concise Plain-Language Summary
+`<Crisp, intuition-first summary of "what inputs go in -> what core physical steps we compute -> what outputs come out" so domain intuition aligns 1-to-1 with technical details>`
 
-### 4.3 被排除的备选路线及原因（Rejected Alternatives）
-- **备选路线 1**：`<简述备选方案>` —— **排除原因**：`<结合已拍板假设与验证需求说明排除理由>`
-- **备选路线 2**：`<简述备选方案（如有）>` —— **排除原因**：`<说明排除理由>`
+### 4.3 Rejected Alternatives & Rationale
+- **Alternative 1**: `<Brief description of rejected route>` — **Why rejected**: `<Rationale grounded in approved assumptions and verification requirements>`
+- **Alternative 2** (if applicable): `<Brief description>` — **Why rejected**: `<Rationale>`
 
 ---
 
-## 5. 底层物理约束判据总表（Physical Constraints & Automated Test Anchors）
+## 5. First-Principles Physics Constraints & Automated Test Anchors
 
-> **强制执行与反“放水测试”条款**：
-> 1. 下表每一条 `PC-XX` 都必须转化为可自动运行、失败即返回非零退出码的测试函数（默认路径 `tests/test_physics_constraints.py`）；
-> 2. 期望真值须源自**独立解析极限、守恒恒等式、物理不等式、公开发表文献表列真值或独立微分控制方程**，并如实注明基准独立性层级，严禁用被测实现函数自身的输出充当测试真值（严禁自证循环与空洞零值通过）；
-> 3. 每次初始跑通（Stage 4）、联合审查后修复（Stage 6）及人类补充条件整改（Stage 7）后，均须重跑全表测试并贴出实测数据/日志。
+> **Mandatory Enforcement & Anti-Rubber-Stamp Terms**:
+> 1. Every `PC-XX` row below must be implemented as an executable automated test returning a non-zero exit code on failure (default path: `tests/test_physics_constraints.py`);
+> 2. Reference ground truths must derive from **independent analytical limits, conservation identities, physical inequalities, published benchmarks, or independent differential formulations**, with independence tier explicitly documented—never test the solver against its own output or allow vacuous zero-value passes;
+> 3. Re-run the entire table and paste real measured logs after Stage 4 initial completion, Stage 6 remediation, and Stage 7 human amendments.
 
-| 约束 ID | 物理判据名称与基准独立性层级 | 物理含义（专业表述 + 直白解释） | 测试工况构造与精确数学判据表达式 | 先验严格阈值（Tolerance） | 对应自动化测试脚本与函数名 |
+| Constraint ID | Constraint Name & Independence Tier | Physical Meaning (Technical + Plain-Language) | Test Case Construction & Exact Mathematical Criterion | A Priori Strict Tolerance | Automated Test Script & Function |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PC-01` | `<如：量纲、物理边界与合理量级 [物理不等式]>` | `<专业 + 直白双述>` | `<输入构造 + 上下界及合理范围不等式>` | `<如：0 <= Y < Y_max，无 NaN/Inf>` | `<tests/test_physics_constraints.py::test_pc01_...>` |
-| `PC-02` | `<如：退化解析极限 [精确解析真值]>` | `<专业 + 直白双述>` | `<逐点剖面误差 + 积分量双重断言，防空洞通过>` | `<如：max\|ΔT\| < 1e-12 K 且 \|err\| < 1e-10>` | `<tests/test_physics_constraints.py::test_pc02_...>` |
-| `PC-03` | `<如：文献表列真值 / 独立微分形式校核>` | `<专业 + 直白双述，注明共享/不共享假设>` | `<文献表列标准输入输出对或独立求解对比>` | `<先验文献理论精度界>` | `<tests/test_physics_constraints.py::test_pc03_...>` |
-| `PC-04` | `<如：物理微扰单调性方向 [热力学定律]>` | `<专业 + 直白双述>` | `<施加正微扰后输出增量符号与量级>` | `<如：ΔY > 0 且量级符合物理预期>` | `<tests/test_physics_constraints.py::test_pc04_...>` |
+| `PC-01` | `<e.g., Units, Bounds & Order of Magnitude [Physical Inequality]>` | `<Technical + Plain-Language>` | `<Input setup + bounds & magnitude inequality>` | `<e.g., 0 <= Y < Y_max, finite>` | `<tests/test_physics_constraints.py::test_pc01_...>` |
+| `PC-02` | `<e.g., Degenerate Analytical Limit [Exact Analytical Truth]>` | `<Technical + Plain-Language>` | `<Both pointwise profile & integral assertions>` | `<e.g., max\|ΔT\| < 1e-12 K and \|err\| < 1e-10>` | `<tests/test_physics_constraints.py::test_pc02_...>` |
+| `PC-03` | `<e.g., Published Benchmark / Independent ODE Check>` | `<Technical + Plain-Language; note shared vs. independent assumptions>` | `<Published reference table or independent solver comparison>` | `<A priori theoretical error bound>` | `<tests/test_physics_constraints.py::test_pc03_...>` |
+| `PC-04` | `<e.g., Physical Perturbation Monotonicity [Thermodynamic Law]>` | `<Technical + Plain-Language>` | `<Sign and magnitude of response under controlled perturbation>` | `<e.g., ΔY > 0 within expected scale>` | `<tests/test_physics_constraints.py::test_pc04_...>` |
 
 ---
 
-## 6. Stage 7 人类审阅后补充物理条件与修订日志（Amendments Log）
+## 6. Stage 7 Human Amendments & Revision Log
 
-> *初始固化（Stage 3c）时本节标注 `None (Initial Freeze)`。仅在 Stage 7 人类研究者提出补充物理条件或修正意见时，以追加方式记录于下表（原始问答同步追加至 `QA_RAW.md`），并增补对应自动化测试函数。*
+> *At initial freeze (Stage 3c), this section is marked `None (Initial Freeze)`. Only when the human researcher introduces supplementary physical conditions or revisions in Stage 7 are entries appended here (with verbatim Q&A simultaneously appended to `QA_RAW.md`) alongside matching new automated tests.*
 
-| 修订时间 | 新增/修订编号 | 人类补充物理条件或修正意见（对应 `QA_RAW.md` 位置） | 同步新增/更新的测试判据与函数名 |
+| Timestamp | Amendment ID | Human Supplementary Physical Condition / Revision (`QA_RAW.md` Pointer) | Added / Updated Test Criterion & Function |
 | :--- | :--- | :--- | :--- |
-| `<初始固化>` | `—` | `None (Initial Freeze)` | `—` |
+| `<Initial Freeze>` | `—` | `None (Initial Freeze)` | `—` |

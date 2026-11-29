@@ -272,43 +272,24 @@ def render_status_badge(ok: bool, x: float, y: float, size: float = 18.0) -> str
     )
 
 
-def build_hero_svg(lang: str) -> str:
-    if lang == "en":
-        kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
-        title = "PhysGate"
-        subtitle = "Turn AI into a Physicist"
-        tagline1 = "Stop AI from guessing hidden assumptions or faking self-passing tests."
-        tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
-        p1 = "Q1/Q2/Q3 Dual-Version Q&A"
-        p2 = "Automated Physics Tests"
-        p3 = "3-Family Blind Audit"
-        stage_lbl = "3 AI AGENTS  -->  1 RIGOROUS PHYSICIST"
-        c1_role = "Main AI"
-        c2_role = "Auditor A"
-        c3_role = "Auditor B"
-        gate_pill = "▼  PHYSGATE  ▼"
-        phys_title = "2D Pixel AI Physicist"
-        phys_sub1 = "Asks edge conditions first"
-        phys_sub2 = "Obeys conservation laws"
-        foot = "Model-agnostic (Claude, Gemini, Codex, MiniMax, DeepSeek...)  ·  Fail-closed review"
-    else:
-        kicker = "仅限手动唤醒的科研物理门控技能  ·  /physgate  |  $physgate"
-        title = "PhysGate"
-        subtitle = "让 AI 变成一个物理学家"
-        tagline1 = "告别“脑补隐含假设、凑代码自测过关”的普通 AI 科研模式："
-        tagline2 = "先抛 Q1/Q2/Q3（专业+浅显）追问 -> 固化物理约束测试 -> 跨家族只读盲审。"
-        p1 = "Q1/Q2/Q3 专业+浅显追问"
-        p2 = "物理约束自动测试"
-        p3 = "三大家族只读盲审"
-        stage_lbl = "三大异构 AI 协同  -->  蜕变为物理学家"
-        c1_role = "主执行 AI"
-        c2_role = "盲审员 A"
-        c3_role = "盲审员 B"
-        gate_pill = "▼  PHYSGATE 物理门控  ▼"
-        phys_title = "蜕变：AI 物理学家"
-        phys_sub1 = "先问清前提与量纲边界"
-        phys_sub2 = "严守物理守恒律与实测闭环"
-        foot = "不限特定模型（支持 Claude / Gemini / Codex / MiniMax / DeepSeek 等异构家族）"
+def build_hero_svg() -> str:
+    kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
+    title = "PhysGate"
+    subtitle = "Turn AI into a Physicist"
+    tagline1 = "Stop AI from guessing hidden assumptions or faking self-passing tests."
+    tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
+    p1 = "Q1/Q2/Q3 Dual-Version Q&A"
+    p2 = "Automated Physics Tests"
+    p3 = "3-Family Blind Audit"
+    stage_lbl = "3 AI AGENTS  -->  1 RIGOROUS PHYSICIST"
+    c1_role = "Main AI"
+    c2_role = "Auditor A"
+    c3_role = "Auditor B"
+    gate_pill = "▼  PHYSGATE  ▼"
+    phys_title = "2D Pixel AI Physicist"
+    phys_sub1 = "Asks edge conditions first"
+    phys_sub2 = "Obeys conservation laws"
+    foot = "Model-agnostic (Claude, Gemini, Codex, MiniMax, DeepSeek...)  ·  Fail-closed review"
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" width="100%" role="img" aria-label="{escape(title)} — {escape(subtitle)}">
   <defs>
@@ -446,63 +427,34 @@ def build_hero_svg(lang: str) -> str:
 '''
 
 
-def build_workflow_svg(lang: str) -> str:
-    if lang == "en":
-        top_title = "HOW PHYSGATE WORKS  ·  CONCEPTUAL 4-ACT WORKFLOW"
-        a1_tag, a1_t = "ACT 1", "Q1, Q2, Q3 & Task Contract"
-        q_hdr = "Q1 · Q2 · Q3... (No Multiple Choice)"
-        q_sub = "Each Q has Technical + Plain versions"
-        a1_f1 = "Final Task Contract (SPEC.md)"
-        a1_f2 = "Raw Verbatim Q&A Log (QA_RAW.md)"
-        a1_f3 = "Physics Constraints (PC-01, PC-02...)"
+def build_workflow_svg() -> str:
+    top_title = "HOW PHYSGATE WORKS  ·  CONCEPTUAL 4-ACT WORKFLOW"
+    a1_tag, a1_t = "ACT 1", "Q1, Q2, Q3 & Task Contract"
+    q_hdr = "Q1 · Q2 · Q3... (No Multiple Choice)"
+    q_sub = "Each Q has Technical + Plain versions"
+    a1_f1 = "Final Task Contract (SPEC.md)"
+    a1_f2 = "Raw Verbatim Q&A Log (QA_RAW.md)"
+    a1_f3 = "Physics Constraints (PC-01, PC-02...)"
 
-        a2_tag, a2_t = "ACT 2", "Claude's Sub-Agent Worktrees"
-        a2_main = "Main AI: Claude"
-        a2_sub_lbl = "Main AI (Claude)'s Sub-Agents (2-4 Slices)"
-        wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
-        a2_foot = "Merge & Pass Physics Tests"
+    a2_tag, a2_t = "ACT 2", "Claude's Sub-Agent Worktrees"
+    a2_main = "Main AI: Claude"
+    a2_sub_lbl = "Main AI (Claude)'s Sub-Agents (2-4 Slices)"
+    wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
+    a2_foot = "Merge & Pass Physics Tests"
 
-        a3_tag, a3_t = "ACT 3", "3-Family Read-Only Audit"
-        a3_ex = "Claude Excluded"
-        a3_clerk_l1, a3_clerk_l2 = "Claude's", "Clerk Sub"
-        a3_raw = "Raw Paths Only · Check Code & Tests"
-        a3_foot1 = "Claude's Clerk Sub-Agent Quotes"
-        a3_foot2 = "Verbatim -> REVIEW_BOARD.md"
+    a3_tag, a3_t = "ACT 3", "3-Family Read-Only Audit"
+    a3_ex = "Claude Excluded"
+    a3_clerk_l1, a3_clerk_l2 = "Claude's", "Clerk Sub"
+    a3_raw = "Raw Paths Only · Check Code & Tests"
+    a3_foot1 = "Claude's Clerk Sub-Agent Quotes"
+    a3_foot2 = "Verbatim -> REVIEW_BOARD.md"
 
-        a4_tag, a4_t = "ACT 4", "Delta Audit & Final Sign-Off"
-        a4_b1 = "Fix + Cross-Family Delta Audit"
-        a4_b2 = "Researcher Adds Edge Conditions"
-        a4_foot = "Re-Run Physics Tests -> Verified"
+    a4_tag, a4_t = "ACT 4", "Delta Audit & Final Sign-Off"
+    a4_b1 = "Fix + Cross-Family Delta Audit"
+    a4_b2 = "Researcher Adds Edge Conditions"
+    a4_foot = "Re-Run Physics Tests -> Verified"
 
-        guard = "FAIL-CLOSED SAFETY RAIL: Reviewer Disconnect, Timeout, or Same/Unknown Model Family  -->  ABORT IMMEDIATELY (Zero Roleplay)"
-    else:
-        top_title = "PHYSGATE 工作流一图看懂  ·  四幕概念动态流程图"
-        a1_tag, a1_t = "第一幕", "抛 Q1/Q2/Q3 双版追问与定契约"
-        q_hdr = "连抛 Q1 · Q2 · Q3…（不给诱导选项）"
-        q_sub = "每问均含「专业版 + 浅显版」防看不懂"
-        a1_f1 = "最终任务契约 (SPEC.md)"
-        a1_f2 = "原始问答逐字记录 (QA_RAW.md)"
-        a1_f3 = "物理约束判据 (PC-01, PC-02…)"
-
-        a2_tag, a2_t = "第二幕", "Claude 子 Agent 隔离切片"
-        a2_main = "主 AI：Claude 统筹切分"
-        a2_sub_lbl = "主 AI (Claude) 派出的子 Agent（2–4 切片）"
-        wt1, wt2, wt3 = "子 Agent 1 · Worktree 1", "子 Agent 2 · Worktree 2", "子 Agent 3 · Worktree 3"
-        a2_foot = "合并代码并跑通首版物理约束自检"
-
-        a3_tag, a3_t = "第三幕", "三家族跨模型只读盲审"
-        a3_ex = "Claude 回避禁审"
-        a3_clerk_l1, a3_clerk_l2 = "Claude 子Agent", "书记员"
-        a3_raw = "仅投喂纯原始路径 · 严查测试放水"
-        a3_foot1 = "主 AI (Claude) 的书记员子 Agent"
-        a3_foot2 = "原话照录 -> 盲审看板 (REVIEW_BOARD)"
-
-        a4_tag, a4_t = "第四幕", "联合整改与人类终验闭环"
-        a4_b1 = "按盲审意见修复 + 强制增量复核"
-        a4_b2 = "研究者结合结果补充遗漏物理边界"
-        a4_foot = "全量物理约束重跑通过 · 可靠交付"
-
-        guard = "断连熔断红线：任一外部盲审智能体未连接 / 超时 / 同家族或血统不明  -->  立即报错停机（严禁主 AI 自行模拟扮演）"
+    guard = "FAIL-CLOSED SAFETY RAIL: Reviewer Disconnect, Timeout, or Same/Unknown Model Family  -->  ABORT IMMEDIATELY (Zero Roleplay)"
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 468" width="100%" role="img" aria-label="{escape(top_title)}">
   <defs>
@@ -717,10 +669,8 @@ def main() -> None:
     assets.mkdir(parents=True, exist_ok=True)
 
     outputs = {
-        assets / "hero_banner.svg": build_hero_svg("en"),
-        assets / "hero_banner_cn.svg": build_hero_svg("cn"),
-        assets / "mascot_workflow.svg": build_workflow_svg("en"),
-        assets / "mascot_workflow_cn.svg": build_workflow_svg("cn"),
+        assets / "hero_banner.svg": build_hero_svg(),
+        assets / "mascot_workflow.svg": build_workflow_svg(),
     }
     for path, svg_text in outputs.items():
         ET.fromstring(svg_text)

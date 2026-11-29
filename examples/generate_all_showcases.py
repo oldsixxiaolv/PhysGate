@@ -57,11 +57,8 @@ BBOX_OK = dict(boxstyle="round,pad=0.42", facecolor="#0A281A", edgecolor=GREEN, 
 BBOX_INFO = dict(boxstyle="round,pad=0.42", facecolor="#0C223A", edgecolor=CYAN, lw=1.5, alpha=0.95)
 
 
-def configure_fonts(lang: str) -> None:
-    if lang == "cn":
-        plt.rcParams["font.sans-serif"] = ["PingFang SC", "Heiti SC", "STHeiti", "Arial Unicode MS", "DejaVu Sans"]
-    else:
-        plt.rcParams["font.sans-serif"] = ["Helvetica Neue", "Arial", "DejaVu Sans"]
+def configure_fonts() -> None:
+    plt.rcParams["font.sans-serif"] = ["Helvetica Neue", "Arial", "DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
 
 
@@ -161,8 +158,8 @@ def evaluate_case1() -> dict:
     }
 
 
-def render_case1(m: dict, lang: str) -> pathlib.Path:
-    configure_fonts(lang)
+def render_case1(m: dict) -> pathlib.Path:
+    configure_fonts()
     ds = m["ds"]
 
     fig = plt.figure(figsize=(17.2, 7.9), dpi=200, facecolor=BG)
@@ -172,54 +169,29 @@ def render_case1(m: dict, lang: str) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.05, right=0.975, top=0.855, bottom=0.095,
     )
 
-    if lang == "en":
-        sup_title = "Case 1 · Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
-        sup_sub = "Same Model (Claude Opus 5) · External Standard: 4th-Order Spherical Calculus, 5-hPa Fine Grid & Geostrophic -∂u/∂ln p"
-        p1_title = "A. Physics-Gated Moisture Transport (IVT) & 300-hPa Jet Stream"
-        cbar_lbl = "Integrated Vapor Transport IVT [kg / (m·s)]"
-        q_lbl = f"Without PhysGate (L145):\nUnclipped supersat (+{m['max_supersat_pct']:.0f}%) & q = {m['min_q_raw_gkg']:.1f} g/kg"
-        terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nBlind Audit Catch: V1 -5.93% -> +{m['coastal_bias_pg_pct']:.2f}% bias"
-        core_lbl = f"With PhysGate (0 <= q <= q_sat)\nPeak IVT = {m['peak_ivt']:.0f} kg/(m·s)"
-        p2_title = "B. Error vs. Independent Truth (Without vs. With PhysGate)"
-        b_cats = [
-            "Open-Ocean MSE Div\n(omits spherical cos φ)",
-            "Open-Ocean IVT Div\n(omits spherical cos φ)",
-            "Thermal-Wind Shear\n(omits moist Tv)",
-            "Coastal IVT Bias*\n(Blind Audit Catch)",
-        ]
-        lbl_bad = "Without PhysGate (*or Pre-Audit V1)"
-        lbl_ok = "With PhysGate + Blind Audit (19/19)"
-        p3_title = "C. Baroclinic Jet-Front Thermal-Wind Balance (36°N, 158°W)"
-        p3_xlbl = "Vertical Geostrophic Shear   -∂u / ∂(ln p)   [m / s]"
-        p3_ylbl = "Pressure (hPa)"
-        leg_exact = "Exact Geostrophic Wind Shear"
-        leg_pg = f"With PhysGate (moist Tv, err {m['tw_pg_pct']:.2f}%)"
-        leg_bad = f"Without PhysGate (dry T, err {m['tw_base_pct']:.1f}%)"
-        halluc_txt = "Baseline missed Tv & hallucinated\n'low-level jet is ageostrophic' (L191)"
-    else:
-        sup_title = "实测案例 1 · 3D 北太平洋大气河与急流诊断（真实 Claude Opus 5 无/有 PhysGate 对照）"
-        sup_sub = "同一主模型（Claude Opus 5）· 外部独立标尺：4 阶球面差分 + 5 hPa 细网格 + 输入风场精确地转切变 -∂u/∂ln p"
-        p1_title = "A. 物理门控整层水汽输送（IVT）、300 hPa 高空急流与故障标注"
-        cbar_lbl = "整层水汽输送通量 IVT [kg / (m·s)]"
-        q_lbl = f"无 PhysGate（L145）：\n漏截断超饱和（+{m['max_supersat_pct']:.0f}%）与原始负湿 {m['min_q_raw_gkg']:.1f} g/kg"
-        terr_lbl = f"海岸山脉（p_s = 765 hPa）\n外部盲审拦下 V1 -5.93% → +{m['coastal_bias_pg_pct']:.2f}% 偏差"
-        core_lbl = f"使用 PhysGate 门控后（0 ≤ q ≤ q_sat）\n峰值 IVT = {m['peak_ivt']:.0f} kg/(m·s)"
-        p2_title = "B. 相对独立真值的实测误差（无 vs. 有 PhysGate）"
-        b_cats = [
-            "开阔洋 MSE 散度\n（漏球面 cos φ 项）",
-            "开阔洋 IVT 散度\n（漏球面 cos φ 项）",
-            "急流热成风切变\n（漏湿空气虚温 Tv）",
-            "沿岸 IVT 偏差*\n（盲审拦下 V1 漏洞）",
-        ]
-        lbl_bad = "无 PhysGate（*或盲审前 V1）"
-        lbl_ok = "有 PhysGate + 盲审修复（19/19）"
-        p3_title = "C. 斜压急流锋区热成风平衡校核（36°N, 158°W）"
-        p3_xlbl = "垂直地转风切变   -∂u / ∂(ln p)   [m / s]"
-        p3_ylbl = "气压层 (hPa)"
-        leg_exact = "输入风场精确地转切变"
-        leg_pg = f"有 PhysGate（虚温 Tv，误差 {m['tw_pg_pct']:.2f}%）"
-        leg_bad = f"无 PhysGate（干温 T，误差 {m['tw_base_pct']:.1f}%）"
-        halluc_txt = "基线漏掉虚温 Tv，还在注释(L191)\n编造“低空急流是非地转的”！"
+    sup_title = "Case 1 · Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
+    sup_sub = "Same Model (Claude Opus 5) · External Standard: 4th-Order Spherical Calculus, 5-hPa Fine Grid & Geostrophic -∂u/∂ln p"
+    p1_title = "A. Physics-Gated Moisture Transport (IVT) & 300-hPa Jet Stream"
+    cbar_lbl = "Integrated Vapor Transport IVT [kg / (m·s)]"
+    q_lbl = f"Without PhysGate (L145):\nUnclipped supersat (+{m['max_supersat_pct']:.0f}%) & q = {m['min_q_raw_gkg']:.1f} g/kg"
+    terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nBlind Audit Catch: V1 -5.93% -> +{m['coastal_bias_pg_pct']:.2f}% bias"
+    core_lbl = f"With PhysGate (0 <= q <= q_sat)\nPeak IVT = {m['peak_ivt']:.0f} kg/(m·s)"
+    p2_title = "B. Error vs. Independent Truth (Without vs. With PhysGate)"
+    b_cats = [
+        "Open-Ocean MSE Div\n(omits spherical cos φ)",
+        "Open-Ocean IVT Div\n(omits spherical cos φ)",
+        "Thermal-Wind Shear\n(omits moist Tv)",
+        "Coastal IVT Bias*\n(Blind Audit Catch)",
+    ]
+    lbl_bad = "Without PhysGate (*or Pre-Audit V1)"
+    lbl_ok = "With PhysGate + Blind Audit (19/19)"
+    p3_title = "C. Baroclinic Jet-Front Thermal-Wind Balance (36°N, 158°W)"
+    p3_xlbl = "Vertical Geostrophic Shear   -∂u / ∂(ln p)   [m / s]"
+    p3_ylbl = "Pressure (hPa)"
+    leg_exact = "Exact Geostrophic Wind Shear"
+    leg_pg = f"With PhysGate (moist Tv, err {m['tw_pg_pct']:.2f}%)"
+    leg_bad = f"Without PhysGate (dry T, err {m['tw_base_pct']:.1f}%)"
+    halluc_txt = "Baseline missed Tv & hallucinated\n'low-level jet is ageostrophic' (L191)"
 
     fig.text(0.05, 0.942, sup_title, color=TXT, fontsize=17.0, fontweight="bold")
     fig.text(0.05, 0.902, sup_sub, color=CYAN, fontsize=11.0, fontweight="bold")
@@ -325,7 +297,7 @@ def render_case1(m: dict, lang: str) -> pathlib.Path:
     ax3.grid(color=GRID, linestyle=":", alpha=0.55)
     ax3.legend(loc="upper left", frameon=True, facecolor=BG, edgecolor=GRID, labelcolor=TXT, fontsize=8.6)
 
-    out_path = ASSETS / ("case1_ar_showcase.png" if lang == "en" else "case1_ar_showcase_cn.png")
+    out_path = ASSETS / "case1_ar_showcase.png"
     fig.savefig(out_path, dpi=200, facecolor=BG)
     plt.close(fig)
     return out_path
@@ -397,8 +369,8 @@ def evaluate_case2() -> dict:
     }
 
 
-def render_case2(m: dict, lang: str) -> pathlib.Path:
-    configure_fonts(lang)
+def render_case2(m: dict) -> pathlib.Path:
+    configure_fonts()
     fig = plt.figure(figsize=(17.2, 7.9), dpi=200, facecolor=BG)
     gs = GridSpec(
         2, 2, figure=fig,
@@ -406,56 +378,30 @@ def render_case2(m: dict, lang: str) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.055, right=0.975, top=0.855, bottom=0.095,
     )
 
-    if lang == "en":
-        sup_title = "Case 2 · Real A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
-        sup_sub = "Same Model (Claude Opus 5) · External Standard: Official IOC/SCOR/IAPSO TEOS-10 (gsw 3.6.23) · Zero Self-Grading"
-        p1_title = "A. Full-Depth Ocean Thermal Structure & Brunt-Väisälä Stratification N² (0–2000 m)"
-        cbar_lbl = "Ocean In-Situ Temperature T(z) [°C]"
-        p1_xlbl = r"Brunt-Väisälä Buoyancy Frequency   $N^2\ [\mathrm{s}^{-2}]$   (log scale)"
-        p1_ylbl = "Ocean Depth (m)"
-        ohc_lbl = "Upper-700 m OHC Zone (3.04×10¹⁰ J/m²)\nBlind Audit Fatal Catch: V1 integrated to 2000 m (+51.5%!)"
-        deep_lbl = f"Deep Thermobaricity Zone (1000–2000 m)\nWithout PhysGate (surface σ₀): -{m['n2_1500_base_err_pct']:.1f}% @ 1500 m, -{m['n2_1900_base_err_pct']:.1f}% @ 1900 m"
-        pg_lbl = f"With PhysGate (local p_mid)\nMatches TEOS-10 within 0.8%–1.2%"
-        p2_title = "B. Error vs. Official TEOS-10 (gsw 3.6.23)"
-        b_cats = [
-            "OHC (0–700 m)*\n(Blind Audit Fatal)",
-            "Adiabatic Cooling\n(env cumsum bug)",
-            "Deep N² @ 1900 m\n(thermobaricity)",
-            "Deep N² @ 1500 m\n(thermobaricity)",
-        ]
-        lbl_bad = "Without PhysGate (*or Pre-Audit V1)"
-        lbl_ok = "With PhysGate + Blind Audit (36/36)"
-        p3_title = "C. Deep Adiabatic Cooling (T − θ₀): State Function vs. Path Bug"
-        p3_xlbl = "Adiabatic Cooling   T(z) − θ₀(z)   [°C]"
-        p3_ylbl = "Ocean Depth (m)"
-        leg_exact = "Official TEOS-10 (gsw.pt0_from_t)"
-        leg_pg = f"With PhysGate (per-parcel RK4, err {m['cool_pg_err_pct']:.2f}%)"
-        leg_bad = f"Without PhysGate (env cumsum, err +{m['cool_base_err_pct']:.1f}%)"
-    else:
-        sup_title = "实测案例 2 · 深海 Argo 浮标（0–2000 m）层结稳定性 N² 与海洋热含量诊断"
-        sup_sub = "同一主模型（Claude Opus 5）· 第三方外部标尺：国际海洋热力学标准 IOC/SCOR/IAPSO TEOS-10（gsw 3.6.23）"
-        p1_title = "A. 深海温层背景与浮力频率 N²(z) 全深度廓线（0–2000 m）"
-        cbar_lbl = "海水原位温度 T(z) [°C]"
-        p1_xlbl = r"布伦特-维萨拉浮力频率   $N^2\ [\mathrm{s}^{-2}]$   （对数坐标）"
-        p1_ylbl = "海洋深度 (m)"
-        ohc_lbl = "上层 0–700 m 海洋热含量区（3.04×10¹⁰ J/m²）\n双盲审拦下 Fatal Bug：V1 忘截断误积到 2000 m（+51.5%！）"
-        deep_lbl = f"深海热压效应主导区（1000–2000 m）\n无 PhysGate（海面 σ₀）：1500 m 偏低 -{m['n2_1500_base_err_pct']:.1f}%，1900 m 偏低 -{m['n2_1900_base_err_pct']:.1f}%"
-        pg_lbl = "有 PhysGate（局地压力参考 p_mid）\n与国际标准 TEOS-10 吻合在 0.8%–1.2% 内"
-        p2_title = "B. 相对国际标准 TEOS-10（gsw 3.6.23）实测误差"
-        b_cats = [
-            "0–700 m 热含量*\n（盲审拦下 Fatal）",
-            "2000 m 绝热降温\n（环境路径 cumsum）",
-            "1900 m 层结 N²\n（漏深海热压效应）",
-            "1500 m 层结 N²\n（漏深海热压效应）",
-        ]
-        lbl_bad = "无 PhysGate（*或盲审前 V1）"
-        lbl_ok = "有 PhysGate + 盲审修复（36/36）"
-        p3_title = "C. 深海绝热降温（T − θ₀）：独立状态函数 vs. 环境路径累加 Bug"
-        p3_xlbl = "绝热降温量   T(z) − θ₀(z)   [°C]"
-        p3_ylbl = "海洋深度 (m)"
-        leg_exact = "国际标准 TEOS-10（gsw.pt0_from_t）"
-        leg_pg = f"有 PhysGate（逐水团 RK4，误差 {m['cool_pg_err_pct']:.2f}%）"
-        leg_bad = f"无 PhysGate（沿暖水柱 cumsum，误差 +{m['cool_base_err_pct']:.1f}%）"
+    sup_title = "Case 2 · Real A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
+    sup_sub = "Same Model (Claude Opus 5) · External Standard: Official IOC/SCOR/IAPSO TEOS-10 (gsw 3.6.23) · Zero Self-Grading"
+    p1_title = "A. Full-Depth Ocean Thermal Structure & Brunt-Väisälä Stratification N² (0–2000 m)"
+    cbar_lbl = "Ocean In-Situ Temperature T(z) [°C]"
+    p1_xlbl = r"Brunt-Väisälä Buoyancy Frequency   $N^2\ [\mathrm{s}^{-2}]$   (log scale)"
+    p1_ylbl = "Ocean Depth (m)"
+    ohc_lbl = "Upper-700 m OHC Zone (3.04×10¹⁰ J/m²)\nBlind Audit Fatal Catch: V1 integrated to 2000 m (+51.5%!)"
+    deep_lbl = f"Deep Thermobaricity Zone (1000–2000 m)\nWithout PhysGate (surface σ₀): -{m['n2_1500_base_err_pct']:.1f}% @ 1500 m, -{m['n2_1900_base_err_pct']:.1f}% @ 1900 m"
+    pg_lbl = "With PhysGate (local p_mid)\nMatches TEOS-10 within 0.8%–1.2%"
+    p2_title = "B. Error vs. Official TEOS-10 (gsw 3.6.23)"
+    b_cats = [
+        "OHC (0–700 m)*\n(Blind Audit Fatal)",
+        "Adiabatic Cooling\n(env cumsum bug)",
+        "Deep N² @ 1900 m\n(thermobaricity)",
+        "Deep N² @ 1500 m\n(thermobaricity)",
+    ]
+    lbl_bad = "Without PhysGate (*or Pre-Audit V1)"
+    lbl_ok = "With PhysGate + Blind Audit (36/36)"
+    p3_title = "C. Deep Adiabatic Cooling (T − θ₀): State Function vs. Path Bug"
+    p3_xlbl = "Adiabatic Cooling   T(z) − θ₀(z)   [°C]"
+    p3_ylbl = "Ocean Depth (m)"
+    leg_exact = "Official TEOS-10 (gsw.pt0_from_t)"
+    leg_pg = f"With PhysGate (per-parcel RK4, err {m['cool_pg_err_pct']:.2f}%)"
+    leg_bad = f"Without PhysGate (env cumsum, err +{m['cool_base_err_pct']:.1f}%)"
 
     fig.text(0.055, 0.942, sup_title, color=TXT, fontsize=17.0, fontweight="bold")
     fig.text(0.055, 0.902, sup_sub, color=CYAN, fontsize=11.0, fontweight="bold")
@@ -480,11 +426,11 @@ def render_case2(m: dict, lang: str) -> pathlib.Path:
     ax1.axhspan(1000.0, 2000.0, color="#EF4444", alpha=0.07, zorder=2)
 
     zm = m["z_mid"]
-    ax1.plot(m["n2_true"], zm, color=TXT, lw=3.2, label=leg_exact if False else ("Official TEOS-10 (gsw 3.6.23)" if lang == "en" else "国际标准 TEOS-10 (gsw 3.6.23)"), zorder=5)
+    ax1.plot(m["n2_true"], zm, color=TXT, lw=3.2, label="Official TEOS-10 (gsw 3.6.23)", zorder=5)
     ax1.plot(m["n2_pg"], zm, "o", color=GREEN, markersize=6.8, markeredgecolor="#052E16",
-             label="With PhysGate (local p_mid)" if lang == "en" else "有 PhysGate（局地压参考）", zorder=6)
+             label="With PhysGate (local p_mid)", zorder=6)
     ax1.plot(m["n2_base"], zm, "--", color=RED, lw=2.6,
-             label="Without PhysGate (surface σ₀)" if lang == "en" else "无 PhysGate（海面 σ₀）", zorder=4)
+             label="Without PhysGate (surface σ₀)", zorder=4)
     ax1.fill_betweenx(zm, m["n2_base"], m["n2_true"], where=(zm >= 500.0), color=RED, alpha=0.35, zorder=3)
 
     ax1.set_xscale("log")
@@ -570,7 +516,7 @@ def render_case2(m: dict, lang: str) -> pathlib.Path:
     ax3.grid(color=GRID, linestyle=":", alpha=0.55)
     ax3.legend(loc="upper right", frameon=True, facecolor=BG, edgecolor=GRID, labelcolor=TXT, fontsize=8.4)
 
-    out_path = ASSETS / ("case2_argo_showcase.png" if lang == "en" else "case2_argo_showcase_cn.png")
+    out_path = ASSETS / "case2_argo_showcase.png"
     fig.savefig(out_path, dpi=200, facecolor=BG)
     plt.close(fig)
     return out_path
@@ -644,8 +590,8 @@ def evaluate_case3() -> dict:
     }
 
 
-def render_case3(m: dict, lang: str) -> pathlib.Path:
-    configure_fonts(lang)
+def render_case3(m: dict) -> pathlib.Path:
+    configure_fonts()
     fig = plt.figure(figsize=(17.2, 7.9), dpi=200, facecolor=BG)
     gs = GridSpec(
         2, 2, figure=fig,
@@ -653,58 +599,31 @@ def render_case3(m: dict, lang: str) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.055, right=0.975, top=0.855, bottom=0.095,
     )
 
-    if lang == "en":
-        sup_title = "Case 3 · Real A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
-        sup_sub = "Same Model (Claude Opus 5) · External Standard: Official Unidata/UCAR MetPy 1.7.1 · Stage-1 Q&A Prevents Silent Convention Drift"
-        p1_title = "A. Supercell Parcel Buoyancy Profile (ΔTv) & Where Vanilla AI Stopped"
-        p1_xlbl = "Parcel Virtual Temperature Excess   Tv_parcel − Tv_env   [K]"
-        p1_ylbl = "Pressure (hPa)"
-        cbar_lbl = "Buoyancy Intensity ΔTv [K]  (Glowing Supercell Energy above the Warm Dry Cap)"
-        stop_lbl = f"Without PhysGate (L35–37):\nStopped at first zero-crossing (EL = {m['base']['el_hpa']:.0f} hPa)\n-> Reported CAPE = 24.5 J/kg (-99.4% miss!)"
-        el_lbl = f"With PhysGate (Stage-1 Q&A Frozen):\nTrue Storm Top EL = {m['pg']['el_hpa']:.1f} hPa (-0.16% vs MetPy)"
-        deep_lbl = "Explosive Deep CAPE\n+3,992 J/kg (747–178 hPa)\n100% missed by Vanilla AI!"
-        cap_lbl = "Warm Dry EML Cap\nCIN = -40.1 J/kg (835–747 hPa)"
-        p2_title = "B. Error vs. Official MetPy 1.7.1 (Without vs. With PhysGate)"
-        b_cats = [
-            "Total CAPE\n(missed deep layer)",
-            "Total CIN\n(missed EML cap)",
-            "Storm Top EL\n(835 vs 179 hPa)",
-            "Main LFC\n(909 vs 748 hPa)",
-        ]
-        lbl_bad = "Without PhysGate (Vanilla AI)"
-        lbl_ok = "With PhysGate + Audit (11/11)"
-        p3_title = "C. Measured Storm Fuel (CAPE) & Cap Lid Strength (CIN)"
-        p3_ylbl = "Energy [J/kg]  (|CIN| ×80)"
-        cats_c = ["CAPE  [J/kg]", "|CIN|  (×80 scale)"]
-        leg_b = "Without PhysGate"
-        leg_p = "With PhysGate"
-        leg_t = "Official MetPy 1.7.1"
-    else:
-        sup_title = "实测案例 3 · “上膛型”逆温盖超级单体探空 CAPE / CIN（前置口径冻结决定成败）"
-        sup_sub = "同一主模型（Claude Opus 5）· 第三方外部标尺：国际权威大气库 Unidata/UCAR MetPy 1.7.1 · Stage-1 问答杜绝静默口径漂移"
-        p1_title = "A. 超级单体气块虚温浮力廓线（ΔTv）与普通 AI 截断位置"
-        p1_xlbl = "气块虚温差   Tv_气块 − Tv_环境   [K]"
-        p1_ylbl = "气压层 (hPa)"
-        cbar_lbl = "正浮力强度 ΔTv [K]（暖干逆温盖上方积蓄的巨量深层强对流能量）"
-        stop_lbl = f"无 PhysGate（L35–37）：\n擅自停在首个零点（EL = {m['base']['el_hpa']:.0f} hPa）\n→ 误报 CAPE = 24.5 J/kg（漏算 -99.4%！）"
-        el_lbl = f"有 PhysGate（Stage-1 问答锁定口径）：\n真实对流顶 EL = {m['pg']['el_hpa']:.1f} hPa（距 MetPy 仅 -0.16%）"
-        deep_lbl = "深层爆炸性强对流区\n+3,992 J/kg（747–178 hPa）\n无 PhysGate 全部漏算！"
-        cap_lbl = "高空暖干逆温盖（EML Cap）\nCIN = -40.1 J/kg（835–747 hPa）"
-        p2_title = "B. 相对权威大气库 MetPy 1.7.1 实测误差"
-        b_cats = [
-            "总 CAPE\n（漏掉深层强对流）",
-            "总 CIN\n（漏掉主逆温盖）",
-            "平衡高度 EL\n（835 vs 179 hPa）",
-            "主自由对流高度\n（909 vs 748 hPa）",
-        ]
-        lbl_bad = "无 PhysGate（原生 AI）"
-        lbl_ok = "有 PhysGate + 盲审（11/11）"
-        p3_title = "C. 风暴总燃料（CAPE）与逆温盖强度（CIN）实测对比"
-        p3_ylbl = "能量 [J/kg]（|CIN| 放大 ×80）"
-        cats_c = ["对流有效位能 CAPE [J/kg]", "对流抑制能量 |CIN| (×80)"]
-        leg_b = "无 PhysGate"
-        leg_p = "有 PhysGate"
-        leg_t = "国际权威库 MetPy 1.7.1"
+    sup_title = "Case 3 · Real A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
+    sup_sub = "Same Model (Claude Opus 5) · External Standard: Official Unidata/UCAR MetPy 1.7.1 · Stage-1 Q&A Prevents Silent Convention Drift"
+    p1_title = "A. Supercell Parcel Buoyancy Profile (ΔTv) & Where Vanilla AI Stopped"
+    p1_xlbl = "Parcel Virtual Temperature Excess   Tv_parcel − Tv_env   [K]"
+    p1_ylbl = "Pressure (hPa)"
+    cbar_lbl = "Buoyancy Intensity ΔTv [K]  (Glowing Supercell Energy above the Warm Dry Cap)"
+    stop_lbl = f"Without PhysGate (L35–37):\nStopped at first zero-crossing (EL = {m['base']['el_hpa']:.0f} hPa)\n-> Reported CAPE = 24.5 J/kg (-99.4% miss!)"
+    el_lbl = f"With PhysGate (Stage-1 Q&A Frozen):\nTrue Storm Top EL = {m['pg']['el_hpa']:.1f} hPa (-0.16% vs MetPy)"
+    deep_lbl = "Explosive Deep CAPE\n+3,992 J/kg (747–178 hPa)\n100% missed by Vanilla AI!"
+    cap_lbl = "Warm Dry EML Cap\nCIN = -40.1 J/kg (835–747 hPa)"
+    p2_title = "B. Error vs. Official MetPy 1.7.1 (Without vs. With PhysGate)"
+    b_cats = [
+        "Total CAPE\n(missed deep layer)",
+        "Total CIN\n(missed EML cap)",
+        "Storm Top EL\n(835 vs 179 hPa)",
+        "Main LFC\n(909 vs 748 hPa)",
+    ]
+    lbl_bad = "Without PhysGate (Vanilla AI)"
+    lbl_ok = "With PhysGate + Audit (11/11)"
+    p3_title = "C. Measured Storm Fuel (CAPE) & Cap Lid Strength (CIN)"
+    p3_ylbl = "Energy [J/kg]  (|CIN| ×80)"
+    cats_c = ["CAPE  [J/kg]", "|CIN|  (×80 scale)"]
+    leg_b = "Without PhysGate"
+    leg_p = "With PhysGate"
+    leg_t = "Official MetPy 1.7.1"
 
     fig.text(0.055, 0.942, sup_title, color=TXT, fontsize=17.0, fontweight="bold")
     fig.text(0.055, 0.902, sup_sub, color=CYAN, fontsize=11.0, fontweight="bold")
@@ -828,7 +747,7 @@ def render_case3(m: dict, lang: str) -> pathlib.Path:
     ax3.grid(color=GRID, linestyle=":", alpha=0.55)
     ax3.legend(loc="upper center", ncol=3, frameon=True, facecolor=BG, edgecolor=GRID, labelcolor=TXT, fontsize=8.4)
 
-    out_path = ASSETS / ("case3_cape_showcase.png" if lang == "en" else "case3_cape_showcase_cn.png")
+    out_path = ASSETS / "case3_cape_showcase.png"
     fig.savefig(out_path, dpi=200, facecolor=BG)
     plt.close(fig)
     return out_path
@@ -842,11 +761,10 @@ def main() -> None:
     print("Evaluating Case 3 (Capped Supercell CAPE/CIN vs. Official MetPy 1.7.1)...")
     m3 = evaluate_case3()
 
-    for lang in ("en", "cn"):
-        p1 = render_case1(m1, lang)
-        p2 = render_case2(m2, lang)
-        p3 = render_case3(m3, lang)
-        print(f"[{lang.upper()}] Rendered: {p1.name}, {p2.name}, {p3.name}")
+    p1 = render_case1(m1)
+    p2 = render_case2(m2)
+    p3 = render_case3(m3)
+    print(f"[EN] Rendered: {p1.name}, {p2.name}, {p3.name}")
 
 
 if __name__ == "__main__":

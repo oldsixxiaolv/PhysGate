@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="./assets/hero_banner_cn.svg" width="100%" alt="PhysGate — 让 AI 变成一个物理学家" />
+<img src="./assets/hero_banner.svg" width="100%" alt="PhysGate — 让 AI 变成一个物理学家" />
 
 <br/>
 
@@ -20,7 +20,7 @@
 看 **Claude**、**Gemini** 与 **Codex** 三小只如何把“不问前提、脑补凑代码”的普通 AI 变成受物理定律严格约束的科研搭档：
 
 <div align="center">
-  <img src="./assets/physgate_story_cn.gif" width="100%" alt="PhysGate 概念动画短片" />
+  <img src="./assets/physgate_story.gif" width="100%" alt="PhysGate 概念动画短片" />
 </div>
 
 ---
@@ -28,7 +28,7 @@
 ## 四幕像素动态流程图
 
 <p align="center">
-  <img src="./assets/mascot_workflow_cn.svg" width="100%" alt="PhysGate 四幕像素动态工作流" />
+  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 四幕像素动态工作流" />
 </p>
 
 <details>
@@ -122,7 +122,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 - **专业版**：给定三维 `(u, v, T, q_raw, z, p_s)` 气压网格场（`135°E–120°W, 20°N–58°N`，`200–1000 hPa`），完成比湿热力学边界投影并计算顾及地形的整层 `IVT`、球面 `∇·IVT`、球面 `∇·MSE` 通量散度及 `(36°N, 202°E)` 处热成风切变 `-∂u/∂ln p`。
 
 <p align="center">
-  <img src="./assets/case1_ar_showcase_cn.png" width="100%" alt="实测案例 1：3D 北太平洋大气河与急流诊断真实 A/B 对比" />
+  <img src="./assets/case1_ar_showcase.png" width="100%" alt="实测案例 1：3D 北太平洋大气河与急流诊断真实 A/B 对比" />
 </p>
 
 <details>
@@ -147,7 +147,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 - **专业版**：给定非均匀深度 `(depth_m, temp_C, salinity_psu)`（23 层，`0–2000 m`），基于完整非线性 UNESCO EOS-80 状态方程计算静力压力 `p(z)`、逐水团独立位温 $\theta_0$、局地参考压布伦特–维萨拉浮力频率 $N^2(z)$ 与上层 `700 m` 海洋热含量 `OHC_700`。
 
 <p align="center">
-  <img src="./assets/case2_argo_showcase_cn.png" width="100%" alt="实测案例 2：深海 Argo 浮标 0-2000 m 层结与海洋热含量真实 A/B 对比" />
+  <img src="./assets/case2_argo_showcase.png" width="100%" alt="实测案例 2：深海 Argo 浮标 0-2000 m 层结与海洋热含量真实 A/B 对比" />
 </p>
 
 <details>
@@ -172,7 +172,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 - **专业版**：给定探空 `(p_hPa, T_C, Td_C)`（`1000–100 hPa`，含 `909–835 hPa` 浅层正浮力、`835–747 hPa` 高空混合层 EML 逆温盖 `-40.1 J/kg` 与 `747–178 hPa` 深厚强对流层 `+3,992.1 J/kg`），按 Bolton (1980) 假绝热 RK4 上升与虚温 $T_v$ 计算地面气块 `CAPE`、`CIN`、`LCL`、`LFC` 与 `EL`。
 
 <p align="center">
-  <img src="./assets/case3_cape_showcase_cn.png" width="100%" alt="实测案例 3：上膛型逆温盖超级单体探空 CAPE/CIN 真实 A/B 对比" />
+  <img src="./assets/case3_cape_showcase.png" width="100%" alt="实测案例 3：上膛型逆温盖超级单体探空 CAPE/CIN 真实 A/B 对比" />
 </p>
 
 <details>
@@ -189,7 +189,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 </details>
 
 ```bash
-# 一键复现全部 3 大案例的 66 项独立物理约束测试，并真实重跑 6 份 AI 脚本生成全部中英文对比图：
+# 一键复现全部 3 大案例的 66 项独立物理约束测试，并真实重跑 6 份 AI 脚本生成全部对比图：
 python -m pip install -e . && python -m pytest -v
 python examples/generate_all_showcases.py
 ```
