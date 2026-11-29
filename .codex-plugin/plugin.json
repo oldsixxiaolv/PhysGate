@@ -1,6 +1,6 @@
 {
   "name": "physgate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "PhysGate — Turn AI into a Physicist: dual-register Socratic alignment, executable physics constraints, 2-4 vertical slices, and cross-family blind review ($physgate).",
   "author": {
     "name": "oldsixxiaolv",

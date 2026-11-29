@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "physgate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "PhysGate — Turn AI into a Physicist: dual-register Socratic alignment, executable physics test anchors, 2-4 vertical slices in isolated git worktrees, and cross-family multi-agent blind review (/physgate).",
   "author": {
     "name": "oldsixxiaolv",
