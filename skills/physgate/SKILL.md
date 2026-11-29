@@ -1,6 +1,6 @@
 ---
 name: physgate
-description: "PhysGate — Turn AI into a Physicist: Dual-register Socratic alignment, executable physics test anchors, lightweight git-worktree slicing, and cross-family blind peer review (manual invocation only via /physgate or $physgate)."
+description: "Use when explicitly invoked via /physgate or $physgate for a rigorous scientific computing or physics modeling micro-task that requires aligning physical assumptions and units against literature, freezing a SPEC.md contract with non-circular automated physics tests, and passing cross-family read-only blind review. Do not use for quick exploratory plots or general non-scientific software tasks."
 disable-model-invocation: true
 argument-hint: "[scientific micro-task + reference literature / data paths]"
 ---
