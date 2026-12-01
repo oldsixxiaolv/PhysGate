@@ -2,7 +2,7 @@
 
 This reference defines the exact execution protocol for **Stage 1 (Disclosure Triage & Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and **private local evidence logging under `.physgate_local/`**.
 
-> **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`, `.physgate_local/QA_RAW.md`) intact.
+> **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`, `.physgate_local/QA_RAW.md`, `.physgate_local/withheld.md`, `.physgate_local/holdout/`) intact.
 
 ---
 
@@ -42,7 +42,7 @@ Every single question presented to the user must include both blocks below, with
 
 ### Trigger A: Mandatory Round-1 Disclosure & Host-Provider Boundary Check (Before Any File Read)
 In **Stage 1 Round 1**, before calling `Read` on any workspace paper PDF, dataset, or log, explicitly ask the researcher:
-1. **Disclosure Classification per File**: Which workspace papers, datasets, scripts, or logs are **`Public / Sanitized`** vs. **`Restricted — Local-Only`**? Clarify honestly that **Main AI's own host provider sees the active chat** ("off-provider" means never sent to *other* providers; if a file is restricted even from Main AI's cloud host, Main AI must **not** open it—work from researcher-supplied sanitized equations/excerpts or switch to a local model).
+1. **Disclosure Classification per File**: Which workspace papers, datasets, scripts, or logs are **`Public`**, **`Sanitized`**, or **`Restricted`**? Clarify honestly that **Main AI's own host provider already sees the active chat** ("off-provider" means never sent to *other* providers; if a file is restricted even from Main AI's cloud host, Main AI must **not** open it—work from researcher-supplied sanitized equations/excerpts or switch to a local model).
 2. **Local Decision Log Mode**: Whether to maintain a **private local verbatim log** (`.physgate_local/QA_RAW.md`) or a **redacted local decision log** (recording only numbered questions and sanitized scientific rulings, omitting raw chat prose and local paths).
    - Note: If the researcher later chooses to export an optional redacted summary (`QA_REVIEW.md`), it **never replaces** `.physgate_local/QA_RAW.md` and **never overrides `SPEC.md`** as the governing review authority.
 
@@ -94,13 +94,13 @@ Once Main AI fully understands the user's intent with zero unresolved hidden ass
 To prevent accidental commits by `git add -A`, `git commit -a`, or IDE auto-staging **between Stage 1 and Stage 4**, ignore rules MUST be installed in **Stage 1 before the very first log write**:
 
 1. **Install Ignore Protection BEFORE Writing Round 0**:
-   - If the workspace is inside a Git repository (`git rev-parse --is-inside-work-tree`), immediately ensure `.physgate_local/`, `.physgate_reviews/`, and `.worktrees/` are ignored **before** creating `.physgate_local/QA_RAW.md`:
+   - If the workspace is inside a Git repository (`git rev-parse --is-inside-work-tree`), immediately ensure `.physgate_local/`, `.physgate_reviews/`, `.worktrees/`, and `REVIEW_BOARD.md` are ignored **before** creating `.physgate_local/QA_RAW.md`:
      - If `.gitignore` is absent or clean (`git diff --quiet -- .gitignore && git diff --cached --quiet -- .gitignore`), append missing entries to `.gitignore`;
      - If `.gitignore` already has uncommitted user edits, do **not** touch `.gitignore`—append those entries to `.git/info/exclude` instead.
-   - As soon as the researcher identifies any `Restricted — Local-Only` paths in Round 1 (e.g., restricted `data/` or `refs/`), immediately add those paths to `.gitignore` or `.git/info/exclude` (never touching a dirty `.gitignore`) so they can never be staged accidentally.
+   - As soon as the researcher identifies any `Restricted` paths in Round 1 (e.g., restricted `data/` or `refs/`), immediately record their filenames ONLY in `.physgate_local/withheld.md` (never in `SPEC.md` or staged boards!) and add those paths to `.gitignore` or `.git/info/exclude` (never touching a dirty `.gitignore`) so they can never be staged accidentally.
 2. **Private Local Append-Only Discipline**:
    - Write `.physgate_local/QA_RAW.md` immediately on each turn from `Round 0` onward (verbatim or redacted decision log per user choice) rather than reconstructing decisions from memory at Stage 3c. Never silently alter prior approved scientific rulings.
 3. **Stage 3c Sealing & Path Echo**:
-   - Upon explicit user sign-off at Stage 3b, append the final approval decision to `.physgate_local/QA_RAW.md`, add `--- [SEALED LOCAL PRE-IMPLEMENTATION LOG AT STAGE 3c] ---`, write the self-contained sanitized `SPEC.md`, and echo both file paths to the user (confirming `.physgate_local/` is gitignored and off-provider).
+   - Upon explicit user sign-off at Stage 3b, append the final approval decision to `.physgate_local/QA_RAW.md`, add `--- [SEALED LOCAL PRE-IMPLEMENTATION LOG AT STAGE 3c] ---`, write the self-contained sanitized `SPEC.md` (containing only `Public`/`Sanitized` rows), and echo both file paths to the user (confirming `.physgate_local/` is gitignored and off-provider).
 4. **Stage 6–7 Amendments**:
    - Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation are likewise appended locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (out of Git and off-provider by default), while sanitized scientific requirements are recorded in `SPEC.md` Section 6.

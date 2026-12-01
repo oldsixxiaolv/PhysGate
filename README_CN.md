@@ -42,7 +42,7 @@
 | **`SPEC.md`** | **脱敏最终任务契约（不可移除核心）** — 写代码前冻结脱敏且自洽的双版研究思路、数据涉密分级、排除路线与物理红线；是每次盲审不可拿掉的核心契约。 |
 | **`PC-01, PC-02, …`** | **物理约束自动测试（不可移除核心）** — 将质量/能量守恒、量纲一致、非负与渐近极限写成可自动运行的非自证测试脚本（数据涉密时采用合成/公开夹具验证）。 |
 | **`TICKETS.md`** | **垂直 Worktree 切片（2～4 个切片）** — 由主 AI（**Claude**）统筹拆解，在独立 `git worktree` 中并发开发；在把任何本地论文或数据路径交给实现子 Agent 前，须先说明其模型服务商并征得同意。 |
-| **`REVIEW_BOARD.md`** | **用户审批后的跨家族盲审看板** — 派出盲审前须先在 `🛑 GATE 4` 获得你对**具名厂商、精确最小脱敏文件清单、以及完整/有限审核范围**的明确批准；由不参审**书记员子 Agent**原话照录批评并披露**残留限制（Residual Limitations）**后，Stage 5 才算完成。 |
+| **`REVIEW_BOARD.md`** | **OS 沙盒隔离跨家族对抗找错看板（本地 Git 忽略）** — 派出前须在 `🛑 GATE 4` 获你批准**具名审稿与隔离书记员厂商**、**精确单席脱敏文件与 SHA-256 哈希**、**OS 只读沙盒状态**与**完整/有限审核范围**；独立隔离**书记员**（非宿主子 Agent）仅读取脱敏暂存看板、标注 `unproven` 无证据指控，并披露封闭枚举**残留限制**后 Stage 5 才算完成。 |
 
 </details>
 
@@ -95,7 +95,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
 | <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-> **进程级目录隔离与最小披露门控（`🛑 GATE 4`）**：即便外部工具开启只读模式，它能读到的每个文件依然会上传至对应厂商服务器。因此 Stage 5 派出前必须停下来，列出**具名审稿与书记员服务商**、**精确最小脱敏文件清单与 SHA-256 哈希**（用户保密拒绝永远高于审计完整度与基线清单）并写明是**完整文献/数据审核**（须批准原始论文+原始数据）还是**有限合同+代码审核**；每个获批 CLI 仅在**独立临时隔离目录**（纯文件副本，绝非 `<project_root>`）中运行，严禁把有限审核冒充为“完整物理审核已通过”，且所有**残留限制**须在 `REVIEW_BOARD.md` 展示后 Stage 5 才算完成。
+> **OS 读隔离沙盒与最小披露门控（`🛑 GATE 4`）**：仅靠 `cd`、`-C`、`--cwd` 与 `--read-only` **无法阻挡绝对路径或 `..` 越界读取**。因此每位获批外部审稿人**以及独立书记员**（严禁用宿主子 Agent）必须在 **OS 级只读沙盒**（macOS `sandbox-exec` / Linux `bwrap`）内运行，仅放行外部独立 `$STAGE_DIR`（`mktemp -d` + `cp -L` 纯副本、零软链）与 CLI 运行时路径；若存在涉密路径但无法建立 OS 沙盒，则改用本地模型或中止外发。Stage 5 定位为**对抗式找错**（无反例/推导的指控标 `unproven`，无行号核验的维度标 `not examined`），绝非正确性证明——终验必须由研究者亲自阅读单模块求解代码与 6 列库函数行为表，并可运行私密 `.physgate_local/holdout/` 盲测。
 >
 > **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **Grok**（`grok-4.7`）、**MiniMax**（`MiniMax M3`）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
 
@@ -105,7 +105,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 > **零杜撰、零自判声明 — 第三方外部权威标尺衡量**：以下全部 3 个算例的“无 / 有 PhysGate”结果，均是在两个完全隔离的沙盒目录中，用**同一个前沿主模型（`Claude Opus 5`）**面对同一份数据、仅限纯 `NumPy`（禁止调用外部领域库）真实跑出来的：
 > - **A 组 · 不使用 PhysGate ❌**：原生 `claude -p --disable-slash-commands` 直接编写代码（一字未改的原始代码完整归档为 `baseline_ai_solve.py`）。
-> - **B 组 · 使用 PhysGate ✅**：完整执行 `QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → 真实双外部跨家族只读盲审（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）→ Stage-6 返修（全部源码与盲审原文均已开源归档）。
+> - **B 组 · 使用 PhysGate ✅**：历史公开合成基准实测（`QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → 首轮双外部跨家族只读盲审 **`Codex / Gemini`** + **`OpenCode / MiniMax`** → Stage-6 修复；源码与首轮盲审原文均已存档，未另存二轮盲审全文）。
 > - **误差究竟以什么为“正确标准”？（杜绝自判与虚假 `0.00%`）**：我们**绝不用自己的代码公式反过来给自己打分**。**案例 1** 对照独立的 `4 阶`球面差分、`5 hPa` 细网格积分与输入风场自身精确地转切变 `-∂u/∂ln p`；**案例 2** 对照国际权威海洋热力学标准 **IOC/SCOR/IAPSO TEOS-10（`gsw 3.6.23`）**；**案例 3** 对照国际权威大气库 **Unidata/UCAR `MetPy 1.7.1`**（`parcel_profile` + `virtual_temperature`）。因此，PhysGate 的最终结果依然保留了真实、诚实的物理与离散残差（`0.07%–5.97%`，如 EOS-80 与 TEOS-10 差异、随温潜热 $L_v(T)$ 与常潜热差异、2 阶与 4 阶差分截断差异），绝非强行刷出来的 `0.00%`。
 >
 > *历史公开示例存档说明*：下方 3 个算例均采用**100% 公开合成数据**，为便于同行复现与查证，将其 `QA_RAW.md` 与盲审原文作为**历史公开基准存档**保留在 `examples/` 中；在实际使用最新 PhysGate 技能时，`.physgate_local/QA_RAW.md`、原始日志及涉密数据/论文默认仅留本地、不进 Git、不发给外部服务商。
