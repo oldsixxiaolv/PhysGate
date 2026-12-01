@@ -1,15 +1,15 @@
 # REVIEW_BOARD.md — OS-Jailed Cross-Family Adversarial Bug Hunt & Synthesis
 
-> **Scrubbed Staging Rule**: Keep this board gitignored locally. Never place private directory paths or withheld filenames anywhere in this file (store withheld filenames in a separate local-only withheld log that is never staged). Use ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`) in Section 4.4.
+> **Scrubbed Staging Rule**: Keep this board gitignored locally. Never place private directory paths or withheld filenames anywhere in this file (store withheld filenames in a separate local-only withheld log that is never staged). Use ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `solver-code`, `none`) in Section 4.4.
 
 - **Linked Sanitized Contract**: [`./SPEC.md`](./SPEC.md)
-- **Pre-Dispatch Approval (`🛑 GATE 4`) Timestamp**: `<YYYY-MM-DD HH:MM:SS — Explicit user approval of named reviewers, jailed Clerk seat, exact file SHA-256 hashes, OS jail posture & Audit Scope>`
-- **Declared Audit Scope**: `<Full Literature/Data Audit (primary papers + raw data approved) | Limited Contract+Code Audit (explicitly accepted at GATE 4)>`
+- **Pre-Dispatch Approval (`🛑 GATE 4`) Timestamp**: `<YYYY-MM-DD HH:MM:SS — Explicit user approval of named reviewers, jailed Clerk seat, exact file SHA-256 hashes, OS jail posture & exact Audit Scope>`
+- **Declared Audit Scope**: `<Full Literature/Data Audit | Limited Contract+Code Audit | Limited Contract+Tests Audit (No Solver Code)>`
 - **Review Start Timestamp**: `<YYYY-MM-DD HH:MM:SS>`
 
 > **OS-Jailed Minimal-Disclosure & Anti-Sycophancy Discipline**:
-> 1. **OS Read-Jail Required**: `cd`, `-C`, and `--cwd` do not block absolute paths or `..`. Every external reviewer seat AND the Clerk run inside an OS read-jail (`sandbox-exec`/`bwrap`) allowlisting only a fresh external `$STAGE_DIR` (`mktemp -d`, `cp -L` pure copies, zero symlinks) plus CLI runtime paths. If unavailable while Restricted paths exist, abort remote dispatch;
-> 2. **Confidentiality Overrides Core Lists**: Dispatch occurs only after explicit `🛑 GATE 4` approval; user confidentiality refusal always overrides completeness and baseline core lists;
+> 1. **OS Read-Jail Required**: `cd`, `-C`, and `--cwd` do not block absolute paths or `..`. Every external reviewer seat AND the Clerk run inside a deny-default OS read-jail (macOS `sandbox-exec`, Linux `bwrap`, or Windows WSL2+`bwrap`/Sandbox/container) allowlisting only a fresh external `$STAGE_DIR` (`mktemp -d`, `cp -L` pure copies, zero symlinks) plus CLI runtime paths. Whenever any private directory or Restricted path exists and an OS jail is unavailable, abort remote dispatch (offline local model with networking off, or stop);
+> 2. **Sanitized Core Required or Stop**: Dispatch occurs only after explicit `🛑 GATE 4` approval; sanitized `SPEC.md` and sanitized `PC-XX` tests are required for any completed remote audit—if either cannot be sanitized, stop remote dispatch (never transmit restricted bytes and never mark review complete without them);
 > 3. **Adversarial Bug Hunt (Not Proof)**: Main AI never reviews its own work and never hints suspected bugs or expected verdicts. Fatal/Major claims without counterexamples or line-level derivations are tagged `unproven`; uncited clean dimensions are tagged `not examined`;
 > 4. **All approved external reviewer seats (`>= 2`) must succeed**, with pairwise distinct underlying foundation model families distinct from Main AI and each other—any failure/collision fails closed immediately (zero roleplay);
 > 5. **Stage 5 Completion**: Not complete until Section 4.4 (**Residual Limitations**) is explicitly surfaced to the researcher.
@@ -88,10 +88,10 @@ Only the following approved, sanitized files were copied (`cp -L`, zero symlinks
 
 ### 4.4 Residual Limitations & Unverified Scope (Mandatory Before Stage 5 Completes)
 
-> **Honesty Rule**: Closing summaries may state **ONLY** the exact scope label approved at `GATE 4`—never label a `Limited Contract+Code Audit` as "Full Literature/Data Physics Audit Passed". Stage 5 is not complete until every residual limitation below is surfaced to the researcher.
+> **Honesty Rule**: Closing summaries may state **ONLY** the exact scope label approved at `GATE 4`—never label a Limited Audit as "Full Literature/Data Physics Audit Passed", and never include `"Code"` in the label when solver code is withheld. Stage 5 is not complete until every residual limitation below is explicitly surfaced to the researcher.
 
-- **Declared Audit Scope**: `<Full Literature/Data Audit | Limited Contract+Code Audit>`
-- **Withheld Material Tokens** *(closed enum ONLY — `private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`; zero filenames!)*: `<e.g., private-log, raw-dataset, raw-logs>`
+- **Declared Audit Scope**: `<Full Literature/Data Audit | Limited Contract+Code Audit | Limited Contract+Tests Audit (No Solver Code)>`
+- **Withheld Material Tokens** *(closed enum ONLY — `private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `solver-code`, `none`; zero filenames!)*: `<e.g., private-log, raw-dataset, raw-logs>`
 - **Verification Boundaries Remaining Human-Checked**: `<Explicitly state what external reviewers could NOT verify directly vs. what WAS verified inside the OS-jailed staging directory>`
 
 ---
