@@ -39,8 +39,8 @@
 | 文件 / 缩写 | 完整全称与作用说明 |
 | :--- | :--- |
 | **`.physgate_local/QA_RAW.md`** | **私密本地问答/决策记录（默认不入 Git、不外发）** — 本地记录每一道 `Q1, Q2, Q3…`（均含**专业版 + 浅显版**、零诱导选项）与你的拍板结论（支持逐字记录或脱敏决策记录），默认本地忽略且不发送给外部厂商。 |
-| **`SPEC.md`** | **脱敏最终任务契约（不可移除核心）** — 写代码前冻结脱敏且自洽的双版研究思路、数据涉密分级、排除路线与物理红线；是每次盲审不可拿掉的核心契约。 |
-| **`PC-01, PC-02, …`** | **物理约束自动测试（不可移除核心）** — 将质量/能量守恒、量纲一致、非负与渐近极限写成可自动运行的非自证测试脚本（数据涉密时采用合成/公开夹具验证）。 |
+| **`SPEC.md`** | **脱敏最终任务契约** — 写代码前冻结脱敏且自洽的双版研究思路、`Public`/`Sanitized` 来源锚点、排除路线与物理红线；完成任何远程审稿前必须脱敏带上，做不到则停止远程派发。 |
+| **`PC-01, PC-02, …`** | **物理约束自动测试** — 将质量/能量守恒、量纲一致、非负与渐近极限写成强制新鲜运行的非自证测试（涉密时用合成/公开夹具）；完成任何远程审稿前必须脱敏带上，做不到则停止远程派发。 |
 | **`TICKETS.md`** | **垂直 Worktree 切片（2～4 个切片）** — 由主 AI（**Claude**）统筹拆解，在独立 `git worktree` 中并发开发；在把任何本地论文或数据路径交给实现子 Agent 前，须先说明其模型服务商并征得同意。 |
 | **`REVIEW_BOARD.md`** | **OS 沙盒隔离跨家族对抗找错看板（本地 Git 忽略）** — 派出前须在 `🛑 GATE 4` 获你批准**具名审稿与隔离书记员厂商**、**精确单席脱敏文件与 SHA-256 哈希**、**OS 只读沙盒状态**与**完整/有限审核范围**；独立隔离**书记员**（非宿主子 Agent）仅读取脱敏暂存看板、标注 `unproven` 无证据指控，并披露封闭枚举**残留限制**后 Stage 5 才算完成。 |
 
@@ -92,10 +92,10 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | 席位与官方标识 | 是否参审 | OS 隔离只读通道 | 对应前沿模型示例 | 基座家族 |
 | :--- | :---: | :--- | :--- | :--- |
 | <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
+| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 对抗找错 | `OS 隔离 Gemini CLI`（`sandbox-exec`/`bwrap`） | **Gemini 4 Carbon** | `google` |
+| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 对抗找错 | `OS 隔离 Codex CLI`（沙盒内 `-s read-only`） | **GPT-6 / Codex** | `openai` |
 
-> **OS 读隔离沙盒与最小披露门控（`🛑 GATE 4`）**：仅靠 `cd`、`-C`、`--cwd` 与 `--read-only` **无法阻挡绝对路径或 `..` 越界读取**。因此每位获批外部审稿人**以及独立书记员**（严禁用宿主子 Agent）必须在 **OS 级只读沙盒**（macOS `sandbox-exec` / Linux `bwrap`）内运行，仅放行外部独立 `$STAGE_DIR`（`mktemp -d` + `cp -L` 纯副本、零软链）与 CLI 运行时路径；若存在涉密路径但无法建立 OS 沙盒，则改用断网本地模型（关闭对外网络）或中止外发。Stage 5 定位为**对抗式找错**（无反例/推导的指控标 `unproven`，无行号核验的维度标 `not examined`），绝非正确性证明——终验必须由研究者亲自阅读单模块求解代码与 6 列库函数行为表，并可运行私密 `.physgate_local/holdout/` 盲测。
+> **OS 读隔离沙盒与最小披露门控（`🛑 GATE 4`）**：仅靠 `cd`、`-C`、`--cwd` 与 `--read-only` **无法阻挡绝对路径或 `..` 越界读取**。因此每位获批外部审稿人**以及独立书记员**（严禁用宿主子 Agent）必须在 **OS 级只读沙盒**（macOS `sandbox-exec` / Linux `bwrap` / Windows WSL2+`bwrap`、Windows Sandbox 或只读容器）内运行，仅放行外部独立 `$STAGE_DIR`（`mktemp -d` + `cp -L` 纯副本、零软链）与 CLI 运行时路径。**只要本机存在任何私有目录（`.physgate_local/`、`.physgate_reviews/`）或受限路径**，一旦无法建立 OS 沙盒（或核心 `SPEC.md`/`PC-XX` 无法脱敏），**一律停止远程派发**（改用关闭对外网络的断网本地模型或中止，绝不写成审稿已完成）。Stage 5 定位为**对抗式找错**（区分 `Full Literature/Data`、`Limited Contract+Code` 与未含代码的 `Limited Contract+Tests (No Solver Code)`，无反例/推导的指控标 `unproven`，无行号核验的维度标 `not examined`），绝非正确性证明——终验必须由研究者亲自阅读单模块求解代码与 6 列库函数行为表，并可运行私密 `.physgate_local/holdout/` 盲测。
 >
 > **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **Grok**（`grok-4.7`）、**MiniMax**（`MiniMax M3`）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
 

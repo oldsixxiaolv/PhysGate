@@ -24,8 +24,8 @@ Joint adversarial bug hunting requires **at least 2 external review agents** (if
 ### 1.3 Read-Only != Read-Confined & Fail-Closed Circuit Breaker (Zero Roleplay)
 > **Critical OS Confinement Rule**: `cd`, `-C`, and `--cwd` do **not** stop absolute paths or `..`, and read-only flags (`-s read-only`, `--permission-mode plan`, `--agent plan`) block writes ONLY—every path the OS user can read can be transmitted to the model provider unless an OS read-jail is active! Therefore:
 > 1. **Never invoke ANY external reviewer or Clerk CLI before explicit `🛑 GATE 4` user approval** (Section 2);
-> 2. **Run every external reviewer AND the Clerk inside a deny-default OS read-jail** (`sandbox-exec` on macOS, `bwrap` on Linux) whose read allowlist is `$STAGE_DIR` plus the CLI's own binary/runtime and single auth file (Section 3.2). **If that OS jail cannot be constructed and ANY Restricted path exists on the machine, do NOT dispatch a remote CLI—use a local/self-hosted model with outbound networking disabled, or stop**;
-> 3. **Fail-Closed Circuit Breaker**: If any approved seat fails, times out, lacks required OS confinement under restricted data, or has duplicate/unknown base family, **abort immediately and report the exact command, exit code, and raw error—zero roleplay**.
+> 2. **Run every external reviewer AND the Clerk inside a deny-default OS read-jail** (macOS `sandbox-exec`, Linux `bwrap`, or Windows WSL2+`bwrap` / Windows Sandbox / read-only container) whose read allowlist is `$STAGE_DIR` plus the CLI's own binary/runtime and single auth file (Section 3.2). **Whenever ANY private directory (`.physgate_local/`, `.physgate_reviews/`) OR any Restricted path exists on the machine, if that OS jail cannot be constructed, STOP remote CLI dispatch immediately** (use a local/self-hosted model with outbound networking disabled, or abort);
+> 3. **Fail-Closed Circuit Breaker**: If any private directory or Restricted path exists without an active OS jail, if a required core file (`SPEC.md` or `PC-XX` tests) cannot be sanitized, or if any approved seat fails, times out, or has duplicate/unknown base family, **abort remote dispatch immediately and report honestly—zero roleplay**.
 
 ---
 
@@ -33,33 +33,34 @@ Joint adversarial bug hunting requires **at least 2 external review agents** (if
 
 **Confidentiality and user data restrictions ALWAYS override audit completeness—including the baseline core list below.**
 
-### Minimal Sanitized Manifest & Core Sanitization Override
-- **Baseline Core (kept in every valid audit so review cannot be weakened—UNLESS a file contains unsanitizable restricted content)**:
+### Minimal Sanitized Manifest & Non-Removable Core Stop Rule
+- **Required Sanitized Core (MUST be sanitized and included for any completed remote audit)**:
   1. **Sanitized Frozen Contract**: `SPEC.md` (`Public`/`Sanitized` rows only; restricted inputs represented anonymously with zero path, filename, or embargo title);
-  2. **Automated Physics Constraint Test Suite**: All `PC-XX` test scripts (mandatory synthetic/public fixtures whenever inputs are restricted).
-  - **Pre-Dispatch Core Sanitization Check**: Before `GATE 4`, inspect `SPEC.md` and every `PC-XX` script to verify zero restricted content. If contaminated, **sanitize or substitute a synthetic fixture first**—never drop `PC-XX` coverage to "simplify" review and never transmit restricted bytes. **If a core file cannot be sanitized, user refusal ALWAYS overrides the baseline core**: withhold those bytes, record a Limited scope (or halt remote dispatch), and refuse Full certification.
-- **Optional Default Additions (included ONLY when approved at `GATE 4`)**:
-  3. **Solver Code & Optional Slice Plan**: Solver source files and (only if explicitly approved) `TICKETS.md`;
+  2. **Sanitized Automated Physics Constraint Test Suite**: All `PC-XX` test scripts (mandatory synthetic/public fixtures whenever inputs are restricted).
+  - **Unified Core-Sanitization & Stop Rule**: Before `GATE 4`, inspect `SPEC.md` and every `PC-XX` script to verify zero restricted bytes. If contaminated, **sanitize or substitute synthetic/public fixtures first**. **If either `SPEC.md` or any `PC-XX` test script cannot be sanitized (or the user refuses to include it), STOP remote dispatch immediately** (switch to an offline local model with outbound networking disabled, or abort)—never transmit restricted bytes, and **never** drop `SPEC.md` or `PC-XX` and report a remote audit as completed!
+- **Optional Additions (included ONLY when approved at `GATE 4`)**:
+  3. **Solver Code & Optional Slice Plan**: Solver source files (note: omitting solver code downgrades the scope label to `Limited Contract+Tests Audit (No Solver Code)`) and (only if explicitly approved) `TICKETS.md`;
   4. **Sanitized Fixtures & Test Summary**: Minimal synthetic/public fixtures and a scrubbed pass/metric summary (zero local paths, usernames, secrets, or restricted payloads).
 - **Excluded by Default (Strictly Local-Only, Off-Provider)**:
   - ❌ `.physgate_local/QA_RAW.md`, `.physgate_local/withheld.md`, `.physgate_local/holdout/`, `.physgate_local/logs/*` (if the user optionally exports a redacted `QA_REVIEW.md`, it **never replaces** `.physgate_local/QA_RAW.md` and **never overrides `SPEC.md`** as review authority);
   - ❌ Proprietary, embargoed, or sensitive datasets and unpublished papers.
 
-### Strict Audit Scope Honesty: Full Audit vs. Limited Audit
-- **Full Literature/Data Audit**: Valid **ONLY** when the user explicitly approves dispatching the **primary reference papers AND the raw input datasets themselves** (alongside `SPEC.md`, solver code, and `PC-XX` tests). Derived outputs, transcribed equations, or synthetic fixtures do **NOT** qualify as Full.
-- **Limited Contract+Code Audit**: Applies whenever any primary paper, raw input dataset, transcript, or full log is withheld (or represented only by transcribed equations, derived outputs, or synthetic fixtures).
+### Strict Audit Scope Honesty: Three Exact Scope Labels
+1. **`Full Literature/Data Audit`**: Valid **ONLY** when the user explicitly approves dispatching the **primary reference papers AND the raw input datasets themselves** alongside sanitized `SPEC.md`, solver code, and `PC-XX` tests. Derived outputs, transcribed equations, or synthetic fixtures do **NOT** qualify as Full.
+2. **`Limited Contract+Code Audit`**: Applies when sanitized `SPEC.md`, **solver code**, and `PC-XX` tests are approved, while one or more primary papers, raw datasets, private logs, or raw logs are withheld.
+3. **`Limited Contract+Tests Audit (No Solver Code)`**: Applies when **solver code itself is withheld** and only sanitized `SPEC.md` + `PC-XX` tests are approved. **Never include `"Code"` in the audit scope label when solver code is omitted!**
 - **Zero False Certification Rule**:
-  1. Whenever materials are withheld, label the dispatch **`Limited Contract+Code Audit`** at `🛑 GATE 4` and obtain explicit acceptance;
-  2. Closing summaries and `REVIEW_BOARD.md` may state **ONLY** the exact scope label approved by the user—never label a Limited Audit as **"Full Literature/Data Physics Audit Passed"**;
-  3. Record withheld scope in `REVIEW_BOARD.md` Section 4.4 using ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`)—actual restricted filenames stay strictly in `.physgate_local/withheld.md` (never staged!). **Stage 5 is NOT complete until Residual Limitations are presented to the researcher.**
+  1. Whenever materials are withheld, state the exact matching scope label (`Limited Contract+Code Audit` or `Limited Contract+Tests Audit (No Solver Code)`) at `🛑 GATE 4` and obtain explicit acceptance;
+  2. Closing summaries and `REVIEW_BOARD.md` may state **ONLY** the exact scope label approved by the user—never label a Limited Audit as **"Full Literature/Data Physics Audit Passed"** and never call a no-code audit a "Code Audit";
+  3. Record withheld scope in `REVIEW_BOARD.md` Section 4.4 using ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `solver-code`, `none`)—actual restricted filenames stay strictly in `.physgate_local/withheld.md` (never staged!). **Stage 5 is NOT complete until Residual Limitations are presented to the researcher.**
 
 ### Mandatory Pre-Dispatch Approval Presentation (`🛑 GATE 4`)
 Before running ANY external preflight or audit CLI, present the following table to the user and **stop immediately**:
-1. **Named Reviewer Seats & Jailed Clerk Seat**: For every reviewer **AND the Clerk**, list CLI tool, model ID, base family, remote provider or local/self-hosted endpoint, and whether the OS read-jail (`sandbox-exec` / `bwrap`) is active (noting explicitly that Codex `-s read-only`, Grok plan mode, and OpenCode plan mode are write controls only and do not confine reads by themselves);
-2. **Exact Per-Seat Staged File List + SHA-256 Hashes**: Every file path and SHA-256 hash to be copied into each seat's `$STAGE_DIR` (and for the Clerk: `raw_reviewer_*.md`, scrubbed `REVIEW_BOARD_STAGED.md` containing zero private paths or withheld filenames, and sanitized `SPEC.md` only);
+1. **Named Reviewer Seats & Jailed Clerk Seat**: For every reviewer **AND the Clerk**, list CLI tool, model ID, base family, remote provider or offline local endpoint, and whether the OS read-jail (macOS `sandbox-exec`, Linux `bwrap`, or Windows WSL2+`bwrap`/Sandbox/container) is active (noting explicitly that Codex `-s read-only`, Grok plan mode, and OpenCode plan mode are write controls only and do not confine reads by themselves);
+2. **Exact Per-Seat Staged File List + SHA-256 Hashes**: Every file path and SHA-256 hash to be copied into each seat's `$STAGE_DIR` (confirming sanitized `SPEC.md` and `PC-XX` tests are included; and for the Clerk: `raw_reviewer_*.md`, scrubbed `REVIEW_BOARD_STAGED.md` containing zero private paths or withheld filenames, and sanitized `SPEC.md` only);
 3. **Withheld Categories Summary** *(human-only display at `GATE 4`; filenames kept in `.physgate_local/withheld.md` and NEVER printed into provider prompts or staged boards!)*;
-4. **Declared Audit Scope (`Full Literature/Data Audit` vs. `Limited Contract+Code Audit`)**;
-5. **Mandatory Warning & Sign-Off Request**: Include this exact warning: **"`cd`, `-C`, and `--cwd` do not stop absolute paths or `..`. These CLIs transmit every path the OS user can read unless the OS read-jail above is actually active."** Ask the user to explicitly approve the named reviewer & Clerk providers, exact hashed files, OS jail posture, and audit scope—or trim/redact/switch to local models.
+4. **Declared Audit Scope (`Full Literature/Data Audit` | `Limited Contract+Code Audit` | `Limited Contract+Tests Audit (No Solver Code)`)**;
+5. **Mandatory Warning & Sign-Off Request**: Include this exact warning: **"`cd`, `-C`, and `--cwd` do not stop absolute paths or `..`. These CLIs transmit every path the OS user can read unless the OS read-jail above is actually active."** Ask the user to explicitly approve the named reviewer & Clerk providers, exact hashed files, OS jail posture, and exact audit scope—or trim/redact/switch to offline local models.
 - **Stop immediately and wait for explicit user approval.**
 
 ---
@@ -84,7 +85,13 @@ For **each approved reviewer seat** (and separately for the Clerk), enforce ALL 
      ```bash
      # Usage: bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" "$STAGE_DIR" --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" "$CLI_BIN_DIR" --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir "$STAGE_DIR" <cli-command>
      ```
-   - **Fail-Closed Rule**: If the OS read-jail cannot be constructed and **any Restricted path exists on the machine**, **abort remote CLI dispatch** (use an offline local/self-hosted model with outbound networking disabled, or stop).
+   - **Windows (WSL2 + `bwrap`, Windows Sandbox, or Read-Only Container)**:
+     ```powershell
+     # Option A: Run inside WSL2 using the Linux bwrap profile above (staging inside WSL2 /tmp, never /mnt/c/<project_root>).
+     # Option B: Read-only container mounting ONLY $STAGE_DIR and a single auth file (zero mount of <project_root> or %USERPROFILE%):
+     # docker run --rm --mount type=bind,source=$STAGE_DIR,target=/work,readonly --mount type=bind,source=$CLI_AUTH_FILE,target=/auth,readonly -w /work <cli-image> <cli-command>
+     ```
+   - **Fail-Closed Rule (Applies to ALL Private Directories)**: Whenever **any private directory (`.physgate_local/`, `.physgate_reviews/`) OR any Restricted path exists on the machine**—which includes every live PhysGate run—if the OS read-jail cannot be constructed on macOS, Linux, or Windows, **STOP remote CLI dispatch immediately** (use an offline local/self-hosted model with outbound networking disabled, or abort).
 4. **CLI-Specific Controls Inside the OS Jail** (recommended timeout `300s`–`600s`; `rm -rf "$STAGE_DIR"` immediately after archiving raw output; every output file stays in `$STAGE_DIR` or parent-shell stdout redirection):
    - **Claude Code CLI** (add Claude's native path lock inside the OS jail; pass `--bare` only if user auth works without OAuth): `(cd "$STAGE_DIR" && <os-jail> claude -p --permission-mode plan --tools "Read,Grep,Glob" --settings '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}' --output-format json < review_prompt.txt) > ".physgate_reviews/raw_reviewer_C.json"` (extract `d["result"]` to `.physgate_reviews/raw_reviewer_C.md`)
    - **Codex CLI** (`-s read-only` write control inside OS jail; capture stdout in parent shell so `$STAGE_DIR` stays read-only): `<os-jail> codex exec -s read-only -C "$STAGE_DIR" -m "<model_id>" - < "$STAGE_DIR/review_prompt.txt" > ".physgate_reviews/raw_reviewer_B.md"`
@@ -129,7 +136,7 @@ Main AI **must not summarize critiques of its own code**, and **a host sub-agent
   1. **Mandatory Physics Test Suite Fixes** (verbatim quotes of rubber-stamp, stale-cache, loose tolerance, or coverage gaps);
   2. **Mandatory Scientific Code & Physics Logic Fixes** (`Fatal / Major / Minor`; 100% retention including single-reviewer findings; tag any Fatal/Major lacking a counterexample or line-level derivation as **`unproven`**—keep the verbatim quote without deleting it, and do NOT promote it to a mandatory fix; tag any dimension lacking `file:line` citations as **`not examined`**);
   3. **Verbatim Side-by-Side Disagreements** (quote conflicting seats side by side);
-  4. **Residual Limitations Disclosure (Section 4.4 — Mandatory Before Stage 5 Completes)**: Populate Section 4.4 using ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`) and state the exact `GATE 4` scope label (`Full Literature/Data Audit` vs. `Limited Contract+Code Audit`). **Stage 5 is NOT complete until Residual Limitations are presented to the researcher.**
+  4. **Residual Limitations Disclosure (Section 4.4 — Mandatory Before Stage 5 Completes)**: Populate Section 4.4 using ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `solver-code`, `none`) and state the exact `GATE 4` scope label (`Full Literature/Data Audit` | `Limited Contract+Code Audit` | `Limited Contract+Tests Audit (No Solver Code)`). **Stage 5 is NOT complete until Residual Limitations are presented to the researcher.**
 
 ---
 
