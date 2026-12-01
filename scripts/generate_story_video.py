@@ -297,23 +297,23 @@ def scene_3_audit(t: float) -> Image.Image:
 
     # Approved minimal manifest strip
     draw.rounded_rectangle((282, 312, 636, 442), radius=12, fill=(11, 19, 35, 255), outline="#38BDF8", width=1)
-    r_hdr = "User-Approved Minimal Manifest Only:"
+    r_hdr = "Only Approved Staged Copies:"
     draw.text((298, 324), r_hdr, fill="#7DD3FC", font=get_font(13, bold=True))
-    r_items = ["SPEC.md + TICKETS.md + Solver Code", "PC-01..N Tests (Private logs withheld)"]
+    r_items = ["Sanitized SPEC.md + Solver Code", "PC-01..N Tests (OS-jailed staging dir)"]
     for i, it in enumerate(r_items):
         draw_status_badge(img, True, 298, 356 + i * 38, 20)
         draw.text((326, 356 + i * 38), it, fill="#E2E8F0", font=get_font(12, bold=True))
 
-    # Right Box: Claude's Non-Voting Clerk Sub-Agent -> REVIEW_BOARD.md
+    # Right Box: Jailed Non-Voting Clerk -> REVIEW_BOARD.md
     draw.rounded_rectangle((672, 52, 932, 460), radius=18, fill=(28, 22, 18, 255), outline="#D97757", width=2)
-    draw_brand_nametag(img, draw, "claude", "Claude's Clerk", 690, 66, "#FDBA74")
-    k_sub = "Main AI's Sub-Agent (Non-Voting)"
+    draw.text((690, 68), "Jailed Clerk (Non-Voting)", fill="#FDBA74", font=get_font(15, bold=True))
+    k_sub = "Reads Staged Board Only"
     draw.text((690, 96), k_sub, fill="#FDE68A", font=get_font(12, bold=True))
     draw_sprite(draw, "clerk", 756, 126 + bob, scale=5)
     draw.rounded_rectangle((690, 214, 914, 442), radius=12, fill=(15, 20, 32, 255), outline="#F59E0B", width=1)
     rb_hdr = "Review Board\n(REVIEW_BOARD.md)"
     draw.text((706, 228), rb_hdr, fill="#FDE68A", font=get_font(13, bold=True))
-    rb_pts = ["Quotes verbatim", "Full vs Limited scope", "Lists residual limits"]
+    rb_pts = ["Quotes verbatim", "Tags unproven claims", "Lists residual limits"]
     for i, pt in enumerate(rb_pts):
         if t >= i * 0.22:
             draw_status_badge(img, True, 706, 294 + i * 44, 20)
@@ -322,12 +322,12 @@ def scene_3_audit(t: float) -> Image.Image:
 
 
 def scene_4_delivery(t: float) -> Image.Image:
-    """t in [0, 1]: Fix + Delta Re-Audit + Researcher Final Check + Physics Constraints Re-Run [✓]."""
-    hdr = "Act 4 · Delta Audit, Researcher Sign-Off & Physics Verified"
+    """t in [0, 1]: Fix + Hash-Gated Re-Audit + Researcher Reads Code & Holdouts [✓]."""
+    hdr = "Act 4 · Re-Audit, You Read Code & Private Holdouts"
     img, draw = base_canvas(3, hdr, 0.75 + t * 0.25)
     hop = abs(int(6 * math.sin(t * math.tau * 2)))
 
-    # Top Stage: All 3 Official-Icon Mascots + Researcher Celebrating
+    # Top Stage: All 3 Official-Icon Mascots + Researcher
     draw.rounded_rectangle((28, 52, 932, 246), radius=18, fill=(13, 33, 29, 255), outline="#22C55E", width=2)
     cast_y = 108 - hop
 
@@ -345,9 +345,9 @@ def scene_4_delivery(t: float) -> Image.Image:
 
     # Bottom 3 Green-Badge Conceptual Completion Cards (Zero case-study data!)
     cards = [
-        ("Cross-Family Remediation", "Claude fixes issues & passes", "mandatory delta blind review"),
-        ("Researcher Final Sign-Off", "Human inspects full process &", "adds any missed edge conditions"),
-        ("Physics Tests Verified", "All PC-01, PC-02... tests re-run", "with real pass logs attached"),
+        ("Hash-Gated Re-Audit", "Fix proven defects & re-run", "OS-jailed blind bug hunt"),
+        ("You Read the Code", "Inspect equation->line map", "& 6-col library-call table"),
+        ("Private Holdout Tests", "Run off-AI extreme cases &", "sign off in your own words"),
     ]
 
     for i, (ct, l1, l2) in enumerate(cards):

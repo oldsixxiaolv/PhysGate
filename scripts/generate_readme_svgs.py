@@ -442,17 +442,17 @@ def build_workflow_svg() -> str:
     wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
     a2_foot = "Merge & Pass Physics Tests"
 
-    a3_tag, a3_t = "ACT 3", "Approved 3-Family Audit"
+    a3_tag, a3_t = "ACT 3", "OS-Jailed Adversarial Hunt"
     a3_ex = "Claude Excluded"
-    a3_clerk_l1, a3_clerk_l2 = "Claude's", "Clerk Sub"
-    a3_raw = "Approved Minimal Files · Check Tests"
-    a3_foot1 = "Claude's Clerk Sub-Agent Quotes"
+    a3_clerk_l1, a3_clerk_l2 = "Jailed", "Clerk"
+    a3_raw = "Only Approved Staged Copies"
+    a3_foot1 = "Jailed Clerk Reads Staged Board"
     a3_foot2 = "Verbatim + Limits -> REVIEW_BOARD"
 
-    a4_tag, a4_t = "ACT 4", "Delta Audit & Final Sign-Off"
-    a4_b1 = "Fix + Cross-Family Delta Audit"
-    a4_b2 = "Researcher Adds Edge Conditions"
-    a4_foot = "Re-Run Physics Tests -> Verified"
+    a4_tag, a4_t = "ACT 4", "Re-Audit & You Read Code"
+    a4_b1 = "Hash-Gated Re-Audit (OS-Jailed)"
+    a4_b2 = "You Read Code + Private Holdouts"
+    a4_foot = "Fresh Physics Checks + Human Sign-Off"
 
     guard = "FAIL-CLOSED SAFETY RAIL: Reviewer Disconnect, Timeout, or Same/Unknown Model Family  -->  ABORT IMMEDIATELY (Zero Roleplay)"
 
