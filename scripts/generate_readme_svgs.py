@@ -276,11 +276,11 @@ def build_hero_svg() -> str:
     kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
     title = "PhysGate"
     subtitle = "Turn AI into a Physicist"
-    tagline1 = "Stop AI from guessing hidden assumptions or faking self-passing tests."
-    tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Constraints -> 3-Family Blind Audit."
+    tagline1 = "Reduce AI guessing hidden assumptions or faking self-passing tests."
+    tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Restrictions -> OS-Jailed Audit."
     p1 = "Q1/Q2/Q3 Dual-Version Q&A"
     p2 = "Automated Physics Tests"
-    p3 = "3-Family Blind Audit"
+    p3 = "OS-Jailed 3-Family Audit"
     stage_lbl = "3 AI AGENTS  -->  1 RIGOROUS PHYSICIST"
     c1_role = "Main AI"
     c2_role = "Auditor A"
@@ -289,7 +289,7 @@ def build_hero_svg() -> str:
     phys_title = "AI Physicist"
     phys_sub1 = "Asks edge conditions first"
     phys_sub2 = "Obeys conservation laws"
-    foot = "Model-agnostic (Claude, Gemini, Codex, MiniMax, DeepSeek...)  ·  Fail-closed review"
+    foot = "Model-agnostic (Claude, Gemini, Codex, DeepSeek, MiniMax, Qwen...)  ·  Fail-closed"
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" width="100%" role="img" aria-label="{escape(title)} — {escape(subtitle)}">
   <defs>
@@ -351,7 +351,7 @@ def build_hero_svg() -> str:
       {render_status_badge(True, 253, 9, 18)}
       <text x="278" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p2)}</text>
 
-      <rect x="468" y="0" width="210" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      <rect x="468" y="0" width="218" height="36" rx="10" fill="#132238" stroke="#334155"/>
       {render_status_badge(True, 477, 9, 18)}
       <text x="502" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p3)}</text>
     </g>
@@ -359,7 +359,7 @@ def build_hero_svg() -> str:
     <text x="2" y="268" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.2">{escape(foot)}</text>
   </g>
 
-  <!-- Right Stage: 3 AI Agents Above -> Converging Through PhysGate -> 2D Pixel Physicist Below -->
+  <!-- Right Stage: 3 AI Agents Above -> Converging Through PhysGate -> AI Physicist Below -->
   <g transform="translate(756, 22)">
     <rect x="0" y="0" width="414" height="360" rx="20" fill="#0E172A" stroke="#293B5C" stroke-width="1.5"/>
     <text x="207" y="25" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.6">{escape(stage_lbl)}</text>
@@ -402,7 +402,7 @@ def build_hero_svg() -> str:
     <rect x="116" y="191" width="182" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-width="1.3"/>
     <text x="207" y="207" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.5" font-weight="800">{escape(gate_pill)}</text>
 
-    <!-- Bottom Pedestal: 2D Pixel Physicist + Pixel Chalkboard -->
+    <!-- Bottom Pedestal: AI Physicist + Pixel Chalkboard -->
     <g transform="translate(16, 232)">
       <rect x="0" y="0" width="382" height="114" rx="15" fill="#0D231E" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.5"/>
 
@@ -412,7 +412,7 @@ def build_hero_svg() -> str:
       <text x="24" y="53" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.0" font-weight="700">δE  = 0</text>
       <line x1="24" y1="63" x2="78" y2="63" stroke="#86EFAC" stroke-width="2"/>
 
-      <!-- 2D Pixel Physicist Sprite (Lab Coat + Cyan Glasses + Wild Silver Hair) -->
+      <!-- AI Physicist Sprite (Lab Coat + Cyan Glasses + Wild Silver Hair) -->
       <ellipse cx="132" cy="99" rx="28" ry="5" fill="#06120F" opacity="0.7"/>
       {render_sprite("physicist", 98, 18, scale=5.4, anim_cls="bob-p")}
 
@@ -664,8 +664,8 @@ def build_workflow_svg() -> str:
 
 
 def build_protocol_flowchart_svg() -> str:
-    """Build a crisp, large-type 7-stage end-to-end PhysGate v0.4.0 protocol flowchart."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.4.0 End-to-End 7-Stage Protocol Flowchart">
+    """Build a crisp, large-type 7-stage end-to-end PhysGate v1.0.0 protocol flowchart."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v1.0.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070C18"/>
@@ -716,7 +716,7 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== HEADER ==================== -->
   <rect x="32" y="18" width="332" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
-  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v0.4.0  ·  MANUAL ONLY (/physgate)</text>
+  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v1.0.0  ·  MANUAL ONLY (/physgate)</text>
   <text x="32" y="70" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="23" font-weight="800">End-to-End 7-Stage Physics-Gated Protocol</text>
 
   <!-- Header Legend Chips (2x2 clean right-aligned grid, zero overflow) -->

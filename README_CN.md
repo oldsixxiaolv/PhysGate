@@ -6,6 +6,7 @@
 
 <br/>
 
+[![Release: v1.0.0](https://img.shields.io/badge/版本-v1.0.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Trigger: Manual Only](https://img.shields.io/badge/唤醒口令-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
 
@@ -34,8 +35,19 @@
 ## 端到端 7 阶段协议总流程图
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.4.0 端到端 7 阶段协议总流程图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v1.0.0 端到端 7 阶段协议总流程图" />
 </p>
+
+## 写给读者的话
+
+### 本技能适用者
+1. **你已经有完善的物理模型**：手头已有明确、具体的数学物理模型与公式，现在需要用代码准确实现。
+2. **希望减少 AI 科研时无视物理条件的“拍脑袋”写代码**：尽量减少 AI 写代码时忽略量纲、边界条件与物理守恒律的问题。
+
+### 使用建议（Tips）
+1. **聚焦科研小问题，不要套给大型工程**：我们做科研时往往探索居多，想到一个方向就先解决一个小问题。请不要把本技能直接套在一个庞大的工程项目上（那不符合科研的本质），而是用它把你的具体想法落成代码，让 AI 严格遵守物理规则。
+2. **敏感数据建议把主 AI 设成本地模型**：如果你手头有敏感数据又想用 AI 做科研，建议将**主 AI 设置为本地模型**——因为本技能里的主 AI 大部分时候都需要接触核心数据，否则整个流程就失去了意义（其中有些环节正是专门为本地模型设计的）。当然，如果你的数据隐私要求没有那么高，也完全可以用本技能，主体流程是一样的，只不过少了很多限制条件，相信你能用得更加顺手。
+3. **不必非要订阅 Gemini、GPT 或 Claude**：像 **DeepSeek**、**MiniMax**、**Qwen** 等模型也都是非常好的选择；再配合 **`cc-switch`** 切换一下模型，只要保证主 AI 和审稿 AI 使用**不同家族的模型**，就能取得很好的交叉审核效果。
 
 <details>
 <summary><b>展开查看图中核心文件与缩写全称说明（<code>QA_RAW.md</code> / <code>SPEC.md</code> / <code>PC-01…</code> / <code>REVIEW_BOARD.md</code>）</b></summary>
@@ -45,7 +57,7 @@
 | 文件 / 缩写 | 完整全称与作用说明 |
 | :--- | :--- |
 | **`.physgate_local/QA_RAW.md`** | **私密本地问答/决策记录（默认不入 Git、不外发）** — 本地记录每一道 `Q1, Q2, Q3…`（均含**专业版 + 浅显版**、零诱导选项）与你的拍板结论（支持逐字记录或脱敏决策记录），默认本地忽略且不发送给外部厂商。 |
-| **`SPEC.md`** | **脱敏最终任务契约** — 写代码前冻结脱敏且自洽的双版研究思路、`Public`/`Sanitized` 来源锚点、排除路线与物理红线；完成任何远程审稿前必须脱敏带上，做不到则停止远程派发。 |
+| **`SPEC.md`** | **脱敏最终任务契约** — 写代码前冻结脱敏且自洽的双版研究思路、`Public`/`Sanitized` 来源锚点、排除路线与物理约束条件；完成任何远程审稿前必须脱敏带上，做不到则停止远程派发。 |
 | **`PC-01, PC-02, …`** | **物理约束自动测试** — 将质量/能量守恒、量纲一致、非负与渐近极限写成强制新鲜运行的非自证测试（涉密时用合成/公开夹具）；完成任何远程审稿前必须脱敏带上，做不到则停止远程派发。 |
 | **`TICKETS.md`** | **垂直 Worktree 切片（2～4 个切片）** — 由主 AI（**Claude**）统筹拆解，在独立 `git worktree` 中并发开发；在把任何本地论文或数据路径交给实现子 Agent 前，须先说明其模型服务商并征得同意。 |
 | **`REVIEW_BOARD.md`** | **OS 沙盒隔离跨家族对抗找错看板（本地 Git 忽略）** — 派出前须在 `🛑 GATE 4` 获你批准**具名审稿与隔离书记员厂商**、**精确单席脱敏文件与 SHA-256 哈希**、**OS 只读沙盒状态**与**完整/有限审核范围**；独立隔离**书记员**（非宿主子 Agent）仅读取脱敏暂存看板、标注 `unproven` 无证据指控，并披露封闭枚举**残留限制**后 Stage 5 才算完成。 |
@@ -91,19 +103,19 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 ---
 
-## 三家族跨模型盲审团
+## 三家族跨模型对抗审计团
 
 $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{Family}(\text{Auditor B})$$
 
 | 席位与官方标识 | 是否参审 | OS 隔离只读通道 | 对应前沿模型示例 | 基座家族 |
 | :--- | :---: | :--- | :--- | :--- |
 | <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 对抗找错 | `OS 隔离 Gemini CLI`（`sandbox-exec`/`bwrap`） | **Gemini 4 Carbon** | `google` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 对抗找错 | `OS 隔离 Codex CLI`（沙盒内 `-s read-only`） | **GPT-6 / Codex** | `openai` |
+| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 审计员 A** | ✅ 对抗找错 | `OS 隔离 Gemini CLI`（`sandbox-exec`/`bwrap`） | **Gemini 4 Carbon** | `google` |
+| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 审计员 B** | ✅ 对抗找错 | `OS 隔离 Codex CLI`（沙盒内 `-s read-only`） | **GPT-6 / Codex** | `openai` |
 
 > **OS 读隔离沙盒与最小披露门控（`🛑 GATE 4`）**：仅靠 `cd`、`-C`、`--cwd` 与 `--read-only` **无法阻挡绝对路径或 `..` 越界读取**。因此每位获批外部审稿人**以及独立书记员**（严禁用宿主子 Agent）必须在 **OS 级只读沙盒**（macOS `sandbox-exec` / Linux `bwrap` / Windows WSL2+`bwrap`、Windows Sandbox 或只读容器）内运行，仅放行外部独立 `$STAGE_DIR`（`mktemp -d` + `cp -L` 纯副本、零软链）与 CLI 运行时路径。**只要本机存在任何私有目录（`.physgate_local/`、`.physgate_reviews/`）或受限路径**，一旦无法建立 OS 沙盒（或核心 `SPEC.md`/`PC-XX` 无法脱敏），**一律停止远程派发**（改用关闭对外网络的断网本地模型或中止，绝不写成审稿已完成）。Stage 5 定位为**对抗式找错**（区分 `Full Literature/Data`、`Limited Contract+Code` 与未含代码的 `Limited Contract+Tests (No Solver Code)`，无反例/推导的指控标 `unproven`，无行号核验的维度标 `not examined`），绝非正确性证明——终验必须由研究者亲自阅读单模块求解代码与 6 列库函数行为表，并可运行私密 `.physgate_local/holdout/` 盲测。
 >
-> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **Grok**（`grok-4.7`）、**MiniMax**（`MiniMax M3`）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
+> **提示**：**审计员 A** 与 **审计员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **Grok**（`grok-4.7`）、**DeepSeek**、**MiniMax**（`MiniMax M3`）、**Qwen** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、审计员 A、审计员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
 
 ---
 
@@ -207,6 +219,15 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 python -m pip install -e . && python -m pytest -v
 python examples/generate_all_showcases.py
 ```
+
+---
+
+## 参与贡献（Contributing）
+
+非常欢迎大家一起完善 PhysGate！
+
+- 如果你有**物理、数学或计算机背景**，欢迎随时提交 **Issues** 和 **Pull Requests**（包括协议改进、各学科实测案例、物理约束模板或验证工具）。
+- 也同样欢迎**其他任何背景**的朋友提交 **Issues** 一起讨论、提问和分享使用体验。
 
 ---
 

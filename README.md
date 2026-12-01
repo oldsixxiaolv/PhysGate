@@ -6,6 +6,7 @@
 
 <br/>
 
+[![Release: v1.0.0](https://img.shields.io/badge/Release-v1.0.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Trigger: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
 
@@ -34,8 +35,19 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 ## End-to-End 7-Stage Protocol Flowchart
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.4.0 End-to-End 7-Stage Protocol Flowchart" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v1.0.0 End-to-End 7-Stage Protocol Flowchart" />
 </p>
+
+## A Note to Readers
+
+### Who This Skill Is For
+1. **You already have a concrete physical & mathematical model** — your governing equations and assumptions are clear, and now you need faithful, bug-free code to implement them.
+2. **You want to reduce AI "vibe-coding" in physics** — cut down on LLM hand-waving that ignores units, boundary conditions, or conservation laws.
+
+### Practical Tips
+1. **Focus on exploratory micro-problems, not monolithic projects**: Real scientific research is exploratory—you form an idea and test one focused question at a time. Don't throw a sprawling software project at PhysGate (that goes against how research actually works); use it to turn one concrete idea into code while keeping AI obedient to physical laws.
+2. **Use a local Main AI for sensitive data (and enjoy lighter friction for open work)**: If you work with confidential or unpublished data and still want AI assistance, set your **Main AI to a local model**—in most real tasks the Main AI needs access to the core data for this skill to be genuinely useful (and several steps in the protocol are designed specifically with local models in mind). If your data has lower confidentiality requirements, the core workflow stays the same with far fewer restrictions, making it even smoother to run.
+3. **No need to subscribe specifically to Gemini, GPT, or Claude**: Models such as **DeepSeek**, **MiniMax**, and **Qwen** are also strong choices, and tools like **`cc-switch`** make switching model backends effortless. As long as your Main AI and external reviewers come from **different foundation model families**, you will get strong cross-audit results.
 
 <details>
 <summary><b>What do <code>SPEC.md</code>, <code>QA_RAW.md</code>, <code>PC-01…</code>, and <code>REVIEW_BOARD.md</code> stand for?</b></summary>
@@ -45,7 +57,7 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 | Artifact / Term | Full Name & Role |
 | :--- | :--- |
 | **`.physgate_local/QA_RAW.md`** | **Private Local Q&A / Decision Log (Gitignored & Off-Provider by Default)** — records `Q1, Q2, Q3…` (`Technical + Plain`, zero choice menus) and your rulings locally (verbatim or redacted per your preference), kept out of Git and off external providers by default. |
-| **`SPEC.md`** | **Sanitized Frozen Task Specification Contract** — freezes the self-contained dual-register research design, `Public`/`Sanitized` source anchors, rejected alternatives, and physical red lines before coding (must be sanitized and included for any completed remote audit; if unsanitizable, stop remote dispatch). |
+| **`SPEC.md`** | **Sanitized Frozen Task Specification Contract** — freezes the self-contained dual-register research design, `Public`/`Sanitized` source anchors, rejected alternatives, and physics restrictions before coding (must be sanitized and included for any completed remote audit; if unsanitizable, stop remote dispatch). |
 | **`PC-01, PC-02, …`** | **Physics Constraints** — fresh-execution automated tests verifying conservation laws, dimensional consistency, physical bounds, and limiting regimes (must be sanitized with synthetic/public fixtures and included for any completed remote audit; if unsanitizable, stop remote dispatch). |
 | **`TICKETS.md`** | **Vertical Worktree Slices (`2–4` slices)** — Main AI (**Claude**) dispatches **Sub-Agents** in isolated `git worktrees` (disclosing the sub-agent's provider and obtaining user consent before passing any local paper/dataset path). |
 | **`REVIEW_BOARD.md`** | **OS-Jailed Cross-Family Adversarial Bug Hunt Board (Gitignored)** — requires explicit `GATE 4` approval of **named reviewer & jailed Clerk providers**, **exact per-seat staged files + SHA-256 hashes**, **OS read-jail posture**, and **Full vs. Limited Audit scope**; the jailed non-voting **Clerk** reads only scrubbed staged files, tags unproven findings, and surfaces closed-token **Residual Limitations** before Stage 5 closes. |
@@ -91,7 +103,7 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 ---
 
-## 3-Family Blind Review Cast
+## 3-Family Adversarial Audit Cast
 
 $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{Family}(\text{Auditor B})$$
 
@@ -103,7 +115,7 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 
 > **OS-Jailed Privacy & Minimal Disclosure (`🛑 GATE 4`)**: Because `cd`, `-C`, and `--cwd` do **not** stop absolute paths or `..`, every approved external reviewer CLI **and the Clerk** (never a host sub-agent) runs inside a deny-default **OS read-jail** (macOS `sandbox-exec`, Linux `bwrap`, or Windows WSL2+`bwrap`/Sandbox/read-only container) allowlisting only a fresh external `$STAGE_DIR` (`mktemp -d`, `cp -L` pure copies, zero symlinks) plus CLI runtime paths. **Whenever any private directory (`.physgate_local/`, `.physgate_reviews/`) OR any Restricted path exists**, if that OS jail cannot be built—or if sanitized `SPEC.md`/`PC-XX` tests cannot be produced—PhysGate **stops remote CLI dispatch** (offline local model with outbound networking disabled, or abort). Stage 5 is an **adversarial bug hunt** (tagging unproven claims `unproven` and uncited dimensions `not examined`, distinguishing `Full Literature/Data`, `Limited Contract+Code`, and `Limited Contract+Tests (No Solver Code)` scopes)—never proof of correctness—and final closure requires the researcher to read the concise solver + 6-column library-call table and optionally run private `.physgate_local/holdout/` tests.
 >
-> **Model Agnostic**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also use **Grok** (`grok-4.7`), **MiniMax** (`MiniMax M3`), **DeepSeek**, or local/self-hosted open-weight models via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or same/unknown family, PhysGate aborts immediately—zero roleplay).
+> **Model Agnostic**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also use **Grok** (`grok-4.7`), **DeepSeek**, **MiniMax** (`MiniMax M3`), **Qwen**, or local/self-hosted open-weight models via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or same/unknown family, PhysGate aborts immediately—zero roleplay).
 
 ---
 
@@ -207,6 +219,15 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 python -m pip install -e . && python -m pytest -v
 python examples/generate_all_showcases.py
 ```
+
+---
+
+## Contributing
+
+Contributions are warmly welcome!
+
+- If you have a background in **physics, mathematics, or computer science**, feel free to open **Issues** or submit **Pull Requests** (protocol improvements, new domain A/B benchmarks, constraint templates, or verification tooling).
+- Researchers, engineers, and readers from **any other background** are also very welcome to open **Issues** to share feedback, questions, or discussion.
 
 ---
 

@@ -175,7 +175,7 @@ def scene_1_qa(t: float) -> Image.Image:
     qs = [
         ("Q1", "Tech: Steady-state closure or transient evolution?", "Plain: Instant balance, or step-by-step change over time?"),
         ("Q2", "Tech: Boundary flux & input unit conventions?", "Plain: What enters/leaves the edges, and in what units?"),
-        ("Q3", "Tech: Which conservation laws & bounds must hold?", "Plain: Which physical red lines must never be broken?"),
+        ("Q3", "Tech: Which conservation laws & bounds must hold?", "Plain: Which physics restrictions must never be violated?"),
     ]
 
     thresholds = [0.06, 0.34, 0.62]
