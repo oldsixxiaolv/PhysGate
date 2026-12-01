@@ -38,11 +38,11 @@
 
 | 文件 / 缩写 | 完整全称与作用说明 |
 | :--- | :--- |
-| **`QA_RAW.md`** | **Raw Verbatim Question & Answer Log（原始问答逐字记录）** — 将主 AI 抛出的每一道 `Q1, Q2, Q3…`（均含**专业版 + 浅显版**两段、零诱导选项）与你的回答一字不改原样落盘。 |
-| **`SPEC.md`** | **Final Task Specification Contract（最终任务契约）** — 正式写代码前，将你拍板确认的双版研究思路、被排除的备选路线与物理红线原原本本固化。 |
-| **`PC-01, PC-02, …`** | **Physics Constraints（物理约束判据 #01, #02…）** — 用于检验结果是否可行的底层物理判据（如质量/能量守恒、非负与饱和上限、渐近极限），必须转化为可自动运行的测试脚本而非纸面空谈。 |
-| **`TICKETS.md`** | **Vertical Worktree Slices（2～4 个垂直任务切片）** — 由主 AI（**Claude**）统筹拆解，并派出 **Claude 子 Agent** 在各自独立的 `git worktree` 中并发开发，防止多智能体互改覆盖同一文件。 |
-| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board（独立跨家族盲审看板）** — 盲审结束后，由主 AI（**Claude**）派出的不参审**书记员子 Agent（Clerk Sub-Agent）**将各异构审稿人的批评与分歧**原话照录**汇总，严禁删减或替主 AI 辩护。 |
+| **`.physgate_local/QA_RAW.md`** | **私密本地问答/决策记录（默认不入 Git、不外发）** — 本地记录每一道 `Q1, Q2, Q3…`（均含**专业版 + 浅显版**、零诱导选项）与你的拍板结论（支持逐字记录或脱敏决策记录），默认本地忽略且不发送给外部厂商。 |
+| **`SPEC.md`** | **脱敏最终任务契约（不可移除核心）** — 写代码前冻结脱敏且自洽的双版研究思路、数据涉密分级、排除路线与物理红线；是每次盲审不可拿掉的核心契约。 |
+| **`PC-01, PC-02, …`** | **物理约束自动测试（不可移除核心）** — 将质量/能量守恒、量纲一致、非负与渐近极限写成可自动运行的非自证测试脚本（数据涉密时采用合成/公开夹具验证）。 |
+| **`TICKETS.md`** | **垂直 Worktree 切片（2～4 个切片）** — 由主 AI（**Claude**）统筹拆解，在独立 `git worktree` 中并发开发；在把任何本地论文或数据路径交给实现子 Agent 前，须先说明其模型服务商并征得同意。 |
+| **`REVIEW_BOARD.md`** | **用户审批后的跨家族盲审看板** — 派出盲审前须先在 `🛑 GATE 4` 获得你对**具名厂商、精确最小脱敏文件清单、以及完整/有限审核范围**的明确批准；由不参审**书记员子 Agent**原话照录批评并披露**残留限制（Residual Limitations）**后，Stage 5 才算完成。 |
 
 </details>
 
@@ -95,7 +95,9 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
 | <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **MiniMax**（如 **MiniMax M3**）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的其他异构大模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族则立即报错中断，严禁主 AI 模拟扮演）。
+> **隐私与最小披露门控（`🛑 GATE 4`）**：即便外部工具开启了只读模式，它读取的每个文件依然会上传至对应厂商服务器。因此 Stage 5 派出前必须停下来，列出**具名服务商**、**精确最小脱敏文件清单**（默认仅发 `SPEC.md`、`TICKETS.md`、求解代码与 `PC-XX` 测试；`.physgate_local/QA_RAW.md`、受限数据/未发表论文和原始日志默认留本地）并写明是**完整文献/数据审核**还是**有限合同+代码审核**，经你明确同意才派出；严禁把有限审核冒充为“完整物理审核已通过”，所有未核验的**残留限制**须在 `REVIEW_BOARD.md` 展示后 Stage 5 才算完成。
+>
+> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **MiniMax**（如 **MiniMax M3**）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
 
 ---
 
@@ -105,6 +107,8 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 > - **A 组 · 不使用 PhysGate ❌**：原生 `claude -p --disable-slash-commands` 直接编写代码（一字未改的原始代码完整归档为 `baseline_ai_solve.py`）。
 > - **B 组 · 使用 PhysGate ✅**：完整执行 `QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → 真实双外部跨家族只读盲审（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）→ Stage-6 返修（全部源码与盲审原文均已开源归档）。
 > - **误差究竟以什么为“正确标准”？（杜绝自判与虚假 `0.00%`）**：我们**绝不用自己的代码公式反过来给自己打分**。**案例 1** 对照独立的 `4 阶`球面差分、`5 hPa` 细网格积分与输入风场自身精确地转切变 `-∂u/∂ln p`；**案例 2** 对照国际权威海洋热力学标准 **IOC/SCOR/IAPSO TEOS-10（`gsw 3.6.23`）**；**案例 3** 对照国际权威大气库 **Unidata/UCAR `MetPy 1.7.1`**（`parcel_profile` + `virtual_temperature`）。因此，PhysGate 的最终结果依然保留了真实、诚实的物理与离散残差（`0.07%–5.97%`，如 EOS-80 与 TEOS-10 差异、随温潜热 $L_v(T)$ 与常潜热差异、2 阶与 4 阶差分截断差异），绝非强行刷出来的 `0.00%`。
+>
+> *历史公开示例存档说明*：下方 3 个算例均采用**100% 公开合成数据**，为便于同行复现与查证，将其 `QA_RAW.md` 与盲审原文作为**历史公开基准存档**保留在 `examples/` 中；在实际使用最新 PhysGate 技能时，`.physgate_local/QA_RAW.md`、原始日志及涉密数据/论文默认仅留本地、不进 Git、不发给外部服务商。
 >
 > *关于题目写法的特别说明*：下面每个案例对科研小任务采用「**大白话版 + 专业版**」双版说明，**仅是为了让非大气/海洋专业的读者也能一眼看懂题目背景**；在实际运行 `/physgate` 技能时，这种双语境格式是主 AI 用来向研究者发起 `Q1, Q2, Q3…` 开放式发问与科研设计评审的，而非复述题目。
 

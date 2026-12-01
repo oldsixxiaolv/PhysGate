@@ -212,8 +212,8 @@ def scene_2_worktrees(t: float) -> Image.Image:
     draw_sprite(draw, "claude", 222, 134 - bob, scale=5)
 
     files = [
-        ("Final Task Contract (SPEC.md)", "Research design & rejected alternatives"),
-        ("Raw Verbatim Q&A Log (QA_RAW.md)", "Every Q&A recorded word-for-word"),
+        ("Sanitized Contract (SPEC.md)", "Research design & rejected alternatives"),
+        ("Private Local Log (.physgate_local/)", "Gitignored & off-provider by default"),
         ("Physics Constraints (PC-01, PC-02...)", "Executable conservation & bound tests"),
     ]
 
@@ -272,7 +272,7 @@ def scene_3_audit(t: float) -> Image.Image:
     draw.text((76, 70), ex_t, fill="#FCA5A5", font=get_font(15, bold=True))
     draw_brand_nametag(img, draw, "claude", "Claude", 76, 118, "#FDBA74")
     draw_sprite(draw, "claude", 82, 164 + bob, scale=6)
-    ex_lines = ["No self-review!", "No summaries!", "Forwards pure raw", "file paths only."]
+    ex_lines = ["No self-review!", "No summaries!", "Dispatches approved", "minimal files only."]
     for i, ln in enumerate(ex_lines):
         draw.text((48, 276 + i * 30), ln, fill="#FECACA", font=get_font(13, bold=True))
 
@@ -295,11 +295,11 @@ def scene_3_audit(t: float) -> Image.Image:
     c_sub = "Checks for Weak Tests"
     draw.text((482, 252), c_sub, fill="#D1FAE5", font=get_font(12, bold=True))
 
-    # Raw input manifest strip
+    # Approved minimal manifest strip
     draw.rounded_rectangle((282, 312, 636, 442), radius=12, fill=(11, 19, 35, 255), outline="#38BDF8", width=1)
-    r_hdr = "Pure Raw Inputs Audited Directly:"
+    r_hdr = "User-Approved Minimal Manifest Only:"
     draw.text((298, 324), r_hdr, fill="#7DD3FC", font=get_font(13, bold=True))
-    r_items = ["Paper + QA_RAW.md + SPEC.md", "Code + Physics Constraint Test Scripts"]
+    r_items = ["SPEC.md + TICKETS.md + Solver Code", "PC-01..N Tests (Private logs withheld)"]
     for i, it in enumerate(r_items):
         draw_status_badge(img, True, 298, 356 + i * 38, 20)
         draw.text((326, 356 + i * 38), it, fill="#E2E8F0", font=get_font(12, bold=True))
@@ -313,7 +313,7 @@ def scene_3_audit(t: float) -> Image.Image:
     draw.rounded_rectangle((690, 214, 914, 442), radius=12, fill=(15, 20, 32, 255), outline="#F59E0B", width=1)
     rb_hdr = "Review Board\n(REVIEW_BOARD.md)"
     draw.text((706, 228), rb_hdr, fill="#FDE68A", font=get_font(13, bold=True))
-    rb_pts = ["Quotes verbatim", "Zero watering-down", "Preserves disagreements"]
+    rb_pts = ["Quotes verbatim", "Full vs Limited scope", "Lists residual limits"]
     for i, pt in enumerate(rb_pts):
         if t >= i * 0.22:
             draw_status_badge(img, True, 706, 294 + i * 44, 20)

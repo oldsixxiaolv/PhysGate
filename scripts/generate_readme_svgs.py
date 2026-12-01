@@ -432,8 +432,8 @@ def build_workflow_svg() -> str:
     a1_tag, a1_t = "ACT 1", "Q1, Q2, Q3 & Task Contract"
     q_hdr = "Q1 · Q2 · Q3... (No Multiple Choice)"
     q_sub = "Each Q has Technical + Plain versions"
-    a1_f1 = "Final Task Contract (SPEC.md)"
-    a1_f2 = "Raw Verbatim Q&A Log (QA_RAW.md)"
+    a1_f1 = "Sanitized Contract (SPEC.md)"
+    a1_f2 = "Private Local Log (.physgate_local/)"
     a1_f3 = "Physics Constraints (PC-01, PC-02...)"
 
     a2_tag, a2_t = "ACT 2", "Claude's Sub-Agent Worktrees"
@@ -442,12 +442,12 @@ def build_workflow_svg() -> str:
     wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
     a2_foot = "Merge & Pass Physics Tests"
 
-    a3_tag, a3_t = "ACT 3", "3-Family Read-Only Audit"
+    a3_tag, a3_t = "ACT 3", "Approved 3-Family Audit"
     a3_ex = "Claude Excluded"
     a3_clerk_l1, a3_clerk_l2 = "Claude's", "Clerk Sub"
-    a3_raw = "Raw Paths Only · Check Code & Tests"
+    a3_raw = "Approved Minimal Files · Check Tests"
     a3_foot1 = "Claude's Clerk Sub-Agent Quotes"
-    a3_foot2 = "Verbatim -> REVIEW_BOARD.md"
+    a3_foot2 = "Verbatim + Limits -> REVIEW_BOARD"
 
     a4_tag, a4_t = "ACT 4", "Delta Audit & Final Sign-Off"
     a4_b1 = "Fix + Cross-Family Delta Audit"

@@ -82,7 +82,7 @@ git rev-parse --verify HEAD
   ```bash
   git worktree add -b physgate/t1-<slug> .worktrees/t1-<slug> physgate/<task-slug>
   ```
-- **Local Untracked / Restricted Data**: Because `git worktree` only checks out committed tracked files, local untracked datasets (`data/`) or reference PDFs (`refs/*.pdf`) remain outside the worktree. Pass their local paths only to local execution slices that need to run on them—**never commit confidential datasets or unpublished papers into Git**, and require each slice sub-agent to write code and synthetic-fixture tests **only inside its assigned worktree** and commit to its slice branch.
+- **Local Untracked / Restricted Data & Sub-Agent Provider Disclosure**: Because `git worktree` only checks out committed tracked files, local untracked datasets (`data/`) or reference PDFs (`refs/*.pdf`) remain outside the worktree. **Before passing any local paper or dataset path to an implementation sub-agent, explicitly identify which model/provider executes that sub-agent and obtain the user's consent** (since a sub-agent reading a local file can transmit its contents to that provider prior to Stage 5). If a file is restricted, do **not** pass its path to any unapproved provider—supply only sanitized equations/schema via `SPEC.md` and synthetic test fixtures, never commit confidential data into Git, and require each slice sub-agent to write code and tests **only inside its assigned worktree** and commit to its slice branch.
 - Merge completed slice branches back into `physgate/<task-slug>` in `TICKETS.md` dependency order, resolve any conflicts cleanly, and remove temporary worktrees (`git worktree remove .worktrees/t1-<slug>`).
 
 ---
