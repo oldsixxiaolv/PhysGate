@@ -80,9 +80,9 @@ For **each approved reviewer seat** (and separately for the Clerk), enforce ALL 
      SANDBOX_PROFILE="(version 1)(deny default)(allow network*)(allow process*)(allow mach-lookup)(allow file-read* (subpath \"${STAGE_DIR}\") (subpath \"/usr\") (subpath \"/bin\") (subpath \"/System\") (subpath \"/Library\") (subpath \"${CLI_BIN_DIR}\") (literal \"${CLI_AUTH_FILE}\"))"
      # Usage: sandbox-exec -p "$SANDBOX_PROFILE" <cli-command>
      ```
-   - **Linux (`bwrap` deny-default bind-mount)**:
+   - **Linux (`bwrap` deny-default bind-mount — binds `$STAGE_DIR` at the exact same path so all CLI templates work verbatim)**:
      ```bash
-     # Usage: bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" /work --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" /cli --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir /work <cli-command>
+     # Usage: bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" "$STAGE_DIR" --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" "$CLI_BIN_DIR" --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir "$STAGE_DIR" <cli-command>
      ```
    - **Fail-Closed Rule**: If the OS read-jail cannot be constructed and **any Restricted path exists on the machine**, **abort remote CLI dispatch** (use an offline local/self-hosted model with outbound networking disabled, or stop).
 4. **CLI-Specific Controls Inside the OS Jail** (recommended timeout `300s`–`600s`; `rm -rf "$STAGE_DIR"` immediately after archiving raw output; every output file stays in `$STAGE_DIR` or parent-shell stdout redirection):
