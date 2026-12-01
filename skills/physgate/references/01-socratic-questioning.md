@@ -1,6 +1,6 @@
-# 01 — Dual-Register Socratic Questioning, Research Design Review & Private Local Logging (Stage 1 & Stage 2)
+# 01 — Dual-Register Socratic Questioning, Disclosure Triage & Private Local Logging (Stage 1 & Stage 2)
 
-This reference defines the exact execution protocol for **Stage 1 (Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and **private local evidence logging under `.physgate_local/`**.
+This reference defines the exact execution protocol for **Stage 1 (Disclosure Triage & Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and **private local evidence logging under `.physgate_local/`**.
 
 > **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`, `.physgate_local/QA_RAW.md`) intact.
 
@@ -13,9 +13,10 @@ Inspired by Matt Pocock's `/grill-me` (decision-tree frontier exploration), adap
 1. **No Recommended Answers, No Multiple-Choice, No Inline Binary Menus**:
    - Never provide a "Recommended answer" that lets the user rubber-stamp "yes/agreed", never present A/B/C menus, and **never embed `(a) ... or (b) ...` preset binary choices inside the question stem to nudge the user**.
    - **Correct practice**: Pose direct, focused, open-ended scientific/engineering questions (asking the user to specify a physical definition, approximation, boundary rule, or discretization convention, while objectively explaining which physical terms or truncation accuracy that choice affects), and ask the user to answer **item by item in their own words**.
-2. **AI Reads Facts; Humans Make Scientific Decisions**:
-   - Objective facts explicitly stated in the user's reference papers (PDF/Markdown/code/data headers) must be read and understood by Main AI first—never quiz the user on surface facts already printed in the paper.
-   - Any scientific judgment—scope boundaries, equation variants, physical approximations, initial/boundary conditions, unit conventions, resolution matching, missing-data rules, and **confidentiality/disclosure restrictions**—must be put to the user for decision.
+2. **Classify Disclosure BEFORE Opening Files; AI Reads Approved Facts, Humans Make Decisions**:
+   - **Never open workspace PDFs, datasets, or logs before the user classifies their disclosure class** (on a cloud-hosted Main AI, reading a workspace file already uploads its bytes to the host model provider!).
+   - Until the user marks a workspace file as `Public` or `Sanitized` (or explicitly approves Main AI's host provider to read it), work **only** from text, equations, or schema the user pasted directly into the chat.
+   - Once the user clears a reference/dataset for reading, read its objective facts thoroughly yourself—never quiz the user on surface facts printed in cleared papers. Any scientific judgment (scope boundaries, equation variants, approximations, boundary/initial conditions, unit conventions, resolution matching, missing-data rules) must be put to the user for decision.
 3. **Frontier Rounds & Convergence**:
    - Each round asks only independent open questions whose prerequisites are already clear (typically 2–5 questions per round, numbered `Q1`, `Q2`, ...); downstream questions that depend on this round's answers wait for the next round.
    - **Anti-Interrogation Rule**: Only ask about unresolved branches that genuinely change the equations, numerical implementation, disclosure boundaries, or acceptance criteria—never nitpick trivial variable names. A well-scoped micro-task normally converges in **1–3 rounds**. If more than 4 rounds are still unconverged, the initial scope is too broad; help the user carve out the smallest self-contained sub-task first.
@@ -37,31 +38,30 @@ Every single question presented to the user must include both blocks below, with
 
 ---
 
-## 3. Conflict Detection, Confidentiality Check & Hidden-Assumption Probing
+## 3. Disclosure Triage, Conflict Detection & Hidden-Assumption Probing
 
-After every user reply, Main AI must cross-check the user's statements against **the reference literature, dimensional analysis, and observed input data properties**. If any trigger fires, **you must open another questioning round—never silently fill in missing assumptions**:
+### Trigger A: Mandatory Round-1 Disclosure & Host-Provider Boundary Check (Before Any File Read)
+In **Stage 1 Round 1**, before calling `Read` on any workspace paper PDF, dataset, or log, explicitly ask the researcher:
+1. **Disclosure Classification per File**: Which workspace papers, datasets, scripts, or logs are **`Public / Sanitized`** vs. **`Restricted — Local-Only`**? Clarify honestly that **Main AI's own host provider sees the active chat** ("off-provider" means never sent to *other* providers; if a file is restricted even from Main AI's cloud host, Main AI must **not** open it—work from researcher-supplied sanitized equations/excerpts or switch to a local model).
+2. **Local Decision Log Mode**: Whether to maintain a **private local verbatim log** (`.physgate_local/QA_RAW.md`) or a **redacted local decision log** (recording only numbered questions and sanitized scientific rulings, omitting raw chat prose and local paths).
+   - Note: If the researcher later chooses to export an optional redacted summary (`QA_REVIEW.md`), it **never replaces** `.physgate_local/QA_RAW.md` and **never overrides `SPEC.md`** as the governing review authority.
 
-### Trigger A: Potential Conflict with Reference Literature
-- **Validity-Regime Conflict**: The cited equation relies on a specific validity domain (e.g., dimensionless number range, dilute/dense approximation, isotropy, hydrostatic balance, liquid-only / no ice phase) that the user's application may violate.
-- **Unit & Dimensional Conflict**: Input data units clash with the dimensional system hardwired into empirical formula coefficients (e.g., $^\circ\text{C}$ vs. $\text{K}$, $\text{hPa}$ vs. $\text{Pa}$, mixing ratio $\text{g kg}^{-1}$ vs. $\text{kg kg}^{-1}$, sign conventions for fluxes or pressure gradients).
-- **Physical Boundary Conflict**: The user's integration limits, clipping thresholds, or initial/boundary conditions could trigger singularities, division by zero, complex roots, or conservation violations.
+### Trigger B: Potential Conflict with Reference Literature (After Cleared Sources Are Read)
+Cross-check every user reply against cleared literature, dimensional analysis, and observed input properties. Open another questioning round whenever you spot:
+- **Validity-Regime Conflict**: Cited equations assume a specific validity domain (dimensionless regime, dilute/dense limit, isotropy, hydrostatic balance, liquid-only) that the task may violate.
+- **Unit & Dimensional Conflict**: Input units clash with empirical formula coefficients ($^\circ\text{C}$ vs. $\text{K}$, $\text{hPa}$ vs. $\text{Pa}$, $\text{g kg}^{-1}$ vs. $\text{kg kg}^{-1}$, flux sign conventions).
+- **Physical Boundary Conflict**: Integration limits, clipping thresholds, or boundary conditions could cause singularities, division by zero, complex roots, or conservation violations.
 
-**How to Probe Conflicts (Open Ruling, No Binary Menu)**: Objectively state how the user's statement `[quote user's exact words]` conflicts mathematically or physically with `[paper, Eq./page]`'s `[premise/units/validity domain]`, explain the concrete physical consequences of each, and ask in **Technical + Plain-Language** format for the exact physical convention and unit conversion rule to adopt.
+**How to Probe Conflicts (Open Ruling, No Binary Menu)**: Objectively state how `[quote user's exact words]` conflicts mathematically or physically with `[paper, Eq./page]`'s `[premise/units/validity domain]`, explain the concrete physical consequences of each, and ask in **Technical + Plain-Language** format for the exact convention to adopt.
 
-### Trigger B: Unspecified Hidden Assumptions
-Actively audit and ask about the following high-frequency "silent assumptions" whenever relevant and not yet explicitly decided by the user:
+### Trigger C: Unspecified Hidden Assumptions
+Actively probe these high-frequency "silent assumptions" whenever relevant and undecided:
 - **Temporal Evolution**: Steady-state ($\partial/\partial t = 0$) or transient evolution? Relationship between time step and physical relaxation timescale?
-- **Mechanical / Thermodynamic Approximations**: Hydrostatic vs. non-hydrostatic? Adiabatic vs. diabatic (pseudoadiabatic vs. reversible adiabatic)? Linearized perturbation vs. full nonlinear terms? Ideal gas / incompressible / Boussinesq approximation?
-- **Spatiotemporal Resolution & Discretization**: What are the temporal cadence and horizontal/vertical grid spacings? How are sub-grid interfaces (e.g., buoyancy zero-crossings, phase boundaries, mixed-layer tops) located and interpolated? Which quadrature/differentiation scheme is used?
-- **Missing Values, Singularities & Extreme Regimes**: How should NaNs, small supersaturation noise, no-solution regimes, or multi-layer crossing inversions be clamped, segmented, or signaled?
+- **Mechanical / Thermodynamic Approximations**: Hydrostatic vs. non-hydrostatic? Adiabatic vs. diabatic (pseudoadiabatic vs. reversible)? Linearized perturbation vs. full nonlinear terms? Ideal gas / incompressible / Boussinesq approximation?
+- **Spatiotemporal Resolution & Discretization**: Temporal cadence, horizontal/vertical grid spacings, sub-grid interface interpolation (e.g., buoyancy zero-crossings, phase boundaries), quadrature/differentiation stencils?
+- **Missing Values, Singularities & Extreme Regimes**: How should NaNs, supersaturation noise, no-solution regimes, or multi-layer inversions be clamped, segmented, or signaled?
 
-### Trigger C: Data Confidentiality & External-Provider Disclosure Boundaries (Mandatory in Round 1)
-Before writing code or exposing any local path to sub-agents or external reviewers, explicitly ask the researcher in **Stage 1 Round 1**:
-- Which supplied papers, datasets, scripts, or logs are **Restricted / Confidential** (must stay local-only and never be sent to any remote provider) vs. **Public / Sanitized**;
-- Whether the researcher prefers a **private local verbatim log** (`.physgate_local/QA_RAW.md`) or a **redacted decision log** (capturing only sanitized scientific rulings, omitting raw chat prose or local paths).
-- Note: If the user later chooses to export an optional sanitized summary (`QA_REVIEW.md`) for reviewers, it **never replaces** the local `.physgate_local/QA_RAW.md` and **never overrides `SPEC.md`** as the governing review contract.
-
-**Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every literature conflict, hidden assumption, and confidentiality boundary has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
+**Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every disclosure boundary, literature conflict, and hidden assumption has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
 
 ---
 
@@ -89,16 +89,18 @@ Once Main AI fully understands the user's intent with zero unresolved hidden ass
 
 ---
 
-## 5. Private Local Evidence Logging (Out of Git & Off-Provider by Default)
+## 5. Stage-1 Ignore Hygiene & Private Local Evidence Logging (Out of Git & Off-Provider by Default)
 
-Keeping a local decision record protects scientific continuity against long-session context compaction **without** committing private chat logs to Git or disclosing unredacted transcripts to external model providers:
+To prevent accidental commits by `git add -A`, `git commit -a`, or IDE auto-staging **between Stage 1 and Stage 4**, ignore rules MUST be installed in **Stage 1 before the very first log write**:
 
-1. **Private Local Storage (Gitignored & Off-Provider by Default)**:
-   - Store the Q&A record strictly inside `.physgate_local/QA_RAW.md` (never tracked in Git and never included in external reviewer manifests unless the user explicitly sanitizes and approves it at `🛑 GATE 4`).
-   - **Redacted Mode Supported**: If the researcher prefers not to retain raw chat prose on disk, maintain a **redacted local decision log** (`.physgate_local/QA_RAW.md`) recording only numbered questions (`Q1`, `Q2`, ...) and sanitized scientific rulings, stripping personal remarks, credentials, and confidential file paths.
-2. **Real-Time Append-Only Discipline**:
-   - Update `.physgate_local/QA_RAW.md` immediately on each turn from `Round 0` onward rather than reconstructing decisions from memory at Stage 3c. Never silently alter prior approved scientific rulings.
+1. **Install Ignore Protection BEFORE Writing Round 0**:
+   - If the workspace is inside a Git repository (`git rev-parse --is-inside-work-tree`), immediately ensure `.physgate_local/`, `.physgate_reviews/`, and `.worktrees/` are ignored **before** creating `.physgate_local/QA_RAW.md`:
+     - If `.gitignore` is absent or clean (`git diff --quiet -- .gitignore && git diff --cached --quiet -- .gitignore`), append missing entries to `.gitignore`;
+     - If `.gitignore` already has uncommitted user edits, do **not** touch `.gitignore`—append those entries to `.git/info/exclude` instead.
+   - As soon as the researcher identifies any `Restricted — Local-Only` paths in Round 1 (e.g., restricted `data/` or `refs/`), immediately add those paths to `.gitignore` or `.git/info/exclude` (never touching a dirty `.gitignore`) so they can never be staged accidentally.
+2. **Private Local Append-Only Discipline**:
+   - Write `.physgate_local/QA_RAW.md` immediately on each turn from `Round 0` onward (verbatim or redacted decision log per user choice) rather than reconstructing decisions from memory at Stage 3c. Never silently alter prior approved scientific rulings.
 3. **Stage 3c Sealing & Path Echo**:
-   - Upon explicit user sign-off at Stage 3b, append the final approval decision to `.physgate_local/QA_RAW.md`, add `--- [SEALED LOCAL PRE-IMPLEMENTATION LOG AT STAGE 3c] ---`, write the self-contained sanitized `SPEC.md`, and echo both file paths to the user (confirming `.physgate_local/` remains untracked and off-provider).
+   - Upon explicit user sign-off at Stage 3b, append the final approval decision to `.physgate_local/QA_RAW.md`, add `--- [SEALED LOCAL PRE-IMPLEMENTATION LOG AT STAGE 3c] ---`, write the self-contained sanitized `SPEC.md`, and echo both file paths to the user (confirming `.physgate_local/` is gitignored and off-provider).
 4. **Stage 6–7 Amendments**:
-   - Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation are likewise appended locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (out of Git and off-provider by default), while the sanitized scientific requirements are recorded in `SPEC.md` Section 6.
+   - Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation are likewise appended locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (out of Git and off-provider by default), while sanitized scientific requirements are recorded in `SPEC.md` Section 6.

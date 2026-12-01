@@ -95,9 +95,9 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
 | <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 盲审员 B** | ✅ 独立盲审 | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-> **隐私与最小披露门控（`🛑 GATE 4`）**：即便外部工具开启了只读模式，它读取的每个文件依然会上传至对应厂商服务器。因此 Stage 5 派出前必须停下来，列出**具名服务商**、**精确最小脱敏文件清单**（默认仅发 `SPEC.md`、`TICKETS.md`、求解代码与 `PC-XX` 测试；`.physgate_local/QA_RAW.md`、受限数据/未发表论文和原始日志默认留本地）并写明是**完整文献/数据审核**还是**有限合同+代码审核**，经你明确同意才派出；严禁把有限审核冒充为“完整物理审核已通过”，所有未核验的**残留限制**须在 `REVIEW_BOARD.md` 展示后 Stage 5 才算完成。
+> **进程级目录隔离与最小披露门控（`🛑 GATE 4`）**：即便外部工具开启只读模式，它能读到的每个文件依然会上传至对应厂商服务器。因此 Stage 5 派出前必须停下来，列出**具名审稿与书记员服务商**、**精确最小脱敏文件清单与 SHA-256 哈希**（用户保密拒绝永远高于审计完整度与基线清单）并写明是**完整文献/数据审核**（须批准原始论文+原始数据）还是**有限合同+代码审核**；每个获批 CLI 仅在**独立临时隔离目录**（纯文件副本，绝非 `<project_root>`）中运行，严禁把有限审核冒充为“完整物理审核已通过”，且所有**残留限制**须在 `REVIEW_BOARD.md` 展示后 Stage 5 才算完成。
 >
-> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **MiniMax**（如 **MiniMax M3**）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
+> **提示**：**盲审员 A** 与 **盲审员 B** 并不局限于 Gemini 和 Codex——你同样可以选用 **Grok**（`grok-4.7`）、**MiniMax**（`MiniMax M3`）、**DeepSeek** 或通过 **OpenCode**（`opencode --agent plan`）接入的本地/自托管开源模型，只需确保主 AI、盲审员 A、盲审员 B 来自三个不同底层模型家族即可（若未连接或同家族/血统不明则立即报错中断，严禁主 AI 模拟扮演）。
 
 ---
 
@@ -138,8 +138,8 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
   1. `L107–109`：记得在纬向 `dx = a cos φ dλ` 里乘 `cos φ`，却在经向导数 `∂(F_y cos φ)/∂φ` 里**漏乘 `cos φ`**，破坏开阔洋面地转抵消，对照独立 `4 阶`球面差分产生 **`44.97%`** MSE 散度误差与 **`22.85%`** IVT 散度误差（PhysGate `2 阶`球面算子误差为 **`5.92%`** 与 **`5.97%`**）。
   2. `L145`：只截断了 `q >= 0`，漏掉克劳修斯–克拉佩龙饱和上限 `q <= q_sat(T, p)`。
   3. `L124–125, L190–191`：用干球温度 `T` 代替虚温 `T_v` 算热成风，误差 **`14.83%`**；更惊人的是，AI 自己交叉检查发现低层对不上后，竟在 **`L191` 注释里凭空编造 `"the low-level jet is ageostrophic"`（低空急流是非地转的）** 来圆谎——而输入风场其实是 100% 严格地转的！
-- **外部跨家族盲审抓出的真实漏洞**：PhysGate V1 修掉上述全部 3 个错误后，外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md)）又发现 V1 的一阶左端点垂直积分权重让 `1000 hPa` 底层权重归零，导致沿岸 IVT 偏低 **`-5.93%`**；经 Stage-6 修复（[`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)）后降至 **`+0.14%`**，并由 **`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md)）独立复算全部数组与 18 项变异测试确认通过。
-- **全部归档文件**：[`QA_RAW.md`](./examples/case1_atmospheric_river/QA_RAW.md) · [`SPEC.md`](./examples/case1_atmospheric_river/SPEC.md) · [`test_case1_physics_constraints.py`](./examples/case1_atmospheric_river/test_case1_physics_constraints.py)（`19/19 PASS`）。
+- **首轮跨家族盲审抓出的真实漏洞与修复**：PhysGate V1 修掉上述 3 个基线错误后，首轮外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md)，审阅 V1 的 16 项测试）抓出了一阶左端点垂直积分权重让 `1000 hPa` 底层权重归零、致沿岸 IVT 偏低 **`-5.93%`**；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md)，首轮结论 `NEEDS-FIX`）进一步指出测试夹具存在复用旧 `output.npz` 缓存的风险。经 Stage-6 修复（[`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)）后沿岸偏差降至 **`+0.14%`**，测试集扩展为 `19` 项强制新鲜运行测试（未另行归档二轮盲审全文）。
+- **全部归档文件**：[`QA_RAW.md`](./examples/case1_atmospheric_river/QA_RAW.md) *（历史公开存档）* · [`SPEC.md`](./examples/case1_atmospheric_river/SPEC.md) · [`test_case1_physics_constraints.py`](./examples/case1_atmospheric_river/test_case1_physics_constraints.py)（`19/19 PASS`，强制新鲜执行）。
 
 </details>
 
@@ -187,10 +187,14 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 - **真实原始基线溃败原因**（[`baseline_ai_solve.py`](./examples/case3_capped_supercell_cape/baseline_ai_solve.py)，一字未改）：
   1. `L30–37, L230–256`：没有 PhysGate 的 Stage-1 问答冻结，Vanilla `Claude Opus 5` **从未向研究者确认多层逆温盖业务口径**，而是擅自在注释里拍脑袋决定“遇到第一个零点即终止（`EL = 835.12 hPa`）”。对照国际权威大气库 **Unidata/UCAR `MetPy 1.7.1`**（`parcel_profile` + 虚温 `virtual_temperature`：`CAPE = 4,074.0 J/kg`、`CIN = -45.9 J/kg`、`EL = 178.7 hPa`），无 PhysGate 误报 **`CAPE = 24.54 J/kg`**（漏算 **`-99.40%`**，相当于告诉预报员“万里无云无雷暴风险”！），且把主逆温盖全漏掉（**`CIN = -8.54 J/kg`**，漏算 **`-81.39%`**）。
   2. `L245–249`：边界拼接 `[p_el, p_grid[i_el:i_lfc+1], p_lfc]` 时把 `p_el` 与相邻格点顺序拼反，产生负 `dz` 折返漏洞。
-- **使用 PhysGate + 双跨家族盲审**：Stage-1 双语境提问（[`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)）在写代码前就锁定了 SPC/NSSL 多层业务口径，实测算出 **`CAPE = 4,016.81 J/kg`**（相对 `MetPy 1.7.1` 仅 **`-1.40%`**）、**`CIN = -48.61 J/kg`**（相对 `MetPy 1.7.1` 为 **`+5.92%`**，来自 Bolton 随温潜热 $L_v(T)$ 与 MetPy 常数潜热 $L_v=2.501\times 10^6\text{ J/kg}$ 的真实热力学公式差异）、**`EL = 178.40 hPa`**（**`-0.16%`**）与 **`LFC = 746.85 hPa`**（**`-0.22%`**）。外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)）确认数值求解精度优于 `1e-5`；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)）运行了 **16 项真实变异测试**（拦截 `14/16`）并抓出测试套件层级容差 `±1.0 hPa` 过宽（`M-1`），现已收紧至 `±0.05 hPa`。
+- **使用 PhysGate + 首轮双跨家族盲审**：Stage-1 双语境提问（[`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md)，*历史公开存档*）在写代码前锁定了 SPC/NSSL 多层业务口径，实测算出 **`CAPE = 4,016.81 J/kg`**（相对 `MetPy 1.7.1` 仅 **`-1.40%`**）、**`CIN = -48.61 J/kg`**（相对 `MetPy 1.7.1` 为 **`+5.92%`**，来自 Bolton 随温潜热 $L_v(T)$ 与 MetPy 常数潜热 $L_v=2.501\times 10^6\text{ J/kg}$ 的真实热力学公式差异）、**`EL = 178.40 hPa`**（**`-0.16%`**）与 **`LFC = 746.85 hPa`**（**`-0.22%`**）。首轮外部盲审员 **`Codex / Gemini`**（[`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)）确认数值求解精度优于 `1e-5`；**`OpenCode / MiniMax`**（[`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md)，首轮结论 `NEEDS-FIX`）运行了 **16 项真实变异测试**（拦截 `14/16`）并抓出测试套件层级容差 `±1.0 hPa` 过宽（`M-1`），现已收紧至 `±0.05 hPa`（未另行归档二轮盲审全文）。
 - **全部归档文件**：[`sounding.csv`](./examples/case3_capped_supercell_cape/sounding.csv) · [`SPEC.md`](./examples/case3_capped_supercell_cape/SPEC.md) · [`physgate_solve.py`](./examples/case3_capped_supercell_cape/physgate_solve.py) · [`test_case3_physics_constraints.py`](./examples/case3_capped_supercell_cape/test_case3_physics_constraints.py)（`11/11 PASS`）。
 
 </details>
+
+> **盲审员与物理学家提醒的真实边界（诚实声明）**：
+> - **盲审原话记录的局限**：案例 3 首轮盲审中，`OpenCode / MiniMax` 明确指出仍有 `2/16` 变异逃逸（`RK4 → Euler` 导致 CAPE 仅偏移 `0.117% < 0.5%` 容差），并提醒“与求解器共享同一份 `SPEC.md` 方程的独立测试验证的是数值保真度，无法自动纠正 `SPEC.md` 自身写错的物理方程”。
+> - **私密盲测用例与亲自读代码不可替代**：任何自动化测试与 AI 盲审都只是安全网，**永远不能替代科研人员逐行读懂自己的求解代码和所调库函数的数学行为**。因此 PhysGate 在 Stage 3 鼓励研究者自己保留 1–2 个不给 AI 看的**已知解析解/极端工况私密盲测用例**（防 reward hacking），并在 Stage 6（`GATE 5`）强制交付**方程→代码行号与关键库函数调用导读**。
 
 ```bash
 # 一键复现全部 3 大案例的 66 项独立物理约束测试，并真实重跑 6 份 AI 脚本生成全部对比图：

@@ -20,8 +20,9 @@ dist/
 venv/
 env/
 
-# Git worktree & Stage-5 raw review scratch directories (created in user projects)
+# Git worktree, private local evidence & Stage-5 raw review scratch directories
 .worktrees/
+.physgate_local/
 .physgate_reviews/
 
 # Local ARIS review-loop traces & state

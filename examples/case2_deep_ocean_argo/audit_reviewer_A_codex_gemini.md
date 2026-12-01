@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: FATAL / NEEDS-FIX)**: Archived verbatim from V1 before Stage-6 `OHC_700` truncation & 36-test suite remediation; predates the current `GATE 4` isolated-staging workflow.
+
 **Verdict: Needs-Fix**
 
 `solve.py` implements the UNESCO EOS-80 and Bryden (1973) equations accurately and handles local-pressure-referenced $N^2$ and path-independent potential temperature correctly, but it contains a **Fatal** bug in `ocean_heat_content` that integrates `OHC_700` over the full `0..2000 m` column instead of truncating at `z_target = 700 m`, inflating `ohc_700_jm2` in `output.json` by +51.4%. Additionally, `test_physics_constraints.py` is missing from the directory.

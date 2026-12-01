@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit)**: Archived verbatim from an earlier public synthetic sandbox run predating the current `GATE 4` isolated-staging workflow.
+
 Audited [SPEC.md](/tmp/physgate_ab_exp/cape_capped/physgate/SPEC.md), [QA_RAW.md](/tmp/physgate_ab_exp/cape_capped/physgate/QA_RAW.md), [sounding.csv](/tmp/physgate_ab_exp/cape_capped/physgate/sounding.csv), [solve.py](/tmp/physgate_ab_exp/cape_capped/physgate/solve.py), [test_physics_constraints.py](/tmp/physgate_ab_exp/cape_capped/physgate/test_physics_constraints.py), and [output.json](/tmp/physgate_ab_exp/cape_capped/physgate/output.json).
 
 No Fatal or Major findings. There are 2 Minor robustness/test-coverage findings that do not affect the frozen sounding or `output.json` accuracy.
