@@ -2,30 +2,15 @@
 
 Thank you for your interest in contributing to **PhysGate**!
 
-PhysGate is a **methodology & workflow skill** (`skills/physgate/`). The bundled `examples/` exist solely to demonstrate how the skill performs—contributions should focus on strengthening the **skill and protocol itself**:
+PhysGate is a **scientific workflow methodology & skill** (`skills/physgate/`). Contributions focus strictly on improving the methodology, protocol design, templates, and skill documentation:
 
-- **Physics, Mathematics, or Computer Science backgrounds**: Pull Requests and Issues are warmly welcome—especially for refining the 7-stage protocol, sharpening Socratic/physics-constraint templates, improving adversarial review rubrics, or strengthening OS read-jail recipes across macOS, Linux, and Windows.
-- **Any other background**: Please feel free to open **Issues** to share questions, workflow feedback, or ideas for discussion.
-
----
-
-## Local Verification Before Opening a PR
-
-```bash
-python -m pip install -e ".[metpy]"
-python -m pytest -v
-```
-
-If you edit SVG visuals in `scripts/generate_readme_svgs.py`, regenerate and XML-validate them:
-
-```bash
-python scripts/generate_readme_svgs.py
-```
+- **Physics, Mathematics, or Computer Science backgrounds**: Pull Requests and Issues are warmly welcome—refining the 7-stage methodology, sharpening Socratic questioning and physics-constraint templates (`skills/physgate/templates/`), improving adversarial review rubrics (`skills/physgate/references/`), or strengthening cross-platform OS read-jail recipes.
+- **Any other background**: Please feel free to open **Issues** to ask questions, share workflow feedback, or discuss ideas.
 
 ---
 
-## Repository Conventions
+## Guidelines for Pull Requests
 
-1. **English-only outside `README_CN.md`**: All skill instructions (`skills/physgate/`), templates, scripts, SVG assets, and `README.md` are maintained in English; Chinese documentation lives in `README_CN.md`.
-2. **Version Parity**: Keep `pyproject.toml`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`, `README.md`, `README_CN.md`, and `assets/protocol_flowchart.svg` aligned whenever bumping a release version.
-3. **Never weaken safety or scientific honesty boundaries**: Any PR touching `skills/physgate/` must preserve manual-only invocation (`disable-model-invocation: true` / `allow_implicit_invocation: false`), hash-gated `GATE 4` approval, OS read-jail fail-closed protection, and human code-reading closure (`GATE 5`).
+1. **Scope**: Keep PRs focused on `skills/physgate/` (`SKILL.md`, `references/`, `templates/`, `agents/openai.yaml`) and documentation (`README.md`, `README_CN.md`).
+2. **Language**: Maintain English across `skills/physgate/` and `README.md`; keep `README_CN.md` synchronized when updating user-facing documentation.
+3. **Core Guardrails**: Preserve manual-only invocation (`disable-model-invocation: true` / `allow_implicit_invocation: false`), human sign-off gates (`GATE 1`–`GATE 5`), SHA-256 hash-gated `GATE 4` approval, deny-default OS read-jail isolation, and mandatory human code-reading closure (`GATE 5`).
