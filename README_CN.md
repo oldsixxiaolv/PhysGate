@@ -225,7 +225,7 @@ python examples/generate_all_showcases.py
 
 ## 参与贡献（Contributing）
 
-非常欢迎大家一起完善 **PhysGate 方法论与技能协议**！本地校验步骤与规范详见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
+非常欢迎大家一起完善 **PhysGate 方法论与技能协议**！贡献指南详见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
 - 如果你有**物理、数学或计算机背景**，欢迎随时提交 **Issues** 和 **Pull Requests**（聚焦于协议设计、苏格拉底/物理约束模板、对抗审稿规范或跨平台 OS 隔离方案等）。
 - 也同样欢迎**其他任何背景**的朋友提交 **Issues** 一起讨论、提问和分享使用体验。

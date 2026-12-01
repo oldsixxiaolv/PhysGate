@@ -225,7 +225,7 @@ python examples/generate_all_showcases.py
 
 ## Contributing
 
-Contributions to the **PhysGate skill & workflow protocol** are warmly welcome! See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for local verification steps and conventions.
+Contributions to the **PhysGate skill & workflow methodology** are warmly welcome! See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for guidelines.
 
 - If you have a background in **physics, mathematics, or computer science**, feel free to open **Issues** or submit **Pull Requests** (protocol improvements, Socratic/physics-constraint templates, adversarial review rubrics, or OS read-jail recipes).
 - Researchers, engineers, and readers from **any other background** are also very welcome to open **Issues** to share feedback, questions, or discussion.
