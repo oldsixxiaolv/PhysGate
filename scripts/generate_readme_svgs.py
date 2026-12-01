@@ -589,7 +589,7 @@ def build_workflow_svg() -> str:
     {render_brand_icon("claude", 47, 81, 20, "w")}
     <text x="74" y="95.5" fill="#FECACA" font-family="{FONT_SANS}" font-size="12" font-weight="700">{escape(a3_ex)}</text>
 
-    <!-- Independent Auditors: Gemini + Codex + Claude's Clerk Sub-Agent -->
+    <!-- Independent Auditors: Gemini + Codex + Jailed Non-Voting Clerk -->
     <rect x="14" y="120" width="254" height="120" rx="11" fill="#141F36" stroke="#60A5FA" stroke-opacity="0.45"/>
     <g transform="translate(20, 128)">
       {render_brand_icon("gemini", 8, 0, 19, "w")}

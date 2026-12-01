@@ -1,4 +1,4 @@
-> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit, 16-test V1)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (now 19 fresh tests) and the current `GATE 4` isolated-staging workflow.
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit, 16-test V1)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (now 19 fresh tests) and the current `GATE 4` isolated-staging workflow. Any `/tmp/physgate_ab_exp/...` links below are original isolated sandbox paths preserved verbatim from that run.
 
 Verdict: **Ready** (0 Fatal, 0 Major, 2 Minor)
 

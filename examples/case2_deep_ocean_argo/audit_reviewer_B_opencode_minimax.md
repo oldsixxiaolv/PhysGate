@@ -1,4 +1,4 @@
-> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: FATAL / NEEDS-FIX)**: Archived verbatim from V1 before Stage-6 `OHC_700` truncation & 36-test suite remediation; predates the current `GATE 4` isolated-staging workflow.
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: FATAL / NEEDS-FIX)**: Archived verbatim from V1 before Stage-6 `OHC_700` truncation & 36-test suite remediation; predates the current `GATE 4` isolated-staging workflow. Any `/tmp/physgate_ab_exp/...` links below are original isolated sandbox paths preserved verbatim from that run.
 
 I'll start by reading all the raw files directly.
 Now let me set up an isolated scratch area so I can numerically audit without touching the audited tree.

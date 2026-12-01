@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 metpy = ["metpy>=1.6"]
+visuals = ["pillow>=10.0"]
 
 [tool.setuptools]
 packages = [

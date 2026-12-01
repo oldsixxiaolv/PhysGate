@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Execute ALL THREE real empirical A/B showcase experiments and render magazine-grade bilingual figures.
+"""Execute ALL THREE archived empirical A/B showcase experiments and render showcase figures.
 
 Design language:
   - Deep midnight navy canvas (#0B1120) with asymmetric 2x2 Bento layout (17.2 x 7.9 in, 200 DPI):
       * Left (full height, ~56% width): Dramatic physics field / profile hero panel with glowing callouts
-      * Top-right: High-contrast horizontal error bars vs. external authoritative standards
+      * Top-right: High-contrast horizontal error bars vs. independent / external reference standards
       * Bottom-right: Quantitative verification curve / bar comparison (white truth + green dots + red dashed)
-  - Zero fabrication / zero self-grading:
-      * Runs real unmodified baseline_ai_solve.py (Claude Opus 5 without PhysGate)
-        and real physgate_solve.py (Claude Opus 5 with PhysGate + Codex/Gemini & OpenCode/MiniMax blind audit)
-      * Evaluates against external third-party / independent high-order standards:
-          - Case 1: Independent 4th-order spherical calculus, 5-hPa fine-grid quadrature & geostrophic -du/dlnp
+  - Honest evaluation & reproducible scoring:
+      * Executes archived unmodified baseline_ai_solve.py and physgate_solve.py in isolated temp dirs
+      * Evaluates against independent / external reference standards:
+          - Case 1: Independent higher-order reference in this script (4th-order spherical calculus,
+            5-hPa fine-grid quadrature & geostrophic -du/dlnp)
           - Case 2: Official IOC/SCOR/IAPSO TEOS-10 (gsw 3.6.23)
-          - Case 3: Official Unidata / UCAR MetPy 1.7.1 (parcel_profile + virtual_temperature)
+          - Case 3: Official Unidata / UCAR MetPy (parcel_profile, virtual_temperature, lcl + SPC
+            multi-layer trapezoidal buoyancy integration; requires `pip install -e ".[metpy]"` unless
+            `--use-metpy-snapshot` is explicitly passed)
 """
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import pathlib
@@ -169,26 +172,26 @@ def render_case1(m: dict) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.05, right=0.975, top=0.855, bottom=0.095,
     )
 
-    sup_title = "Case 1 · Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
-    sup_sub = "Same Model (Claude Opus 5) · External Standard: 4th-Order Spherical Calculus, 5-hPa Fine Grid & Geostrophic -∂u/∂ln p"
+    sup_title = "Case 1 · Archived A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
+    sup_sub = "Same Model (Claude Opus 5) · Independent Reference: 4th-Order Spherical Interior, 5-hPa Coast Ref & 2nd-Order -∂u/∂ln p"
     p1_title = "A. Physics-Gated Moisture Transport (IVT) & 300-hPa Jet Stream"
     cbar_lbl = "Integrated Vapor Transport IVT [kg / (m·s)]"
     q_lbl = f"Without PhysGate (L145):\nUnclipped supersat (+{m['max_supersat_pct']:.0f}%) & q = {m['min_q_raw_gkg']:.1f} g/kg"
-    terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nBlind Audit Catch: V1 -5.93% -> +{m['coastal_bias_pg_pct']:.2f}% bias"
+    terr_lbl = f"Coastal Ridge (p_s = 765 hPa)\nAudit Catch: Archived V1 {m['coastal_bias_pre_audit_pct']:.2f}% -> +{m['coastal_bias_pg_pct']:.2f}%"
     core_lbl = f"With PhysGate (0 <= q <= q_sat)\nPeak IVT = {m['peak_ivt']:.0f} kg/(m·s)"
-    p2_title = "B. Error vs. Independent Truth (Without vs. With PhysGate)"
+    p2_title = "B. Error vs. Independent Reference (Without vs. With PhysGate)"
     b_cats = [
         "Open-Ocean MSE Div\n(omits spherical cos φ)",
         "Open-Ocean IVT Div\n(omits spherical cos φ)",
         "Thermal-Wind Shear\n(omits moist Tv)",
-        "Coastal IVT Bias*\n(Blind Audit Catch)",
+        "Coastal IVT Bias*\n(Archived V1 Audit Catch)",
     ]
-    lbl_bad = "Without PhysGate (*or Pre-Audit V1)"
-    lbl_ok = "With PhysGate + Blind Audit (19/19)"
+    lbl_bad = "Without PhysGate (*or Archived Pre-Audit V1)"
+    lbl_ok = "With PhysGate + Audit (19/19)"
     p3_title = "C. Baroclinic Jet-Front Thermal-Wind Balance (36°N, 158°W)"
     p3_xlbl = "Vertical Geostrophic Shear   -∂u / ∂(ln p)   [m / s]"
     p3_ylbl = "Pressure (hPa)"
-    leg_exact = "Exact Geostrophic Wind Shear"
+    leg_exact = "Reference Wind Shear (-∂u/∂ln p)"
     leg_pg = f"With PhysGate (moist Tv, err {m['tw_pg_pct']:.2f}%)"
     leg_bad = f"Without PhysGate (dry T, err {m['tw_base_pct']:.1f}%)"
     halluc_txt = "Baseline missed Tv & hallucinated\n'low-level jet is ageostrophic' (L191)"
@@ -323,8 +326,10 @@ def evaluate_case2() -> dict:
     rho_b = mod_b.rho_insitu(S, T, p_b / 10.0)
     theta_base = mod_b.potential_temperature(z, p_b, T, S, rho_b)
 
-    # Official External Standard: IOC/SCOR/IAPSO TEOS-10 via Gibbs SeaWater (gsw 3.6.23)
+    # Official External Standard: IOC/SCOR/IAPSO TEOS-10 via installed Gibbs SeaWater (gsw)
     import gsw
+    gsw_version = getattr(gsw, "__version__", "installed")
+    _trapezoid = getattr(np, "trapezoid", None) or getattr(np, "trapz")
     CP0_TEOS10 = 3991.86795711963
     p_gsw = gsw.p_from_z(-z, 30.0)
     SA = gsw.SA_from_SP(S, p_gsw, 180.0, 30.0)
@@ -338,7 +343,7 @@ def evaluate_case2() -> dict:
     SAg = gsw.SA_from_SP(SPg, pg_gsw, 180.0, 30.0)
     CTg = gsw.CT_from_t(SAg, Tg, pg_gsw)
     rhog = gsw.rho(SAg, CTg, pg_gsw)
-    ohc_true = float(np.trapezoid(rhog * CP0_TEOS10 * CTg, zg))
+    ohc_true = float(_trapezoid(rhog * CP0_TEOS10 * CTg, zg))
 
     n2_base = np.array(base_out["n2_profile_s2"])
     n2_pg = np.array(pg_out["n2_profile_s2"])
@@ -352,6 +357,7 @@ def evaluate_case2() -> dict:
     k1900 = int(np.argmin(np.abs(z_mid - 1900.0)))
 
     return {
+        "gsw_version": gsw_version,
         "z": z, "T": T, "S": S, "z_mid": z_mid,
         "n2_true": n2_true, "n2_base": n2_base, "n2_pg": n2_pg,
         "theta_true": theta_true, "theta_base": theta_base, "theta_pg": theta_pg,
@@ -361,6 +367,7 @@ def evaluate_case2() -> dict:
         "n2_1900_pg_err_pct": abs(n2_pg[k1900] - n2_true[k1900]) / n2_true[k1900] * 100.0,
         "cool_base_err_pct": abs(cool_base_2000 - cool_true_2000) / cool_true_2000 * 100.0,
         "cool_pg_err_pct": abs(cool_pg_2000 - cool_true_2000) / cool_true_2000 * 100.0,
+        # Archived V1 ohc_700_jm2 recorded in audit_reviewer_A_codex_gemini.md:15
         "ohc_pre_audit_err_pct": (46020762973.82774 - ohc_true) / ohc_true * 100.0,
         "ohc_pg_err_pct": abs(pg_out["ohc_700_jm2"] - ohc_true) / ohc_true * 100.0,
         "ohc_true": ohc_true,
@@ -378,16 +385,17 @@ def render_case2(m: dict) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.055, right=0.975, top=0.855, bottom=0.095,
     )
 
-    sup_title = "Case 2 · Real A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
-    sup_sub = "Same Model (Claude Opus 5) · External Standard: Official IOC/SCOR/IAPSO TEOS-10 (gsw 3.6.23) · Zero Self-Grading"
+    gsw_v = m["gsw_version"]
+    sup_title = "Case 2 · Archived A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
+    sup_sub = f"Same Model (Claude Opus 5) · External Standard: Official IOC/SCOR/IAPSO TEOS-10 (gsw {gsw_v})"
     p1_title = "A. Full-Depth Ocean Thermal Structure & Brunt-Väisälä Stratification N² (0–2000 m)"
     cbar_lbl = "Ocean In-Situ Temperature T(z) [°C]"
     p1_xlbl = r"Brunt-Väisälä Buoyancy Frequency   $N^2\ [\mathrm{s}^{-2}]$   (log scale)"
     p1_ylbl = "Ocean Depth (m)"
-    ohc_lbl = "Upper-700 m OHC Zone (3.04×10¹⁰ J/m²)\nBlind Audit Fatal Catch: V1 integrated to 2000 m (+51.5%!)"
+    ohc_lbl = f"Upper-700 m OHC Zone ({m['ohc_true']/1e10:.2f}×10¹⁰ J/m²)\nAudit Fatal Catch: Archived V1 integrated to 2000 m (+{m['ohc_pre_audit_err_pct']:.1f}%!)"
     deep_lbl = f"Deep Thermobaricity Zone (1000–2000 m)\nWithout PhysGate (surface σ₀): -{m['n2_1500_base_err_pct']:.1f}% @ 1500 m, -{m['n2_1900_base_err_pct']:.1f}% @ 1900 m"
-    pg_lbl = "With PhysGate (local p_mid)\nMatches TEOS-10 within 0.8%–1.2%"
-    p2_title = "B. Error vs. Official TEOS-10 (gsw 3.6.23)"
+    pg_lbl = f"With PhysGate (local p_mid)\nMatches TEOS-10 within {min(m['n2_1500_pg_err_pct'], m['n2_1900_pg_err_pct']):.1f}%–{max(m['n2_1500_pg_err_pct'], m['n2_1900_pg_err_pct']):.1f}%"
+    p2_title = f"B. Error vs. Official TEOS-10 (gsw {gsw_v})"
     b_cats = [
         "OHC (0–700 m)*\n(Blind Audit Fatal)",
         "Adiabatic Cooling\n(env cumsum bug)",
@@ -525,7 +533,7 @@ def render_case2(m: dict) -> pathlib.Path:
 # ============================================================================
 # CASE 3: "Loaded-Gun" Capped Supercell Sounding CAPE / CIN
 # ============================================================================
-def evaluate_case3() -> dict:
+def evaluate_case3(use_metpy_snapshot: bool = False) -> dict:
     c3 = EXAMPLES / "case3_capped_supercell_cape"
     csv_path = c3 / "sounding.csv"
     base_out = json.loads(run_isolated(c3 / "baseline_ai_solve.py", [csv_path], "output.json").read_text())
@@ -537,14 +545,15 @@ def evaluate_case3() -> dict:
     p_obs, t_obs, td_obs = mod_p.read_sounding(str(csv_path))
     res = mod_p.analyse(p_obs, t_obs, td_obs)
 
-    # Official External Standard: Unidata / UCAR MetPy 1.7.1 (parcel_profile + virtual_temperature)
-    cape_true = 4074.00
-    cin_true = -45.89
-    el_true = 178.69
-    lfc_true = 748.46
+    # External Standard: Unidata / UCAR MetPy (parcel_profile + virtual_temperature + lcl,
+    # followed by SPC multi-layer trapezoidal buoyancy integration — never silently faked!)
+    metpy_source = "live"
+    metpy_version = ""
     try:
+        import metpy
         import metpy.calc as mpcalc
         from metpy.units import units
+        metpy_version = getattr(metpy, "__version__", "installed")
         raw_c3 = np.loadtxt(csv_path, delimiter=",", skiprows=1)
         p_f = np.linspace(1000.0, 100.0, 1801) * units.hPa
         T_ef = np.interp(np.log(p_f.m), np.log(raw_c3[::-1, 0]), raw_c3[::-1, 1]) * units.degC
@@ -567,14 +576,27 @@ def evaluate_case3() -> dict:
         lfc_true = [c[0] for c in cross if c[1] == "+" and c[0] > el_true][-1]
         cape_true = float(np.sum(dE_mp[(p_f.m[:-1] <= lcl_mp.m) & (p_f.m[1:] >= el_true) & (0.5 * (B_mp[:-1] + B_mp[1:]) > 0)]))
         cin_true = float(np.sum(dE_mp[(p_f.m[:-1] >= lfc_true) & (0.5 * (B_mp[:-1] + B_mp[1:]) < 0)]))
-    except ImportError:
-        pass
+    except ImportError as exc:
+        if not use_metpy_snapshot:
+            raise SystemExit(
+                "Case 3 requires MetPy to compute the live external reference standard.\n"
+                "Install it with:  python -m pip install -e '.[metpy]'\n"
+                "(Or pass --use-metpy-snapshot explicitly to render with labeled offline MetPy 1.7.1 snapshot values.)"
+            ) from exc
+        metpy_source = "offline-snapshot"
+        metpy_version = "1.7.1 snapshot"
+        cape_true = 4074.00
+        cin_true = -45.89
+        el_true = 178.69
+        lfc_true = 748.46
 
     return {
         "base": base_out,
         "pg": pg_out,
         "levels_p": res["levels_p"],
         "levels_B": res["levels_B"],
+        "metpy_source": metpy_source,
+        "metpy_version": metpy_version,
         "cape_true": cape_true,
         "cin_true": cin_true,
         "el_true": el_true,
@@ -599,22 +621,29 @@ def render_case3(m: dict) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.055, right=0.975, top=0.855, bottom=0.095,
     )
 
-    sup_title = "Case 3 · Real A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
-    sup_sub = "Same Model (Claude Opus 5) · External Standard: Official Unidata/UCAR MetPy 1.7.1 · Stage-1 Q&A Prevents Silent Convention Drift"
+    sup_title = "Case 3 · Archived A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
+    if m.get("metpy_source") == "live":
+        std_lbl = f"MetPy {m['metpy_version']} (parcel_profile + Tv) + SPC Multi-Layer Integral"
+        p2_title = f"B. Error vs. MetPy {m['metpy_version']} + SPC Multi-Layer Integral"
+        leg_t = f"MetPy {m['metpy_version']} + SPC"
+    else:
+        std_lbl = "Offline Precomputed MetPy 1.7.1 + SPC Snapshot (MetPy not installed)"
+        p2_title = "B. Error vs. MetPy 1.7.1 + SPC Snapshot"
+        leg_t = "MetPy 1.7.1 + SPC (Snap)"
+    sup_sub = f"Same Model (Claude Opus 5) · Reference: {std_lbl} · Stage-1 Q&A Prevents Silent Convention Drift"
     p1_title = "A. Supercell Parcel Buoyancy Profile (ΔTv) & Where Vanilla AI Stopped"
     p1_xlbl = "Parcel Virtual Temperature Excess   Tv_parcel − Tv_env   [K]"
     p1_ylbl = "Pressure (hPa)"
     cbar_lbl = "Buoyancy Intensity ΔTv [K]  (Glowing Supercell Energy above the Warm Dry Cap)"
-    stop_lbl = f"Without PhysGate (L35–37):\nStopped at first zero-crossing (EL = {m['base']['el_hpa']:.0f} hPa)\n-> Reported CAPE = 24.5 J/kg (-99.4% miss!)"
-    el_lbl = f"With PhysGate (Stage-1 Q&A Frozen):\nTrue Storm Top EL = {m['pg']['el_hpa']:.1f} hPa (-0.16% vs MetPy)"
-    deep_lbl = "Explosive Deep CAPE\n+3,992 J/kg (747–178 hPa)\n100% missed by Vanilla AI!"
+    stop_lbl = f"Without PhysGate (L35–37):\nStopped at first zero-crossing (EL = {m['base']['el_hpa']:.0f} hPa)\n-> Reported CAPE = {m['base']['cape_jkg']:.1f} J/kg (-{m['cape_base_err_pct']:.1f}% miss!)"
+    el_lbl = f"With PhysGate (Stage-1 Q&A Frozen):\nTrue Storm Top EL = {m['pg']['el_hpa']:.1f} hPa ({m['el_pg_err_pct']:.2f}% vs ref)"
+    deep_lbl = f"Explosive Deep CAPE\n+{m['pg']['cape_jkg'] - m['base']['cape_jkg']:,.0f} J/kg ({m['pg']['lfc_hpa']:.0f}–{m['pg']['el_hpa']:.0f} hPa)\n100% missed by Vanilla AI!"
     cap_lbl = "Warm Dry EML Cap\nCIN = -40.1 J/kg (835–747 hPa)"
-    p2_title = "B. Error vs. Official MetPy 1.7.1 (Without vs. With PhysGate)"
     b_cats = [
         "Total CAPE\n(missed deep layer)",
         "Total CIN\n(missed EML cap)",
-        "Storm Top EL\n(835 vs 179 hPa)",
-        "Main LFC\n(909 vs 748 hPa)",
+        f"Storm Top EL\n({m['base']['el_hpa']:.0f} vs {m['el_true']:.0f} hPa)",
+        f"Main LFC\n({m['base']['lfc_hpa']:.0f} vs {m['lfc_true']:.0f} hPa)",
     ]
     lbl_bad = "Without PhysGate (Vanilla AI)"
     lbl_ok = "With PhysGate + Audit (11/11)"
@@ -623,7 +652,6 @@ def render_case3(m: dict) -> pathlib.Path:
     cats_c = ["CAPE  [J/kg]", "|CIN|  (×80 scale)"]
     leg_b = "Without PhysGate"
     leg_p = "With PhysGate"
-    leg_t = "Official MetPy 1.7.1"
 
     fig.text(0.055, 0.942, sup_title, color=TXT, fontsize=17.0, fontweight="bold")
     fig.text(0.055, 0.902, sup_sub, color=CYAN, fontsize=11.0, fontweight="bold")
@@ -754,17 +782,25 @@ def render_case3(m: dict) -> pathlib.Path:
 
 
 def main() -> None:
-    print("Evaluating Case 1 (3D Atmospheric River)...")
+    parser = argparse.ArgumentParser(description="Evaluate archived A/B showcases and render figures.")
+    parser.add_argument(
+        "--use-metpy-snapshot",
+        action="store_true",
+        help="Explicitly fall back to labeled precomputed MetPy 1.7.1 snapshot values if MetPy is not installed.",
+    )
+    args = parser.parse_args()
+
+    print("Evaluating Case 1 (3D Atmospheric River vs. Independent Higher-Order Reference)...")
     m1 = evaluate_case1()
     print("Evaluating Case 2 (Deep-Ocean Argo 0-2000 m vs. Official TEOS-10 gsw)...")
     m2 = evaluate_case2()
-    print("Evaluating Case 3 (Capped Supercell CAPE/CIN vs. Official MetPy 1.7.1)...")
-    m3 = evaluate_case3()
+    print("Evaluating Case 3 (Capped Supercell CAPE/CIN vs. MetPy parcel_profile + Tv)...")
+    m3 = evaluate_case3(use_metpy_snapshot=args.use_metpy_snapshot)
 
     p1 = render_case1(m1)
     p2 = render_case2(m2)
     p3 = render_case3(m3)
-    print(f"[EN] Rendered: {p1.name}, {p2.name}, {p3.name}")
+    print(f"[EN] Rendered: {p1.name}, {p2.name}, {p3.name} (Case 3 MetPy source: {m3['metpy_source']})")
 
 
 if __name__ == "__main__":
