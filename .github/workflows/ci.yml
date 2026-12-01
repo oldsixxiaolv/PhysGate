@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package with MetPy external standard
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[metpy]"
+
+      - name: Run 66 independent physics constraint tests
+        run: python -m pytest -v
+
+      - name: Verify live A/B showcase evaluation (with live MetPy & gsw)
+        run: python examples/generate_all_showcases.py
+
+      - name: Verify manifest version parity & SVG XML integrity
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, xml.etree.ElementTree as ET
+
+          root = pathlib.Path(".")
+          m = re.search(r'^version\s*=\s*"([^"]+)"', (root / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+          assert m, "version not found in pyproject.toml"
+          v_py = m.group(1)
+          v_cl = json.loads((root / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+          v_mk = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))["plugins"][0]["version"]
+          v_cx = json.loads((root / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+          assert {v_py, v_cl, v_mk, v_cx} == {v_py}, f"Manifest version mismatch: {v_py, v_cl, v_mk, v_cx}"
+
+          for svg in sorted((root / "assets").glob("*.svg")):
+              ET.fromstring(svg.read_text(encoding="utf-8"))
+
+          # Verify README.md, README_CN.md, and protocol_flowchart.svg stay aligned with version
+          for rel in ["README.md", "README_CN.md", "assets/protocol_flowchart.svg"]:
+              txt = (root / rel).read_text(encoding="utf-8")
+              assert f"v{v_py}" in txt, f"Expected v{v_py} in {rel}"
+          print(f"Manifest, README & flowchart version parity (v{v_py}) + SVG XML checks passed.")
+          PY

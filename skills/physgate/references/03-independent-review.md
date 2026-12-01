@@ -77,13 +77,13 @@ For **each approved reviewer seat** (and separately for the Clerk), enforce ALL 
 3. **Concrete Deny-Default OS Read-Jail Wrapper**: Launch the CLI inside a deny-default OS jail whose read allowlist is `$STAGE_DIR` plus only the CLI binary/system runtime and a single auth file—never `<project_root>`, never `.physgate_local/`, never restricted `data/`/`refs/`. Keep ALL in-jail paths inside `$STAGE_DIR`, and capture stdout into `.physgate_reviews/raw_reviewer_<seat>.md` **in the parent shell outside the jail**:
    - **macOS (`sandbox-exec` deny-default profile)**:
      ```bash
-     # Allow ONLY $STAGE_DIR, system runtime, CLI binary dir, and single auth file (zero repo paths):
-     SANDBOX_PROFILE="(version 1)(deny default)(allow network*)(allow process*)(allow mach-lookup)(allow file-read* (subpath \"${STAGE_DIR}\") (subpath \"/usr\") (subpath \"/bin\") (subpath \"/System\") (subpath \"/Library\") (subpath \"${CLI_BIN_DIR}\") (literal \"${CLI_AUTH_FILE}\"))"
+     # Allow ONLY $STAGE_DIR, system/Homebrew runtime, CLI binary dir, and single auth file (zero repo paths):
+     SANDBOX_PROFILE="(version 1)(deny default)(allow network*)(allow process*)(allow mach-lookup)(allow file-read* (subpath \"${STAGE_DIR}\") (subpath \"/usr\") (subpath \"/bin\") (subpath \"/System\") (subpath \"/Library\") (subpath \"/opt/homebrew\") (subpath \"/private/etc\") (subpath \"${CLI_BIN_DIR}\") (literal \"${CLI_AUTH_FILE}\"))"
      # Usage: sandbox-exec -p "$SANDBOX_PROFILE" <cli-command>
      ```
    - **Linux (`bwrap` deny-default bind-mount — binds `$STAGE_DIR` at the exact same path so all CLI templates work verbatim)**:
      ```bash
-     # Usage: bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" "$STAGE_DIR" --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" "$CLI_BIN_DIR" --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir "$STAGE_DIR" <cli-command>
+     # Usage: bwrap --unshare-all --share-net --dev /dev --proc /proc --ro-bind /etc /etc --ro-bind "$STAGE_DIR" "$STAGE_DIR" --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" "$CLI_BIN_DIR" --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir "$STAGE_DIR" <cli-command>
      ```
    - **Windows (WSL2 + `bwrap`, Windows Sandbox, or Read-Only Container)**:
      ```powershell
@@ -149,7 +149,7 @@ Main AI **must not summarize critiques of its own code**, and **a host sub-agent
      - **Bind Approval to Paths + SHA-256 Hashes**: Any byte change in an approved file, any new path, or any provider/scope change **re-triggers `🛑 GATE 4`** with the updated SHA-256 hashes (including the SHA-256 of any diff file) before dispatch!
      - **Diff Safety Rule**: Compute a path-scoped diff (`git diff <prev_sha>..<head_sha> -- <approved paths>` saved as `approved_changes.diff`) ONLY if none of those paths ever contained restricted bytes—**if an approved path ever held restricted bytes (even on deleted lines), send the current sanitized file only and omit the diff**.
      - **Re-Read Every Approved File in Staging**: Copy fresh `cp -L` copies of every approved file (plus hashed `approved_changes.diff` when safe) into a clean OS-jailed `$STAGE_DIR`, instructing reviewers (using the same anti-yes-man evidence standard) to **re-read every approved file in the staging directory** to trace cross-file side effects.
-   - Append each reviewer's verbatim re-audit verdict to `REVIEW_BOARD.md` Section 5.
+   - Append each reviewer's verbatim re-audit verdict to `REVIEW_BOARD.md` Section 5. Whenever re-audit outputs introduce new findings, unresolved disagreements, or changed Residual Limitations, re-run the `GATE 4`-approved jailed Clerk seat on the updated scrubbed board so Main AI never summarizes critiques of its own fixes.
 3. **Mandatory Full Fresh Re-Run**: Re-run the entire automated physics test suite freshly (saving raw logs locally to `.physgate_local/logs/physics_test_stage6.log`) and paste the exact command, measured `PC-XX` values, and passing output.
 4. **Mandatory Human Code-Reading Walkthrough, 6-Column Library Table & Private Holdout Check (`🛑 GATE 5`)**:
    - Because **no test suite or AI bug hunt replaces reading your own scientific code**, present directly in chat (not as a new staged file):
@@ -166,5 +166,5 @@ Main AI **must not summarize critiques of its own code**, and **a host sub-agent
 1. **Private Local Log Append + Update Sanitized `SPEC.md` & Fresh Tests**:
    - Append Stage 6–7 amendments locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (gitignored, off-provider by default).
    - Record sanitized physical amendments (`PC-NEW-01`, etc.) in `SPEC.md` Section 6 and implement fresh-execution automated tests (never loosening prior `PC-XX` thresholds).
-2. **Final Fixes & Mandatory Hash-Gated OS-Jailed Re-Audit**: Any byte change to solver code, `PC-XX` / `PC-NEW-XX` tests, or `SPEC.md` must re-confirm `🛑 GATE 4` with updated SHA-256 hashes (applying the same Stage 6 history-check & diff-omission rule: verify via Git history that no diffed path ever held restricted bytes before generating a hashed `approved_changes.diff`; if any path ever held restricted bytes, send the current sanitized file only and omit the diff) and pass OS-jailed read-only verification by the approved cross-family seats (appended verbatim to `REVIEW_BOARD.md` Section 5).
+2. **Final Fixes & Mandatory Hash-Gated OS-Jailed Re-Audit**: Any byte change to solver code, `PC-XX` / `PC-NEW-XX` tests, or `SPEC.md` must re-confirm `🛑 GATE 4` with updated SHA-256 hashes (applying the same Stage 6 history-check & diff-omission rule: verify via Git history that no diffed path ever held restricted bytes before generating a hashed `approved_changes.diff`; if any path ever held restricted bytes, send the current sanitized file only and omit the diff) and pass OS-jailed read-only verification by the approved cross-family seats (appended verbatim to `REVIEW_BOARD.md` Section 5, with the approved jailed Clerk re-synthesizing any new findings or Residual Limitations).
 3. **Final Human-Signed Closure (No Verbal AI Sign-Offs)**: Re-run the entire physics test suite freshly (all original `PC-XX` + `PC-NEW-XX`), save raw logs locally to `.physgate_local/logs/physics_test_final.log`, paste passing output + updated Equation/Library walkthrough + exact `Full`/`Limited` scope label, and close **only after the researcher explicitly confirms reading the final solver and library table**.

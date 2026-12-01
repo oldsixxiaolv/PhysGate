@@ -1,4 +1,4 @@
-> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX on verification tolerances)**: Archived verbatim from an earlier public synthetic sandbox run before M-1 tolerance tightening (±0.05 hPa) and the current `GATE 4` isolated-staging workflow.
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX on verification tolerances)**: Archived verbatim from an earlier public synthetic sandbox run before M-1 tolerance tightening (±0.05 hPa) and the current `GATE 4` isolated-staging workflow. Any `/tmp/physgate_ab_exp/...` links below are original isolated sandbox paths preserved verbatim from that run.
 
 I'll start by reading all the raw files directly.
 Now let me set up an isolated scratch copy and start independent verification.

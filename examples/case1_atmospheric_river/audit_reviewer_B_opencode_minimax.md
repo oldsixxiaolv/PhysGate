@@ -1,4 +1,4 @@
-> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (including the stale-cache guard fix) and the current `GATE 4` isolated-staging workflow.
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (including the stale-cache guard fix) and the current `GATE 4` isolated-staging workflow. Any `/tmp/physgate_ab_exp/...` links below are original isolated sandbox paths preserved verbatim from that run.
 
 I'll start by reading all four raw files directly.
 Now let me run the test suite and verify the numbers independently.
