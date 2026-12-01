@@ -198,7 +198,7 @@
 
     <rect x="14" y="294" width="250" height="38" rx="9" fill="#0A2819" stroke="#22C55E" stroke-opacity="0.75"/>
     <g transform="translate(24.0,304.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="49" y="317.5" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="800">Fresh Physics Checks + Human Sign-Off</text>
+    <text x="49" y="317.5" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="800">Fresh Tests + Human Sign-Off</text>
   </g>
 
   <!-- Bottom Fail-Closed Safety Rail -->

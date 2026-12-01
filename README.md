@@ -31,6 +31,12 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
   <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 4-Act Mascot Workflow" />
 </p>
 
+## End-to-End 7-Stage Protocol Flowchart
+
+<p align="center">
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.4.0 End-to-End 7-Stage Protocol Flowchart" />
+</p>
+
 <details>
 <summary><b>What do <code>SPEC.md</code>, <code>QA_RAW.md</code>, <code>PC-01…</code>, and <code>REVIEW_BOARD.md</code> stand for?</b></summary>
 

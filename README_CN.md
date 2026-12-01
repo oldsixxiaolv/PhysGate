@@ -31,6 +31,12 @@
   <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 四幕像素动态工作流" />
 </p>
 
+## 端到端 7 阶段协议总流程图
+
+<p align="center">
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.4.0 端到端 7 阶段协议总流程图" />
+</p>
+
 <details>
 <summary><b>展开查看图中核心文件与缩写全称说明（<code>QA_RAW.md</code> / <code>SPEC.md</code> / <code>PC-01…</code> / <code>REVIEW_BOARD.md</code>）</b></summary>
 
