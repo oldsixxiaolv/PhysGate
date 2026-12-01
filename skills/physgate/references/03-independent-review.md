@@ -24,7 +24,7 @@ Joint adversarial bug hunting requires **at least 2 external review agents** (if
 ### 1.3 Read-Only != Read-Confined & Fail-Closed Circuit Breaker (Zero Roleplay)
 > **Critical OS Confinement Rule**: `cd`, `-C`, and `--cwd` do **not** stop absolute paths or `..`, and read-only flags (`-s read-only`, `--permission-mode plan`, `--agent plan`) block writes ONLY—every path the OS user can read can be transmitted to the model provider unless an OS read-jail is active! Therefore:
 > 1. **Never invoke ANY external reviewer or Clerk CLI before explicit `🛑 GATE 4` user approval** (Section 2);
-> 2. **Run every external reviewer AND the Clerk inside an OS read-jail** (`sandbox-exec` on macOS, `bwrap` on Linux) whose read allowlist is `$STAGE_DIR` plus the CLI's own runtime paths (Section 3.2). **If that OS jail cannot be constructed and ANY Restricted path exists on the machine, do NOT dispatch a remote CLI—use a local/self-hosted model, or stop**;
+> 2. **Run every external reviewer AND the Clerk inside a deny-default OS read-jail** (`sandbox-exec` on macOS, `bwrap` on Linux) whose read allowlist is `$STAGE_DIR` plus the CLI's own binary/runtime and single auth file (Section 3.2). **If that OS jail cannot be constructed and ANY Restricted path exists on the machine, do NOT dispatch a remote CLI—use a local/self-hosted model with outbound networking disabled, or stop**;
 > 3. **Fail-Closed Circuit Breaker**: If any approved seat fails, times out, lacks required OS confinement under restricted data, or has duplicate/unknown base family, **abort immediately and report the exact command, exit code, and raw error—zero roleplay**.
 
 ---
@@ -56,7 +56,7 @@ Joint adversarial bug hunting requires **at least 2 external review agents** (if
 ### Mandatory Pre-Dispatch Approval Presentation (`🛑 GATE 4`)
 Before running ANY external preflight or audit CLI, present the following table to the user and **stop immediately**:
 1. **Named Reviewer Seats & Jailed Clerk Seat**: For every reviewer **AND the Clerk**, list CLI tool, model ID, base family, remote provider or local/self-hosted endpoint, and whether the OS read-jail (`sandbox-exec` / `bwrap`) is active (noting explicitly that Codex `-s read-only`, Grok plan mode, and OpenCode plan mode are write controls only and do not confine reads by themselves);
-2. **Exact Per-Seat Staged File List + SHA-256 Hashes**: Every file path and SHA-256 hash to be copied into each seat's `$STAGE_DIR` (and for the Clerk: `raw_reviewer_*.md`, scrubbed `REVIEW_BOARD_STAGED.md` with zero Section 2.2 / zero `.physgate_local` paths, and sanitized `SPEC.md` only);
+2. **Exact Per-Seat Staged File List + SHA-256 Hashes**: Every file path and SHA-256 hash to be copied into each seat's `$STAGE_DIR` (and for the Clerk: `raw_reviewer_*.md`, scrubbed `REVIEW_BOARD_STAGED.md` containing zero private paths or withheld filenames, and sanitized `SPEC.md` only);
 3. **Withheld Categories Summary** *(human-only display at `GATE 4`; filenames kept in `.physgate_local/withheld.md` and NEVER printed into provider prompts or staged boards!)*;
 4. **Declared Audit Scope (`Full Literature/Data Audit` vs. `Limited Contract+Code Audit`)**;
 5. **Mandatory Warning & Sign-Off Request**: Include this exact warning: **"`cd`, `-C`, and `--cwd` do not stop absolute paths or `..`. These CLIs transmit every path the OS user can read unless the OS read-jail above is actually active."** Ask the user to explicitly approve the named reviewer & Clerk providers, exact hashed files, OS jail posture, and audit scope—or trim/redact/switch to local models.
@@ -66,23 +66,31 @@ Before running ANY external preflight or audit CLI, present the following table 
 
 ## 3. Stage 5b: OS-Jailed Staging, No-Repo Preflight & Parallel Blind Execution
 
-### Step 1: No-Repo Identity Preflight (Only After `GATE 4` Names Each Provider)
-Verify connectivity and model listings for each approved provider using **no-repo commands** (`codex --version`, `opencode models`, `grok models`, `claude --version`)—never run a repo-rooted audit command as preflight! Record real echoed model identities (`model:`/`provider:` or `modelUsage`) in `REVIEW_BOARD.md` Section 1 (never pre-fill `PASS`).
+### Step 1: No-Repo Identity Preflight (Empty `cwd`, Only After `GATE 4`)
+Verify connectivity and model listings for each approved provider from a **fresh empty temporary directory** (`(cd "$(mktemp -d)" && codex --version)`, `opencode models`, `grok models`, `claude --version`)—never run preflight inside `<project_root>` and never run an audit command as preflight! Record real echoed model identities (`model:`/`provider:` or `modelUsage`) in `REVIEW_BOARD.md` Section 1 (never pre-fill `PASS`).
 
-### Step 2: Per-Seat Staging Directory & OS Read-Jail Confinement
+### Step 2: Per-Seat Staging Directory & Concrete Deny-Default OS Read-Jail
 For **each approved reviewer seat** (and separately for the Clerk), enforce ALL four mechanical rules:
 1. **External Isolated Staging Directory**: Create `STAGE_DIR="$(mktemp -d)"` outside `<project_root>`, outside `$HOME`, and outside any parent directory of `<project_root>`. Verify `git -C "$STAGE_DIR" rev-parse --is-inside-work-tree` **fails** (so git-root discovery cannot attach the repository!). Never place two seats as readable siblings inside one unconfined directory.
 2. **Pure File Copies Only (Zero Symlinks)**: Copy ONLY that seat's approved files using `cp -L` (verifying SHA-256 matches `GATE 4`). Run `find "$STAGE_DIR" -type l` and **abort immediately if any symlink exists**.
-3. **OS Read-Jail Wrapper (Deny-Default File Reads)**: Launch the CLI inside an OS jail whose file-read allowlist is `$STAGE_DIR` plus the CLI's own binary/runtime/auth paths (never `<project_root>`, never `.physgate_local/`, never restricted `data/`/`refs/`):
-   - **macOS**: `sandbox-exec -f "<deny-default profile allowing only $STAGE_DIR + CLI runtime>" ...`
-   - **Linux**: `bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" /work --ro-bind /usr /usr ... --chdir /work ...`
-   - **Fail-Closed Rule**: If the OS jail cannot be constructed and **any Restricted path exists on the machine**, **abort remote CLI dispatch** (use a local/self-hosted model or stop).
-4. **CLI-Specific Controls Inside the OS Jail** (recommended timeout `300s`–`600s`; `rm -rf "$STAGE_DIR"` immediately after archiving raw output):
+3. **Concrete Deny-Default OS Read-Jail Wrapper**: Launch the CLI inside a deny-default OS jail whose read allowlist is `$STAGE_DIR` plus only the CLI binary/system runtime and a single auth file—never `<project_root>`, never `.physgate_local/`, never restricted `data/`/`refs/`. Keep ALL in-jail paths inside `$STAGE_DIR`, and capture stdout into `.physgate_reviews/raw_reviewer_<seat>.md` **in the parent shell outside the jail**:
+   - **macOS (`sandbox-exec` deny-default profile)**:
+     ```bash
+     # Allow ONLY $STAGE_DIR, system runtime, CLI binary dir, and single auth file (zero repo paths):
+     SANDBOX_PROFILE="(version 1)(deny default)(allow network*)(allow process*)(allow mach-lookup)(allow file-read* (subpath \"${STAGE_DIR}\") (subpath \"/usr\") (subpath \"/bin\") (subpath \"/System\") (subpath \"/Library\") (subpath \"${CLI_BIN_DIR}\") (literal \"${CLI_AUTH_FILE}\"))"
+     # Usage: sandbox-exec -p "$SANDBOX_PROFILE" <cli-command>
+     ```
+   - **Linux (`bwrap` deny-default bind-mount)**:
+     ```bash
+     # Usage: bwrap --unshare-all --share-net --ro-bind "$STAGE_DIR" /work --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind "$CLI_BIN_DIR" /cli --ro-bind "$CLI_AUTH_FILE" "$CLI_AUTH_FILE" --chdir /work <cli-command>
+     ```
+   - **Fail-Closed Rule**: If the OS read-jail cannot be constructed and **any Restricted path exists on the machine**, **abort remote CLI dispatch** (use an offline local/self-hosted model with outbound networking disabled, or stop).
+4. **CLI-Specific Controls Inside the OS Jail** (recommended timeout `300s`–`600s`; `rm -rf "$STAGE_DIR"` immediately after archiving raw output; every output file stays in `$STAGE_DIR` or parent-shell stdout redirection):
    - **Claude Code CLI** (add Claude's native path lock inside the OS jail; pass `--bare` only if user auth works without OAuth): `(cd "$STAGE_DIR" && <os-jail> claude -p --permission-mode plan --tools "Read,Grep,Glob" --settings '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}' --output-format json < review_prompt.txt) > ".physgate_reviews/raw_reviewer_C.json"` (extract `d["result"]` to `.physgate_reviews/raw_reviewer_C.md`)
-   - **Codex CLI** (`-s read-only` write control inside OS jail): `<os-jail> codex exec -s read-only -C "$STAGE_DIR" -m "<model_id>" -o ".physgate_reviews/raw_reviewer_B.md" - < "$STAGE_DIR/review_prompt.txt"`
+   - **Codex CLI** (`-s read-only` write control inside OS jail; capture stdout in parent shell so `$STAGE_DIR` stays read-only): `<os-jail> codex exec -s read-only -C "$STAGE_DIR" -m "<model_id>" - < "$STAGE_DIR/review_prompt.txt" > ".physgate_reviews/raw_reviewer_B.md"`
    - **Grok CLI** (`plan` write control inside OS jail): `<os-jail> grok --prompt-file "$STAGE_DIR/review_prompt.txt" --permission-mode plan --tools "Read,Grep,Glob" --disable-web-search --no-memory --cwd "$STAGE_DIR" > ".physgate_reviews/raw_reviewer_B.md"`
    - **OpenCode CLI** (`--agent plan` write control inside OS jail): `(cd "$STAGE_DIR" && <os-jail> opencode run --agent plan -m "<provider>/<model>" "$(cat review_prompt.txt)") > ".physgate_reviews/raw_reviewer_B.md"`
-   - **Gemini CLI**: pass `--sandbox` ONLY after verifying the container mounts `$STAGE_DIR` alone (abort if container startup fails; never silently fall back to unconfined host tools).
+   - **Gemini CLI** (always wrapped in the same `<os-jail>`; optionally add `--sandbox` only after confirming the container mounts `$STAGE_DIR` alone): `(cd "$STAGE_DIR" && <os-jail> gemini -p "$(cat review_prompt.txt)" -m "<model_id>") > ".physgate_reviews/raw_reviewer_A.md"`
 
 ### Step 3: Neutral Anti-Yes-Man Dispatch Prompt Template (Zero Hints, Zero Excluded Paths)
 List ONLY files actually copied into `$STAGE_DIR`. Carry **zero suspected bugs, zero expected verdicts, zero self-praise, and zero names/paths of excluded files**:
@@ -116,7 +124,7 @@ This prompt carries no suspected bug and no expected verdict. Read ONLY the stag
 Main AI **must not summarize critiques of its own code**, and **a host sub-agent is NOT a Clerk seat** (it inherits `<project_root>` and `.physgate_local/`). Launch the **`GATE 4`-approved Clerk** inside its own fresh **OS-jailed `$STAGE_DIR`** containing ONLY pure copies of: `raw_reviewer_*.md` (plus `.json` metadata if present), sanitized `SPEC.md`, and a **scrubbed `REVIEW_BOARD_STAGED.md`** containing **zero `.physgate_local` paths and zero withheld filenames**! If an isolated jailed Clerk cannot be run, halt fail-closed:
 
 - **Non-Voting Role**: Zero personal technical critiques, zero value judgments.
-- **Dual-Source Integrity Cross-Check**: Verify seat-by-seat line and byte counts between `raw_reviewer_*.md` and `REVIEW_BOARD.md` Section 3; record exact counts in Section 4.
+- **Dual-Source Integrity Cross-Check**: Verify seat-by-seat line and byte counts between `raw_reviewer_*.md` and `REVIEW_BOARD_STAGED.md` Section 3 (the exact scrubbed file inside the Clerk's `$STAGE_DIR`); record exact counts in Section 4.
 - **Verbatim Quote Collation, Anti-Yes-Man Tagging & Residual Limitations**:
   1. **Mandatory Physics Test Suite Fixes** (verbatim quotes of rubber-stamp, stale-cache, loose tolerance, or coverage gaps);
   2. **Mandatory Scientific Code & Physics Logic Fixes** (`Fatal / Major / Minor`; 100% retention including single-reviewer findings; tag any Fatal/Major lacking a counterexample or line-level derivation as **`unproven`**—keep the verbatim quote without deleting it, and do NOT promote it to a mandatory fix; tag any dimension lacking `file:line` citations as **`not examined`**);
@@ -151,5 +159,5 @@ Main AI **must not summarize critiques of its own code**, and **a host sub-agent
 1. **Private Local Log Append + Update Sanitized `SPEC.md` & Fresh Tests**:
    - Append Stage 6–7 amendments locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (gitignored, off-provider by default).
    - Record sanitized physical amendments (`PC-NEW-01`, etc.) in `SPEC.md` Section 6 and implement fresh-execution automated tests (never loosening prior `PC-XX` thresholds).
-2. **Final Fixes & Mandatory Hash-Gated OS-Jailed Re-Audit**: Any byte change to solver code, `PC-XX` / `PC-NEW-XX` tests, or `SPEC.md` must re-confirm `🛑 GATE 4` with updated SHA-256 hashes and pass OS-jailed read-only verification by the approved cross-family seats (appended verbatim to `REVIEW_BOARD.md` Section 5).
+2. **Final Fixes & Mandatory Hash-Gated OS-Jailed Re-Audit**: Any byte change to solver code, `PC-XX` / `PC-NEW-XX` tests, or `SPEC.md` must re-confirm `🛑 GATE 4` with updated SHA-256 hashes (applying the same Stage 6 history-check & diff-omission rule: verify via Git history that no diffed path ever held restricted bytes before generating a hashed `approved_changes.diff`; if any path ever held restricted bytes, send the current sanitized file only and omit the diff) and pass OS-jailed read-only verification by the approved cross-family seats (appended verbatim to `REVIEW_BOARD.md` Section 5).
 3. **Final Human-Signed Closure (No Verbal AI Sign-Offs)**: Re-run the entire physics test suite freshly (all original `PC-XX` + `PC-NEW-XX`), save raw logs locally to `.physgate_local/logs/physics_test_final.log`, paste passing output + updated Equation/Library walkthrough + exact `Full`/`Limited` scope label, and close **only after the researcher explicitly confirms reading the final solver and library table**.

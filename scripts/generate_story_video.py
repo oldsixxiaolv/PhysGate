@@ -260,8 +260,8 @@ def scene_2_worktrees(t: float) -> Image.Image:
 
 
 def scene_3_audit(t: float) -> Image.Image:
-    """t in [0, 1]: Claude excluded [✕]; Gemini + Codex blind-audit raw paths; Clerk quotes verbatim."""
-    hdr = "Act 3 · 3-Family Read-Only Blind Audit (Zero Self-Review)"
+    """t in [0, 1]: Claude excluded [✕]; Gemini + Codex run OS-jailed bug hunt; jailed Clerk quotes verbatim."""
+    hdr = "Act 3 · OS-Jailed 3-Family Adversarial Bug Hunt"
     img, draw = base_canvas(2, hdr, 0.50 + t * 0.25)
     bob = int(3 * math.sin(t * math.tau * 2))
 
@@ -276,9 +276,9 @@ def scene_3_audit(t: float) -> Image.Image:
     for i, ln in enumerate(ex_lines):
         draw.text((48, 276 + i * 30), ln, fill="#FECACA", font=get_font(13, bold=True))
 
-    # Center Box: Gemini + Codex Read-Only Blind Audit
+    # Center Box: Gemini + Codex OS-Jailed Adversarial Bug Hunters
     draw.rounded_rectangle((264, 52, 654, 460), radius=18, fill=(16, 26, 48, 255), outline="#60A5FA", width=2)
-    c_t = "Independent Read-Only Blind Auditors"
+    c_t = "OS-Jailed Blind Bug Hunters"
     draw.text((284, 68), c_t, fill="#93C5FD", font=get_font(16, bold=True))
 
     # Gemini Card
