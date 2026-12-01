@@ -131,7 +131,7 @@
 
       <!-- Transformation Callout -->
       <g transform="translate(182.0,20.0)"><rect width="20.0" height="20.0" rx="5.6" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.8,10.6 L8.6,14.4 L15.4,6.0" fill="none" stroke="#FFFFFF" stroke-width="2.60" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <text x="209" y="35" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.2" font-weight="800">2D Pixel AI Physicist</text>
+      <text x="209" y="35" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.2" font-weight="800">AI Physicist</text>
       <text x="184" y="61" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">• Asks edge conditions first</text>
       <text x="184" y="84" fill="#BAE6FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">• Obeys conservation laws</text>
     </g>
