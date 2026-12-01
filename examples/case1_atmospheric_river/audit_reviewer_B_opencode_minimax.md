@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (including the stale-cache guard fix) and the current `GATE 4` isolated-staging workflow.
+
 I'll start by reading all four raw files directly.
 Now let me run the test suite and verify the numbers independently.
 Now let me run the test suite and independently verify the physics with my own from-scratch implementation.

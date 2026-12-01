@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: FATAL / NEEDS-FIX)**: Archived verbatim from V1 before Stage-6 `OHC_700` truncation & 36-test suite remediation; predates the current `GATE 4` isolated-staging workflow.
+
 I'll start by reading all the raw files directly.
 Now let me set up an isolated scratch area so I can numerically audit without touching the audited tree.
 The code reproduces both SPEC check values exactly — but my independent rebuild disagrees. Let me diff the two implementations term by term.

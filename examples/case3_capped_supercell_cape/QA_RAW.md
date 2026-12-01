@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive**: This file archives a 100% synthetic, public benchmark run predating the current minimal-disclosure workflow (live PhysGate keeps `.physgate_local/QA_RAW.md` gitignored and off-provider by default, and uses open-ended non-binary questions).
+
 # QA_RAW.md — Verbatim Question & Answer Log (Case 3: Loaded-Gun Capped Supercell Sounding CAPE / CIN)
 
 ## Round 0 — User Initial Request

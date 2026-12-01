@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Executable physics constraints PC-01..PC-05 for the Case-2 deep-ocean Argo
-float diagnostics (see ``SPEC.md`` and ``QA_RAW.md``).
+float diagnostics (see ``SPEC.md``).
 
 The suite is deliberately *not* a self-test of ``solve.py``.  Every expected
 value is either

@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit — Verdict: NEEDS-FIX on verification tolerances)**: Archived verbatim from an earlier public synthetic sandbox run before M-1 tolerance tightening (±0.05 hPa) and the current `GATE 4` isolated-staging workflow.
+
 I'll start by reading all the raw files directly.
 Now let me set up an isolated scratch copy and start independent verification.
 MetPy's reference implementation confirms the SPEC's ODE. Now let me write a fully independent re-derivation.

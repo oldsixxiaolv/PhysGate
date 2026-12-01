@@ -1,3 +1,5 @@
+> **Historical Public Synthetic Archive (Round-1 Pre-Remediation Audit, 16-test V1)**: Archived verbatim from an earlier sandbox run predating Stage-6 remediation (now 19 fresh tests) and the current `GATE 4` isolated-staging workflow.
+
 Verdict: **Ready** (0 Fatal, 0 Major, 2 Minor)
 
 All five physical conventions (`A-01`..`A-05`) in [SPEC.md](/tmp/physgate_ab_exp/case1/physgate/SPEC.md) are faithfully implemented in [solve.py](/tmp/physgate_ab_exp/case1/physgate/solve.py), and all 16 tests in [test_physics_constraints.py](/tmp/physgate_ab_exp/case1/physgate/test_physics_constraints.py) pass (`-p no:cacheprovider -s` needed only because `/tmp` capture/cache dirs are read-only in this sandbox).

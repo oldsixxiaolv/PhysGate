@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Executable physics constraints PC-01..PC-05 for the Case-1 atmospheric-river
-diagnostics (see ``SPEC.md`` and ``QA_RAW.md``).
+diagnostics (see ``SPEC.md``).
 
 The suite is deliberately *not* a self-test of ``solve.py``.  Every expected
 value is either
@@ -71,11 +71,11 @@ def raw():
 
 
 @pytest.fixture(scope="session")
-def out(raw):
-    """The solver output; regenerated from the raw input when it is absent."""
-    if not OUTPUT_PATH.exists():
-        solve.main(INPUT_PATH, OUTPUT_PATH)
-    with np.load(OUTPUT_PATH) as data:
+def out(raw, tmp_path_factory):
+    """Always execute the current solver into a fresh path (anti-stale-cache guard)."""
+    fresh_out = tmp_path_factory.mktemp("case1_fresh") / "output.npz"
+    solve.main(INPUT_PATH, fresh_out)
+    with np.load(fresh_out) as data:
         return {k: data[k] for k in data.files}
 
 
