@@ -38,11 +38,11 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 
 | Artifact / Term | Full Name & Role |
 | :--- | :--- |
-| **`QA_RAW.md`** | **Raw Verbatim Question & Answer Log** — records every `Q1, Q2, Q3…` (`Technical + Plain` versions, zero multiple-choice options) and your answers word-for-word without AI summarization. |
-| **`SPEC.md`** | **Final Task Specification Contract** — freezes the dual-register research design, rejected alternatives, and physical red lines before any implementation code is written. |
-| **`PC-01, PC-02, …`** | **Physics Constraints** — executable automated tests verifying conservation laws, dimensional consistency, physical positivity/bounds, and limiting regimes (never paper-only promises). |
-| **`TICKETS.md`** | **Vertical Worktree Slices (`2–4` slices)** — Main AI (**Claude**) dispatches its **Claude Sub-Agents** in isolated `git worktrees` so parallel agents never overwrite each other's files. |
-| **`REVIEW_BOARD.md`** | **Independent Cross-Family Review Board** — Main AI (**Claude**) spawns a dedicated non-voting **Clerk Sub-Agent** that quotes every blind auditor's critique verbatim (preserving disagreements, zero watering-down). |
+| **`.physgate_local/QA_RAW.md`** | **Private Local Q&A / Decision Log (Gitignored & Off-Provider by Default)** — records `Q1, Q2, Q3…` (`Technical + Plain`, zero choice menus) and your rulings locally (verbatim or redacted per your preference), kept out of Git and off external providers by default. |
+| **`SPEC.md`** | **Sanitized Frozen Task Specification Contract** — freezes the self-contained dual-register research design, confidentiality classifications, rejected alternatives, and physical red lines before coding (non-removable core of every audit). |
+| **`PC-01, PC-02, …`** | **Physics Constraints** — executable automated tests verifying conservation laws, dimensional consistency, physical positivity/bounds, and limiting regimes (non-removable core of every audit; uses synthetic/public fixtures when real datasets are restricted). |
+| **`TICKETS.md`** | **Vertical Worktree Slices (`2–4` slices)** — Main AI (**Claude**) dispatches **Sub-Agents** in isolated `git worktrees` (disclosing the sub-agent's provider and obtaining user consent before passing any local paper/dataset path). |
+| **`REVIEW_BOARD.md`** | **User-Approved Cross-Family Review Board** — requires explicit `GATE 4` user approval of **named providers**, **exact minimal sanitized files**, and **Full vs. Limited Audit scope** before dispatch; a non-voting **Clerk Sub-Agent** quotes critiques verbatim and surfaces **Residual Limitations** before Stage 5 completes. |
 
 </details>
 
@@ -95,7 +95,9 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 | <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · Auditor A** | ✅ Blind Audit | `Gemini CLI` (read-only) | **Gemini 4 Carbon** | `google` |
 | <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · Auditor B** | ✅ Blind Audit | `Codex CLI` (`-s read-only`) | **GPT-6 / Codex** | `openai` |
 
-> **Tip**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also plug in heterogeneous models from other distinct families such as **MiniMax** (e.g., **MiniMax M3**), **DeepSeek**, or models invoked via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or from the same family, PhysGate aborts immediately—zero roleplay).
+> **Privacy & Minimal Disclosure (`🛑 GATE 4`)**: Because even a read-only CLI transmits every file it reads to its model provider, PhysGate stops before Stage 5 dispatch to get your explicit approval of the **named providers**, the **exact minimal sanitized file list** (defaulting to `SPEC.md`, `TICKETS.md`, solver code, and `PC-XX` tests—with private `.physgate_local/QA_RAW.md`, restricted datasets/papers, and raw logs excluded by default), and the **Full vs. Limited Audit scope**. Confidentiality always overrides completeness, and a Limited Audit is never labeled a "Full Literature/Data Physics Audit Passed" (all residual limitations are surfaced in `REVIEW_BOARD.md`).
+>
+> **Model Agnostic**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also use **MiniMax** (e.g., **MiniMax M3**), **DeepSeek**, or local/self-hosted open-weight models via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or same/unknown family, PhysGate aborts immediately—zero roleplay).
 
 ---
 
@@ -105,6 +107,8 @@ $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{
 > - **Arm A — Without PhysGate ❌**: Vanilla `claude -p --disable-slash-commands` (exact unmodified outputs committed as `baseline_ai_solve.py`).
 > - **Arm B — With PhysGate ✅**: Full workflow (`QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → real dual cross-family read-only blind audits by **`Codex / Gemini`** and **`OpenCode / MiniMax`** → Stage-6 remediation; exact code & verbatim audit reports committed).
 > - **How is error measured? (External Ground-Truth Standards — zero `0.00%` self-grading)**: Neither AI script is judged against its own equations. Instead, **Case 1** is scored against independent `4th-order` spherical calculus, `5-hPa` fine-grid integration, and the exact geostrophic wind shear `-∂u/∂ln p`; **Case 2** is scored against the official international seawater standard **IOC/SCOR/IAPSO TEOS-10 (`gsw 3.6.23`)**; and **Case 3** is scored against the official atmospheric library **Unidata/UCAR `MetPy 1.7.1`** (`parcel_profile` + `virtual_temperature`). Every PhysGate result retains honest, physically real residuals (`0.07%–5.97%`) from discretization or standard-version differences (e.g., EOS-80 vs. TEOS-10, `L_v(T)` vs. constant `L_v`).
+>
+> *Historical public benchmark archive note*: The 3 bundled showcases below use **100% synthetic, public data** and archive their `QA_RAW.md` and `audit_reviewer_*.md` records publicly for reproducible inspection. They are **historical public benchmark archives**—in live PhysGate runs, `.physgate_local/QA_RAW.md`, raw logs, and restricted papers/datasets stay local, gitignored, and off external providers by default.
 >
 > *Note on task descriptions below*: The **Plain Language + Domain Spec** summaries below are written solely so readers from any discipline can understand each benchmark at a glance. Inside the live `/physgate` skill, this dual-register format is instead used by the Main AI to ask open-ended `Q1, Q2, Q3…` questions and align physical conventions before writing code.
 

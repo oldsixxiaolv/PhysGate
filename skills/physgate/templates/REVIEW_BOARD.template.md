@@ -2,7 +2,8 @@
 
 - **Linked Sanitized Contract**: [`./SPEC.md`](./SPEC.md) | **Slices**: [`./TICKETS.md`](./TICKETS.md)
 - **Private Local Log (Out of Git, Off-Provider by Default)**: `.physgate_local/QA_RAW.md` *(excluded from external reviewer manifests unless explicitly sanitized and approved below)*
-- **Pre-Dispatch Approval (`🛑 GATE 4`) Timestamp**: `<YYYY-MM-DD HH:MM:SS — Explicit user approval of named providers & exact sanitized file list>`
+- **Pre-Dispatch Approval (`🛑 GATE 4`) Timestamp**: `<YYYY-MM-DD HH:MM:SS — Explicit user approval of named providers, exact sanitized file list & Audit Scope>`
+- **Declared Audit Scope**: `<Full Literature/Data Audit | Limited Contract+Code Audit (explicitly accepted by researcher at GATE 4)>`
 - **Review Start Timestamp**: `<YYYY-MM-DD HH:MM:SS>`
 
 > **Minimal-Disclosure Blind Review & Anti-Fabrication Discipline**:
@@ -91,6 +92,14 @@ Only the following explicitly approved, sanitized files were exposed to the name
 | Disagreement Topic | Reviewer A Verbatim Position | Reviewer B Verbatim Position | Relevant Contract Clause for Human Ruling |
 | :--- | :--- | :--- | :--- |
 | `<Topic 1 (write None if no disagreements)>` | "`<Verbatim quote from Reviewer A>`" | "`<Verbatim quote from Reviewer B>`" | `<Objective reference to equation / SPEC clause>` |
+
+### 4.4 Residual Limitations & Unverified Scope (Mandatory Before Stage 5 Completes)
+
+> **Honesty Rule**: Never label a `Limited Contract+Code Audit` as "Full Literature/Data Physics Audit Passed". Stage 5 is not complete until every residual limitation below is explicitly surfaced to the researcher.
+
+- **Declared Audit Scope**: `<Full Literature/Data Audit | Limited Contract+Code Audit>`
+- **Withheld / Off-Provider Materials**: `<e.g., private .physgate_local/QA_RAW.md, restricted dataset X, unpublished paper Y, complete raw logs — or "None">`
+- **Verification Boundaries Remaining Human-Checked**: `<Explicitly state what external reviewers could NOT verify directly (e.g., fidelity of SPEC.md transcription against unpublished paper equations, or behavior on withheld raw dataset) vs. what WAS verified (SPEC.md consistency, numerical implementation, synthetic-fixture PC-XX tests)>`
 
 ---
 

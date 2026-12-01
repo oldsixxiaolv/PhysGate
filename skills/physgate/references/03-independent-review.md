@@ -46,22 +46,33 @@ Before launching approved blind audits, verify connectivity and real model ident
 
 **Confidentiality and data restrictions ALWAYS override audit completeness.** Never copy or symlink restricted datasets, unpublished papers, or private chat transcripts into reviewer-accessible directories, and never let the reviewer manifest override user confidentiality rules.
 
-### Default Minimal Sanitized Manifest (Subject to Explicit User Approval)
-- **Included by default (sanitized, minimal set)**:
-  1. **Sanitized Contract & Slice Plan**: `<project_root>/SPEC.md` and `<project_root>/TICKETS.md` (containing only sanitized scientific assumptions, equation definitions, and `PC-XX` tolerances);
-  2. **Implementation & Automated Physics Tests**: Solver source files and automated `PC-XX` physics constraint test scripts;
-  3. **Sanitized Fixtures & Test Summary**: Minimal synthetic/public test fixtures and a scrubbed test pass/metric summary (no local usernames/paths, no secrets, no restricted payloads).
+### Default Minimal Sanitized Manifest (Non-Removable Core vs. Default Exclusions)
+- **Non-Removable Core (MUST remain in every valid audit; never drop to "simplify" review)**:
+  1. **Sanitized Frozen Contract**: `<project_root>/SPEC.md` (sole authoritative contract for review);
+  2. **Automated Physics Constraint Test Suite**: All `PC-XX` test scripts (ensuring anti-rubber-stamp verification can always run).
+- **Included by default alongside the non-removable core (subject to explicit user approval)**:
+  3. **Slice Plan & Solver Code**: `<project_root>/TICKETS.md` and solver source files;
+  4. **Sanitized Fixtures & Test Summary**: Minimal synthetic/public test fixtures and a scrubbed pass/metric summary (no local usernames/paths, no secrets, no restricted payloads).
 - **Excluded by default (strictly local-only, off-provider unless explicitly sanitized & approved by the user)**:
-  - ❌ **Private Q&A Transcript**: `.physgate_local/QA_RAW.md` (stays local and gitignored; `SPEC.md` already carries the sanitized scientific rulings);
+  - ❌ **Private Q&A Transcript**: `.physgate_local/QA_RAW.md` (stays local and gitignored; if the user optionally exports a redacted `QA_REVIEW.md`, it **never replaces** local `.physgate_local/QA_RAW.md` and **never serves as the governing review authority**—`SPEC.md` remains authoritative);
   - ❌ **Proprietary, Embargoed, or Sensitive Datasets & Unpublished Papers**: Must never be listed or read by external remote CLIs;
   - ❌ **Complete Raw Execution Logs**: `.physgate_local/logs/*` (may contain local filesystem paths, environment variables, or raw data dumps).
+
+### Audit Scope Honesty: Full Audit vs. Limited Audit
+- **Full Literature/Data Audit**: All primary reference papers/equations, datasets (or approved full outputs), `SPEC.md`, `TICKETS.md`, solver code, and `PC-XX` physics tests are explicitly approved and dispatched.
+- **Limited Contract+Code Audit**: One or more primary papers, raw datasets, transcripts, or full logs are intentionally withheld for confidentiality.
+- **Zero False Certification Rule**:
+  1. Whenever materials are withheld, Main AI **must** explicitly label the dispatch as a **Limited Contract+Code Audit** at `🛑 GATE 4`, and the researcher must explicitly accept that limited scope before dispatch;
+  2. Neither reviewers nor Main AI may ever represent a **Limited Audit** as **"Full Literature/Data Physics Audit Passed"**;
+  3. Every withheld item and its unverified surface must be recorded in `REVIEW_BOARD.md` Section 4.4 (**Residual Limitations**) and explicitly presented to the researcher—**Stage 5 is NOT complete until Residual Limitations are surfaced to the user**.
 
 ### Mandatory Pre-Dispatch Approval Presentation (`🛑 GATE 4`)
 Before executing ANY external reviewer CLI, Main AI must present the following disclosure table to the user and **stop immediately**:
 1. **Named Reviewer Seats & Providers**: For each seat, list the exact CLI tool, model ID, base family, and remote provider (or local/self-hosted endpoint);
-2. **Exact Sanitized File List per Provider**: List every single file path that will be exposed to each named provider (supporting per-provider subsets if the user trusts a local model with more files than a cloud API);
+2. **Exact Sanitized File List per Provider**: List every single file path that will be exposed to each named provider (confirming `SPEC.md` and `PC-XX` tests are included, and supporting per-provider subsets if the user trusts a local model with more files than a cloud API);
 3. **Explicitly Excluded Local-Only Files**: Confirm which datasets, papers, private transcripts, and raw logs are intentionally withheld;
-4. **Explicit Warning & Sign-Off Request**: State clearly that **even in read-only mode, each named CLI transmits every file it reads to its provider**, and ask: **"Please confirm whether you approve dispatching this exact sanitized file list to these named providers—or specify any files to remove, redact, or restrict to local-only models."**
+4. **Declared Audit Scope (`Full Literature/Data Audit` vs. `Limited Contract+Code Audit`)**: Explicitly state what external reviewers *can* verify vs. what remains unverified (human-verified only) due to withheld inputs;
+5. **Explicit Warning & Sign-Off Request**: State clearly that **even in read-only mode, each named CLI transmits every file it reads to its provider**, and ask: **"Please confirm whether you approve dispatching this exact sanitized file list to these named providers—and, if materials are withheld, confirm that you accept a Limited Audit with the stated scope boundaries—or specify files to remove, redact, or restrict to local-only models."**
 - **Stop immediately and wait for explicit user approval.** Never dispatch any file or invoke any provider not explicitly approved here.
 
 ### Strictly Forbidden Contamination (Anti-Bias Discipline)
@@ -120,7 +131,8 @@ Once all external blind reports are archived on disk, Main AI **must not summari
 - **Verbatim Quote Collation (Zero Dilution)**: Write the organized **Joint Action Items** into `REVIEW_BOARD.md` Section 4, preserving each reviewer's **original severity grade, exact `file:line`, and verbatim critique quote**:
   1. **Mandatory Physics Test Suite Fixes** (verbatim quotes of every rubber-stamp, vacuous assertion, loose tolerance, or coverage gap);
   2. **Mandatory Scientific Code & Physics Logic Fixes** (grouped by `Fatal / Major / Minor`; 100% retention even for issues raised by a single reviewer—never drop minority findings);
-  3. **Verbatim Side-by-Side Disagreements**: Where reviewers disagree or give conflicting recommendations, quote each seat verbatim side by side—never smooth over disagreements.
+  3. **Verbatim Side-by-Side Disagreements**: Where reviewers disagree or give conflicting recommendations, quote each seat verbatim side by side—never smooth over disagreements;
+  4. **Residual Limitations Disclosure (Mandatory Before Stage 5 Completes)**: Populate `REVIEW_BOARD.md` Section 4.4 listing the declared audit scope (`Full` vs. `Limited`), every withheld paper/dataset/transcript/log, and exact verification boundaries that remain human-checked only. **Stage 5 is NOT complete until these Residual Limitations are presented to the researcher.**
 
 ---
 
@@ -131,7 +143,7 @@ Once all external blind reports are archived on disk, Main AI **must not summari
    - **Anti-Relaxation Rule**: Without explicit human approval, Main AI **must never loosen `SPEC.md` tolerances, delete assertions, or comment out failing tests in Stage 6**.
 2. **Mandatory Read-Only Re-Audit (Within Approved Scope + Cross-File Impact Tracing)**:
    - Whenever Stage 6 modifies **any solver code, `PC-XX` test script, or `SPEC.md` entry**, Main AI **must** re-dispatch a read-only verification to the original user-approved external reviewer seats (Main AI may never skip on the grounds of a "small edit"):
-     - **Strict Disclosure Boundary**: Stay strictly within the **previously approved sanitized file list and named providers**. If remediation adds any **new file** outside the approved manifest or changes providers, **stop at `🛑 GATE 4` for fresh user approval first**!
+     - **Strict Disclosure Boundary**: If the approved file list and named providers are **unchanged**, prior `🛑 GATE 4` approval carries forward automatically. If remediation adds any **new file** outside the approved manifest, changes providers, or changes audit scope, **stop at `🛑 GATE 4` for fresh user approval first**!
      - **Cross-File Impact & Full-Codebase Escalation**: Provide the **complete user-approved sanitized code/test/`SPEC.md` manifest (including untouched approved files) plus the `git diff`**, explicitly instructing reviewers to trace callers, shared constants, unit conventions, and data structures across **all approved files (including untouched ones)**—and escalate to a full-codebase audit within the approved sanitized scope whenever core equations, units, coordinates, interfaces, or `SPEC.md` clauses change.
    - Append each reviewer's verbatim re-audit verdict to `REVIEW_BOARD.md` Section 5.
 3. **Mandatory Full Re-Run & Pasted Real Output**: Regenerate results/figures, **run the entire automated physics constraint test suite** (saving raw logs locally to `.physgate_local/logs/physics_test_stage6.log`), and **paste the exact test command, measured `PC-XX` values, and passing output** when reporting to the user.

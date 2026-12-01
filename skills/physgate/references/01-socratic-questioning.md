@@ -55,10 +55,11 @@ Actively audit and ask about the following high-frequency "silent assumptions" w
 - **Spatiotemporal Resolution & Discretization**: What are the temporal cadence and horizontal/vertical grid spacings? How are sub-grid interfaces (e.g., buoyancy zero-crossings, phase boundaries, mixed-layer tops) located and interpolated? Which quadrature/differentiation scheme is used?
 - **Missing Values, Singularities & Extreme Regimes**: How should NaNs, small supersaturation noise, no-solution regimes, or multi-layer crossing inversions be clamped, segmented, or signaled?
 
-### Trigger C: Data Confidentiality & External-Provider Disclosure Boundaries
-Whenever the user supplies local datasets, unpublished manuscripts, proprietary scripts, or logs, ask in Stage 1:
-- Which supplied files are **Restricted / Confidential** (must never leave the local machine or be sent to any remote LLM provider) vs. **Public / Sanitized**;
+### Trigger C: Data Confidentiality & External-Provider Disclosure Boundaries (Mandatory in Round 1)
+Before writing code or exposing any local path to sub-agents or external reviewers, explicitly ask the researcher in **Stage 1 Round 1**:
+- Which supplied papers, datasets, scripts, or logs are **Restricted / Confidential** (must stay local-only and never be sent to any remote provider) vs. **Public / Sanitized**;
 - Whether the researcher prefers a **private local verbatim log** (`.physgate_local/QA_RAW.md`) or a **redacted decision log** (capturing only sanitized scientific rulings, omitting raw chat prose or local paths).
+- Note: If the user later chooses to export an optional sanitized summary (`QA_REVIEW.md`) for reviewers, it **never replaces** the local `.physgate_local/QA_RAW.md` and **never overrides `SPEC.md`** as the governing review contract.
 
 **Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every literature conflict, hidden assumption, and confidentiality boundary has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
 
