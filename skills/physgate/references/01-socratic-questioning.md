@@ -1,8 +1,8 @@
-# 01 — Dual-Register Socratic Questioning, Research Design Review & Verbatim Logging (Stage 1 & Stage 2)
+# 01 — Dual-Register Socratic Questioning, Research Design Review & Private Local Logging (Stage 1 & Stage 2)
 
-This reference defines the exact execution protocol for **Stage 1 (Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and the continuous **`QA_RAW.md` append-only verbatim logging requirement**.
+This reference defines the exact execution protocol for **Stage 1 (Dual-Register Socratic Alignment)**, **Stage 2 (Dual-Register Initial Research Design Review)**, and **private local evidence logging under `.physgate_local/`**.
 
-> **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`QA_RAW.md`, `SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`) intact.
+> **Language Adaptation**: Conduct the conversation and write the dual-register questions in the **user's language**, while keeping all structural rules, gate tags, and artifact filenames (`SPEC.md`, `TICKETS.md`, `REVIEW_BOARD.md`, `.physgate_local/QA_RAW.md`) intact.
 
 ---
 
@@ -15,10 +15,10 @@ Inspired by Matt Pocock's `/grill-me` (decision-tree frontier exploration), adap
    - **Correct practice**: Pose direct, focused, open-ended scientific/engineering questions (asking the user to specify a physical definition, approximation, boundary rule, or discretization convention, while objectively explaining which physical terms or truncation accuracy that choice affects), and ask the user to answer **item by item in their own words**.
 2. **AI Reads Facts; Humans Make Scientific Decisions**:
    - Objective facts explicitly stated in the user's reference papers (PDF/Markdown/code/data headers) must be read and understood by Main AI first—never quiz the user on surface facts already printed in the paper.
-   - Any scientific judgment—scope boundaries, equation variants, physical approximations, initial/boundary conditions, unit conventions, resolution matching, and missing-data rules—must be put to the user for decision.
+   - Any scientific judgment—scope boundaries, equation variants, physical approximations, initial/boundary conditions, unit conventions, resolution matching, missing-data rules, and **confidentiality/disclosure restrictions**—must be put to the user for decision.
 3. **Frontier Rounds & Convergence**:
    - Each round asks only independent open questions whose prerequisites are already clear (typically 2–5 questions per round, numbered `Q1`, `Q2`, ...); downstream questions that depend on this round's answers wait for the next round.
-   - **Anti-Interrogation Rule**: Only ask about unresolved branches that genuinely change the equations, numerical implementation, or acceptance criteria—never nitpick trivial variable names. A well-scoped micro-task normally converges in **1–3 rounds**. If more than 4 rounds are still unconverged, the initial scope is too broad; help the user carve out the smallest self-contained sub-task first.
+   - **Anti-Interrogation Rule**: Only ask about unresolved branches that genuinely change the equations, numerical implementation, disclosure boundaries, or acceptance criteria—never nitpick trivial variable names. A well-scoped micro-task normally converges in **1–3 rounds**. If more than 4 rounds are still unconverged, the initial scope is too broad; help the user carve out the smallest self-contained sub-task first.
 
 ---
 
@@ -37,9 +37,9 @@ Every single question presented to the user must include both blocks below, with
 
 ---
 
-## 3. Conflict Detection & Hidden-Assumption Probing (Zero Silent Guessing)
+## 3. Conflict Detection, Confidentiality Check & Hidden-Assumption Probing
 
-After every user reply, Main AI must cross-check the user's statements against **the reference literature, dimensional analysis, and observed input data properties**. If either trigger fires, **you must open another questioning round—never silently fill in missing assumptions**:
+After every user reply, Main AI must cross-check the user's statements against **the reference literature, dimensional analysis, and observed input data properties**. If any trigger fires, **you must open another questioning round—never silently fill in missing assumptions**:
 
 ### Trigger A: Potential Conflict with Reference Literature
 - **Validity-Regime Conflict**: The cited equation relies on a specific validity domain (e.g., dimensionless number range, dilute/dense approximation, isotropy, hydrostatic balance, liquid-only / no ice phase) that the user's application may violate.
@@ -55,7 +55,12 @@ Actively audit and ask about the following high-frequency "silent assumptions" w
 - **Spatiotemporal Resolution & Discretization**: What are the temporal cadence and horizontal/vertical grid spacings? How are sub-grid interfaces (e.g., buoyancy zero-crossings, phase boundaries, mixed-layer tops) located and interpolated? Which quadrature/differentiation scheme is used?
 - **Missing Values, Singularities & Extreme Regimes**: How should NaNs, small supersaturation noise, no-solution regimes, or multi-layer crossing inversions be clamped, segmented, or signaled?
 
-**Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every literature conflict and hidden assumption has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
+### Trigger C: Data Confidentiality & External-Provider Disclosure Boundaries
+Whenever the user supplies local datasets, unpublished manuscripts, proprietary scripts, or logs, ask in Stage 1:
+- Which supplied files are **Restricted / Confidential** (must never leave the local machine or be sent to any remote LLM provider) vs. **Public / Sanitized**;
+- Whether the researcher prefers a **private local verbatim log** (`.physgate_local/QA_RAW.md`) or a **redacted decision log** (capturing only sanitized scientific rulings, omitting raw chat prose or local paths).
+
+**Stage 1 Completion Criteria (`🛑 GATE 1`)**: Advance to Stage 2 only when every branch of the design tree is resolved and every literature conflict, hidden assumption, and confidentiality boundary has an explicit user decision. **Stop immediately after every round of questions and wait for the user's reply.**
 
 ---
 
@@ -83,11 +88,16 @@ Once Main AI fully understands the user's intent with zero unresolved hidden ass
 
 ---
 
-## 5. `QA_RAW.md` Real-Time Append-Only Verbatim Logging (Anti-Compaction Drift)
+## 5. Private Local Evidence Logging (Out of Git & Off-Provider by Default)
 
-Waiting until Stage 3c to reconstruct earlier Q&A from memory risks silent loss or distortion during long sessions or automatic context compaction. Enforce **real-time append-only disk logging**:
+Keeping a local decision record protects scientific continuity against long-session context compaction **without** committing private chat logs to Git or disclosing unredacted transcripts to external model providers:
 
-1. **Log from Round 0 in Real Time**: Immediately upon receiving `/physgate` (or `$physgate`), create `QA_RAW.md` at the project root with `## Round 0 — User Initial Request` (word-for-word) and Main AI's `Round 1` questions verbatim. On every subsequent turn, **immediately append** the user's exact reply and Main AI's exact questions or design draft to `QA_RAW.md`.
-2. **Four Prohibitions**: Never reconstruct from memory after the fact; never summarize or abbreviate; never polish or rewrite the user's phrasing; never alter already-written rounds.
-3. **Stage 3c Sealing & Path Echo**: Upon explicit user sign-off at Stage 3b, append the final approval exchange to `QA_RAW.md`, append the separator line `--- [FROZEN PRE-IMPLEMENTATION TRANSCRIPT AT STAGE 3c] ---`, and echo the file paths of both `QA_RAW.md` and `SPEC.md` to the user.
-4. **Stage 6–7 Amendments**: Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation must likewise be **appended verbatim in real time** under `## Stage 6–7 Verbatim Amendments` at the end of `QA_RAW.md`, ensuring external delta auditors can verify every late-stage human requirement.
+1. **Private Local Storage (Gitignored & Off-Provider by Default)**:
+   - Store the Q&A record strictly inside `.physgate_local/QA_RAW.md` (never tracked in Git and never included in external reviewer manifests unless the user explicitly sanitizes and approves it at `🛑 GATE 4`).
+   - **Redacted Mode Supported**: If the researcher prefers not to retain raw chat prose on disk, maintain a **redacted local decision log** (`.physgate_local/QA_RAW.md`) recording only numbered questions (`Q1`, `Q2`, ...) and sanitized scientific rulings, stripping personal remarks, credentials, and confidential file paths.
+2. **Real-Time Append-Only Discipline**:
+   - Update `.physgate_local/QA_RAW.md` immediately on each turn from `Round 0` onward rather than reconstructing decisions from memory at Stage 3c. Never silently alter prior approved scientific rulings.
+3. **Stage 3c Sealing & Path Echo**:
+   - Upon explicit user sign-off at Stage 3b, append the final approval decision to `.physgate_local/QA_RAW.md`, add `--- [SEALED LOCAL PRE-IMPLEMENTATION LOG AT STAGE 3c] ---`, write the self-contained sanitized `SPEC.md`, and echo both file paths to the user (confirming `.physgate_local/` remains untracked and off-provider).
+4. **Stage 6–7 Amendments**:
+   - Any new Q&A or supplementary instructions during Stage 6 human review or Stage 7 remediation are likewise appended locally under `## Stage 6–7 Local Amendments` in `.physgate_local/QA_RAW.md` (out of Git and off-provider by default), while the sanitized scientific requirements are recorded in `SPEC.md` Section 6.
