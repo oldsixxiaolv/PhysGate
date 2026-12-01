@@ -6,7 +6,7 @@
 
 <br/>
 
-[![Release: v1.0.0](https://img.shields.io/badge/版本-v1.0.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v1.0.0)
+[![Release: v0.5.0](https://img.shields.io/badge/版本-v0.5.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.5.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Trigger: Manual Only](https://img.shields.io/badge/唤醒口令-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
 
@@ -35,7 +35,7 @@
 ## 端到端 7 阶段协议总流程图
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v1.0.0 端到端 7 阶段协议总流程图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.5.0 端到端 7 阶段协议总流程图" />
 </p>
 
 ## 写给读者的话

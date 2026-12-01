@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "physgate",
-      "version": "1.0.0",
+      "version": "0.5.0",
       "source": "./",
       "description": "PhysGate — Turn AI into a Physicist: dual-register Socratic alignment, private local logs, fresh SPEC.md physics tests, OS-jailed cross-family adversarial bug hunting, and human code review (/physgate).",
       "category": "research",

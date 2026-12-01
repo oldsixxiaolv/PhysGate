@@ -664,8 +664,8 @@ def build_workflow_svg() -> str:
 
 
 def build_protocol_flowchart_svg() -> str:
-    """Build a crisp, large-type 7-stage end-to-end PhysGate v1.0.0 protocol flowchart."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v1.0.0 End-to-End 7-Stage Protocol Flowchart">
+    """Build a crisp, large-type 7-stage end-to-end PhysGate v0.5.0 protocol flowchart."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.5.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070C18"/>
@@ -716,7 +716,7 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== HEADER ==================== -->
   <rect x="32" y="18" width="332" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
-  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v1.0.0  ·  MANUAL ONLY (/physgate)</text>
+  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v0.5.0  ·  MANUAL ONLY (/physgate)</text>
   <text x="32" y="70" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="23" font-weight="800">End-to-End 7-Stage Physics-Gated Protocol</text>
 
   <!-- Header Legend Chips (2x2 clean right-aligned grid, zero overflow) -->
