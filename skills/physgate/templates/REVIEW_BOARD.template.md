@@ -1,6 +1,6 @@
 # REVIEW_BOARD.md — OS-Jailed Cross-Family Adversarial Bug Hunt & Synthesis
 
-> **Scrubbed Staging Rule**: Keep this board gitignored locally. Never place private directory paths or withheld filenames in this file (store withheld filenames exclusively in local gitignored `.physgate_local/withheld.md`, which is NEVER staged). Use ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`) in Section 4.4.
+> **Scrubbed Staging Rule**: Keep this board gitignored locally. Never place private directory paths or withheld filenames anywhere in this file (store withheld filenames in a separate local-only withheld log that is never staged). Use ONLY closed category tokens (`private-log`, `raw-dataset`, `primary-paper`, `raw-logs`, `none`) in Section 4.4.
 
 - **Linked Sanitized Contract**: [`./SPEC.md`](./SPEC.md)
 - **Pre-Dispatch Approval (`🛑 GATE 4`) Timestamp**: `<YYYY-MM-DD HH:MM:SS — Explicit user approval of named reviewers, jailed Clerk seat, exact file SHA-256 hashes, OS jail posture & Audit Scope>`
@@ -43,7 +43,7 @@ Only the following approved, sanitized files were copied (`cp -L`, zero symlinks
 
 ## 3. Round-1 Parallel Blind Bug Hunts (Verbatim Raw Records)
 
-> ⚠️ **Read-Only Protected Zone**: Content below must match `.physgate_reviews/raw_reviewer_*.md` byte-for-byte with zero truncation, annotations, or rewrites (add `3.3`, `3.4`, ... when 3+ seats are approved).
+> ⚠️ **Read-Only Protected Zone**: Content below must match the archived raw reviewer outputs byte-for-byte with zero truncation, annotations, or rewrites (add `3.3`, `3.4`, ... when 3+ seats are approved).
 
 ### 3.1 Reviewer A (`<Channel / Named Provider / Verified Model ID / Family>`) Raw Initial Report (Source: `raw_reviewer_A.md`)
 

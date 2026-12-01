@@ -613,7 +613,7 @@ def build_workflow_svg() -> str:
     {render_status_badge(True, 22, 263, 18)}
     <text x="46" y="274" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">{escape(a3_foot1)}</text>
     <text x="46" y="292" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">{escape(a3_foot2)}</text>
-    <text x="46" y="316" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.0">Main != Auditor A != Auditor B</text>
+    <text x="46" y="316" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.0">3 Pairwise Distinct Families</text>
   </g>
 
   <!-- Connector 3 -> 4 -->

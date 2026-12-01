@@ -89,7 +89,7 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 $$\text{Family}(\text{Main AI}) \neq \text{Family}(\text{Auditor A}) \neq \text{Family}(\text{Auditor B})$$
 
-| 席位与官方标识 | 是否参审 | 显式只读通道 | 对应前沿模型示例 | 基座家族 |
+| 席位与官方标识 | 是否参审 | OS 隔离只读通道 | 对应前沿模型示例 | 基座家族 |
 | :--- | :---: | :--- | :--- | :--- |
 | <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
 | <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 盲审员 A** | ✅ 独立盲审 | `Gemini CLI`（只读模式） | **Gemini 4 Carbon** | `google` |
