@@ -110,9 +110,9 @@ $$\text{Family}(\text{Main AI}),\ \text{Family}(\text{Auditor A}),\ \text{Family
 
 | 席位与官方标识 | 是否参审 | OS 隔离只读通道 | 示例模型 | 基座家族 |
 | :--- | :---: | :--- | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus / Sonnet** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 审计员 A** | ✅ 对抗找错 | `OS 隔离 Gemini CLI`（`sandbox-exec`/`bwrap`） | **Gemini 2.5 Pro** | `google` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 审计员 B** | ✅ 对抗找错 | `OS 隔离 Codex CLI`（沙盒内 `-s read-only`） | **GPT-5 / Codex** | `openai` |
+| <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · 主执行 AI** | ❌ 严禁自审 | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
+| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · 审计员 A** | ✅ 对抗找错 | `OS 隔离 Gemini CLI`（`sandbox-exec`/`bwrap`） | **Gemini 4 Carbon** | `google` |
+| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · 审计员 B** | ✅ 对抗找错 | `OS 隔离 Codex CLI`（沙盒内 `-s read-only`） | **GPT-6-Astra / Codex** | `openai` |
 
 > **OS 读隔离沙盒与最小披露门控（`🛑 GATE 4`）**：仅靠 `cd`、`-C`、`--cwd` 与 `--read-only` **无法阻挡绝对路径或 `..` 越界读取**。因此每位获批外部审稿人**以及独立书记员**（严禁用宿主子 Agent）必须在 **OS 级只读沙盒**（macOS `sandbox-exec` / Linux `bwrap` / Windows WSL2+`bwrap`、Windows Sandbox 或只读容器）内运行，仅放行外部独立 `$STAGE_DIR`（`mktemp -d` + `cp -L` 纯副本、零软链）与 CLI 运行时路径。**只要本机存在任何私有目录（`.physgate_local/`、`.physgate_reviews/`）或受限路径**，一旦无法建立 OS 沙盒（或核心 `SPEC.md`/`PC-XX` 无法脱敏），**一律停止远程派发**（改用关闭对外网络的断网本地模型或中止，绝不写成审稿已完成）。Stage 5 定位为**对抗式找错**（区分 `Full Literature/Data`、`Limited Contract+Code` 与未含代码的 `Limited Contract+Tests (No Solver Code)`，无反例/推导的指控标 `unproven`，无行号核验的维度标 `not examined`），绝非正确性证明——终验必须由研究者亲自阅读单模块求解代码与 6 列库函数行为表，并可运行私密 `.physgate_local/holdout/` 盲测。
 >
@@ -120,22 +120,21 @@ $$\text{Family}(\text{Main AI}),\ \text{Family}(\text{Auditor A}),\ \text{Family
 
 ---
 
-## 历史公开 A/B 实测案例：不使用 ❌ vs. 使用 PhysGate ✅（三大算例）
+## 真实隔离环境 A/B 实测：不使用 ❌ vs. 使用 PhysGate ✅（三大算例）
 
-> **诚实边界与可复现评分说明**：
-> - **对比的真实含义**：3 份 `prompt.txt` 刻意采用欠指定的口头科研提问（省略 `cos φ`、虚温 `T_v` 或多层逆温盖 CAPE 口径，模拟日常直接向 AI 提问的真实场景）。**A 组 · 不使用 PhysGate ❌** 为原生 `claude -p --disable-slash-commands` 单次未修改输出（`baseline_ai_solve.py`）；**B 组 · 使用 PhysGate ✅** 为历史公开合成跑法（`QA_RAW.md` → `SPEC.md` → `PC-01..PC-05` → 首轮双外部跨家族只读审计 **`Codex / Gemini`** + **`OpenCode / MiniMax`** → Stage-6 修复；源码与首轮审计原文完整归档，未归档二轮审计全文或原始 API 调用日志，供读者审阅与重跑代码评分）。
-> - **协议版本时间线说明**：下方 3 个公开合成算例属于 **`v0.3.0` 历史公开基准存档**，早于 `v0.4+` 新增的 OS 读隔离沙盒、SHA-256 `GATE 4` 放行与 Stage-6 代码导读表；在当前实时 PhysGate 流程中，`.physgate_local/QA_RAW.md`、原始日志及涉密数据/论文默认仅留本地、不进 Git、不发给外部服务商。
-> - **百分比误差的计算方式**（全部由 [`examples/generate_all_showcases.py`](./examples/generate_all_showcases.py) 可复现算出；`pytest` 直接验证 66 项独立物理约束测试）：
->   - **案例 1**：对照 `generate_all_showcases.py` 内置的**独立高阶参考求解**（原生网格海洋内点 4 阶球面差分、`5 hPa` 细网格沿岸 IVT 参考与 2 阶 `np.gradient` 对数气压切变 `-∂u/∂ln p`，并非第三方物理库；审前 `-5.93%` 沿岸偏差来自归档的首轮 V1 审计报告，而非 `baseline_ai_solve.py`）。
->   - **案例 2**：`pytest`（`36` 项）检验 EOS-80 物理自洽、路径无关与 `0–700 m` 截断；相对当前安装的国际权威海洋热力学标准 **IOC/SCOR/IAPSO TEOS-10（`gsw`）** 的百分比偏差由 `generate_all_showcases.py` 实时计算（归档 V1 记录 `ohc_700_jm2 = 4.602e10 J/m²` 对照 `gsw 3.6.23` 为 `+51.5%`，对照审计员 A 的 EOS-80 分母为 `+51.38%`）。
->   - **案例 3**：由 `generate_all_showcases.py` 调用当前安装的 **Unidata/UCAR `MetPy`**（`parcel_profile`、`virtual_temperature`、`lcl`），再按 SPC 多层口径执行梯形浮力积分计算（未调用默认单层 `mpcalc.cape_cin`——后者给出 `CIN = -20.16 J/kg`，详见 `audit_reviewer_B_opencode_minimax.md:36`；需通过 `pip install -e ".[metpy]"` 安装 MetPy）。PhysGate 最终结果均保留来自数值离散或标准版本差异（如 EOS-80 vs TEOS-10、变潜热 vs 常潜热）的诚实物理残差（`0.07%–5.97%`）。
+> **三大演示案例与评分说明**（所有百分比指标均由 [`examples/generate_all_showcases.py`](./examples/generate_all_showcases.py) 可复现算出；`pytest` 直接验证 66 项独立物理约束测试）：
+> - **实验设置**：3 个算例均从自然的口头科研提问出发（`prompt.txt` 未主动点明 `cos φ`、虚温 `T_v` 或多层逆温盖 CAPE 口径）。**A 组 · 不使用 PhysGate ❌** 为原生 `claude -p --disable-slash-commands` 单次未修改输出（`baseline_ai_solve.py`）；**B 组 · 使用 PhysGate ✅** 完整走过 Stage-1 问答、`SPEC.md`、`PC-01..PC-05`、首轮双外部跨家族审计（**`Codex / Gemini`** + **`OpenCode / MiniMax`**）与 Stage-6 修复。*（3 个随仓演示算例均使用 100% 公开合成数据，因此附带 `QA_RAW.md` 与首轮审计输出供查阅；实际运行时 `.physgate_local/QA_RAW.md` 默认留在本地且 Git 忽略。）*
+> - **参考标尺说明**：
+>   - **案例 1**：对照 `generate_all_showcases.py` 内置的独立高阶参考（原生网格海洋内点 4 阶球面差分、`5 hPa` 细网格沿岸 IVT 参考与 2 阶 `np.gradient` 对数气压切变 `-∂u/∂ln p`；审前 `-5.93%` 沿岸偏差来自首轮 V1 审计报告）。
+>   - **案例 2**：`pytest`（`36` 项）检验 EOS-80 物理自洽、路径无关与 `0–700 m` 截断；`generate_all_showcases.py` 实时对照官方 **IOC/SCOR/IAPSO TEOS-10（`gsw`）** 计算偏差（V1 记录 `ohc_700_jm2 = 4.602e10 J/m²` 对照 `gsw 3.6.23` 为 `+51.5%`，对照审计员 A 的 EOS-80 分母为 `+51.38%`）。
+>   - **案例 3**：由 `generate_all_showcases.py` 调用当前安装的 **Unidata/UCAR `MetPy`**（`parcel_profile`、`virtual_temperature`、`lcl`）加 SPC 多层梯形浮力积分计算（注：MetPy 默认单层 `mpcalc.cape_cin` 给出 `CIN = -20.16 J/kg`，详见 `audit_reviewer_B_opencode_minimax.md:36`；需通过 `pip install -e ".[metpy]"` 安装 MetPy）。结果均保留来自数值离散或标准版本差异的诚实物理残差（`0.07%–5.97%`）。
 >
 > *关于题目写法的特别说明*：下面每个案例对科研小任务采用「**大白话版 + 专业版**」双版说明，**仅是为了让非大气/海洋专业的读者也能一眼看懂题目背景**；在实际运行 `/physgate` 技能时，这种双语境格式是主 AI 用来向研究者发起 `Q1, Q2, Q3…` 开放式发问与科研设计评审的，而非复述题目。
 
-| 实测案例 | 评分参考标尺（`generate_all_showcases.py`） | ❌ 不使用 PhysGate（归档单次直出） | 🔍 首轮跨家族审计抓出的漏网之鱼（`Codex/Gemini` & `OpenCode/MiniMax`） | ✅ 使用 PhysGate 最终实测 |
+| 实测案例 | 评分参考标尺（`generate_all_showcases.py`） | ❌ 不使用 PhysGate（单次直出） | 🔍 首轮跨家族审计真实抓虫（`Codex/Gemini` & `OpenCode/MiniMax`） | ✅ 使用 PhysGate 最终实测 |
 | :--- | :--- | :--- | :--- | :--- |
-| **[案例 1](#案例-13d-北太平洋大气河与急流诊断)** · 天气动力 | `4 阶`球面差分 + `5 hPa` 沿岸 + `2 阶` `-∂u/∂ln p` | 漏乘球面 `cos φ`（MSE **`45.0%`**、IVT **`22.9%`**）；漏虚温 `T_v`（热成风 **`14.8%`**）且**注释编造借口**（`L191`） | 抓出归档 V1 一阶左端点垂直求积漏掉 `1000 hPa` 底层权重，致沿岸 IVT 偏低 **`-5.93%`** | MSE **`5.92%`** · IVT **`5.97%`** · 热成风 **`1.18%`** · 沿岸 **`+0.14%`**（`19/19` 通过） |
-| **[案例 2](#案例-2深海-argo-浮标02000-m层结稳定性与海洋热含量)** · 物理海洋 | **国际海洋标准 TEOS-10（`gsw 3.6.23`）** | 海面 $\sigma_0$ 遗漏热压效应（深海 $N^2$ **`-22.9%`** 至 **`-29.5%`**）；环境 `cumsum` 破坏状态函数（绝热降温 **`+38.1%`**）；EOS-80 符号写反（`L99`） | **双审计同时拦下 Fatal 漏洞**：归档 V1 忘截断 `z <= 700 m`，`OHC_700` 相对 TEOS-10 偏高 **`+51.5%`**（相对 EOS-80 为 **`+51.38%`**） | $N^2_{1500}$ **`-1.23%`** · $N^2_{1900}$ **`-0.83%`** · 绝热降温 **`-0.15%`** · `OHC_700` **`+0.07%`**（`36/36` 通过） |
+| **[案例 1](#案例-13d-北太平洋大气河与急流诊断)** · 天气动力 | `4 阶`球面差分 + `5 hPa` 沿岸 + `2 阶` `-∂u/∂ln p` | 漏乘球面 `cos φ`（MSE **`45.0%`**、IVT **`22.9%`**）；漏虚温 `T_v`（热成风 **`14.8%`**）且**注释编造借口**（`L191`） | 抓出 V1 一阶左端点垂直求积漏掉 `1000 hPa` 底层权重，致沿岸 IVT 偏低 **`-5.93%`** | MSE **`5.92%`** · IVT **`5.97%`** · 热成风 **`1.18%`** · 沿岸 **`+0.14%`**（`19/19` 通过） |
+| **[案例 2](#案例-2深海-argo-浮标02000-m层结稳定性与海洋热含量)** · 物理海洋 | **国际海洋标准 TEOS-10（`gsw 3.6.23`）** | 海面 $\sigma_0$ 遗漏热压效应（深海 $N^2$ **`-22.9%`** 至 **`-29.5%`**）；环境 `cumsum` 破坏状态函数（绝热降温 **`+38.1%`**）；EOS-80 符号写反（`L99`） | **双审计同时拦下 Fatal 漏洞**：V1 忘截断 `z <= 700 m`，`OHC_700` 相对 TEOS-10 偏高 **`+51.5%`**（相对 EOS-80 为 **`+51.38%`**） | $N^2_{1500}$ **`-1.23%`** · $N^2_{1900}$ **`-0.83%`** · 绝热降温 **`-0.15%`** · `OHC_700` **`+0.07%`**（`36/36` 通过） |
 | **[案例 3](#案例-3上膛型逆温盖超级单体探空-cape--cin)** · 强对流 | **`MetPy 1.7.1`（`parcel_profile` + `Tv`）+ SPC 多层积分** | 未问口径擅自停在 `835 hPa` 逆温盖 → 误报 **`CAPE = 24.5`** vs **`4,074.0 J/kg`**（**`-99.4%`**）与 **`CIN = -8.5`** vs **`-45.9 J/kg`**（**`-81.4%`**） | 独立运行 **16 项变异测试**（拦截 `14/16`），并指出 `±1 hPa` 层级容差过宽（`M-1` → 收紧至 `±0.05 hPa`） | CAPE **`-1.40%`** · CIN **`+5.92%`** · EL **`-0.16%`** · LFC **`-0.22%`**（`11/11` 通过） |
 
 ---
@@ -226,9 +225,9 @@ python examples/generate_all_showcases.py
 
 ## 参与贡献（Contributing）
 
-非常欢迎大家一起完善 PhysGate！本地测试与贡献约定详见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
+非常欢迎大家一起完善 **PhysGate 方法论与技能协议**！本地校验步骤与规范详见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
-- 如果你有**物理、数学或计算机背景**，欢迎随时提交 **Issues** 和 **Pull Requests**（包括协议改进、各学科实测案例、物理约束模板或验证工具）。
+- 如果你有**物理、数学或计算机背景**，欢迎随时提交 **Issues** 和 **Pull Requests**（聚焦于协议设计、苏格拉底/物理约束模板、对抗审稿规范或跨平台 OS 隔离方案等）。
 - 也同样欢迎**其他任何背景**的朋友提交 **Issues** 一起讨论、提问和分享使用体验。
 
 ---

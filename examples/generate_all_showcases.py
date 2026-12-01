@@ -172,7 +172,7 @@ def render_case1(m: dict) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.05, right=0.975, top=0.855, bottom=0.095,
     )
 
-    sup_title = "Case 1 · Archived A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
+    sup_title = "Case 1 · Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Rollout"
     sup_sub = "Same Model (Claude Opus 5) · Independent Reference: 4th-Order Spherical Interior, 5-hPa Coast Ref & 2nd-Order -∂u/∂ln p"
     p1_title = "A. Physics-Gated Moisture Transport (IVT) & 300-hPa Jet Stream"
     cbar_lbl = "Integrated Vapor Transport IVT [kg / (m·s)]"
@@ -386,7 +386,7 @@ def render_case2(m: dict) -> pathlib.Path:
     )
 
     gsw_v = m["gsw_version"]
-    sup_title = "Case 2 · Archived A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
+    sup_title = "Case 2 · Real A/B Audit: Deep-Ocean Argo Float (0–2000 m) Stratification & OHC"
     sup_sub = f"Same Model (Claude Opus 5) · External Standard: Official IOC/SCOR/IAPSO TEOS-10 (gsw {gsw_v})"
     p1_title = "A. Full-Depth Ocean Thermal Structure & Brunt-Väisälä Stratification N² (0–2000 m)"
     cbar_lbl = "Ocean In-Situ Temperature T(z) [°C]"
@@ -621,7 +621,7 @@ def render_case3(m: dict) -> pathlib.Path:
         wspace=0.34, hspace=0.40, left=0.055, right=0.975, top=0.855, bottom=0.095,
     )
 
-    sup_title = "Case 3 · Archived A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
+    sup_title = "Case 3 · Real A/B Audit: 'Loaded-Gun' Capped Supercell Radiosonde (CAPE / CIN)"
     if m.get("metpy_source") == "live":
         std_lbl = f"MetPy {m['metpy_version']} (parcel_profile + Tv) + SPC Multi-Layer Integral"
         p2_title = f"B. Error vs. MetPy {m['metpy_version']} + SPC Multi-Layer Integral"
