@@ -51,8 +51,8 @@
     <text x="0" y="88" fill="url(#titleGrad)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="54" font-weight="800" letter-spacing="-1">PhysGate</text>
     <text x="248" y="86" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700">— Turn AI into a Physicist</text>
 
-    <text x="2" y="130" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.2" font-weight="600">Stop AI from guessing hidden assumptions or faking self-passing tests.</text>
-    <text x="2" y="156" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.8" font-weight="600">Ask Q1, Q2, Q3 (Technical + Plain) -&gt; Lock Physics Constraints -&gt; 3-Family Blind Audit.</text>
+    <text x="2" y="130" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.2" font-weight="600">Reduce AI guessing hidden assumptions or faking self-passing tests.</text>
+    <text x="2" y="156" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.8" font-weight="600">Ask Q1, Q2, Q3 (Technical + Plain) -&gt; Lock Physics Restrictions -&gt; OS-Jailed Audit.</text>
 
     <!-- 3 Green Checkmark Feature Pills -->
     <g transform="translate(0, 184)">
@@ -64,15 +64,15 @@
       <g transform="translate(253.0,9.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
       <text x="278" y="22.5" fill="#F1F5F9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="600">Automated Physics Tests</text>
 
-      <rect x="468" y="0" width="210" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      <rect x="468" y="0" width="218" height="36" rx="10" fill="#132238" stroke="#334155"/>
       <g transform="translate(477.0,9.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <text x="502" y="22.5" fill="#F1F5F9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="600">3-Family Blind Audit</text>
+      <text x="502" y="22.5" fill="#F1F5F9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="600">OS-Jailed 3-Family Audit</text>
     </g>
 
-    <text x="2" y="268" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2">Model-agnostic (Claude, Gemini, Codex, MiniMax, DeepSeek...)  ·  Fail-closed review</text>
+    <text x="2" y="268" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2">Model-agnostic (Claude, Gemini, Codex, DeepSeek, MiniMax, Qwen...)  ·  Fail-closed</text>
   </g>
 
-  <!-- Right Stage: 3 AI Agents Above -> Converging Through PhysGate -> 2D Pixel Physicist Below -->
+  <!-- Right Stage: 3 AI Agents Above -> Converging Through PhysGate -> AI Physicist Below -->
   <g transform="translate(756, 22)">
     <rect x="0" y="0" width="414" height="360" rx="20" fill="#0E172A" stroke="#293B5C" stroke-width="1.5"/>
     <text x="207" y="25" text-anchor="middle" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11.2" font-weight="700" letter-spacing="0.6">3 AI AGENTS  --&gt;  1 RIGOROUS PHYSICIST</text>
@@ -115,7 +115,7 @@
     <rect x="116" y="191" width="182" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-width="1.3"/>
     <text x="207" y="207" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="800">▼  PHYSGATE  ▼</text>
 
-    <!-- Bottom Pedestal: 2D Pixel Physicist + Pixel Chalkboard -->
+    <!-- Bottom Pedestal: AI Physicist + Pixel Chalkboard -->
     <g transform="translate(16, 232)">
       <rect x="0" y="0" width="382" height="114" rx="15" fill="#0D231E" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.5"/>
 
@@ -125,7 +125,7 @@
       <text x="24" y="53" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.0" font-weight="700">δE  = 0</text>
       <line x1="24" y1="63" x2="78" y2="63" stroke="#86EFAC" stroke-width="2"/>
 
-      <!-- 2D Pixel Physicist Sprite (Lab Coat + Cyan Glasses + Wild Silver Hair) -->
+      <!-- AI Physicist Sprite (Lab Coat + Cyan Glasses + Wild Silver Hair) -->
       <ellipse cx="132" cy="99" rx="28" ry="5" fill="#06120F" opacity="0.7"/>
       <g transform="translate(98.0,18.0)"><g class="bob-p"><rect x="10.8" y="0.0" width="11.15" height="5.75" fill="#E2E8F0"/><rect x="27.0" y="0.0" width="27.35" height="5.75" fill="#E2E8F0"/><rect x="59.4" y="0.0" width="11.15" height="5.75" fill="#E2E8F0"/><rect x="5.4" y="5.4" width="70.55" height="5.75" fill="#E2E8F0"/><rect x="10.8" y="10.8" width="11.15" height="5.75" fill="#E2E8F0"/><rect x="21.6" y="10.8" width="38.15" height="5.75" fill="#FDE68A"/><rect x="59.4" y="10.8" width="11.15" height="5.75" fill="#E2E8F0"/><rect x="10.8" y="16.2" width="11.15" height="5.75" fill="#FDE68A"/><rect x="21.6" y="16.2" width="38.15" height="5.75" fill="#0EA5E9"/><rect x="59.4" y="16.2" width="11.15" height="5.75" fill="#FDE68A"/><rect x="10.8" y="21.6" width="11.15" height="5.75" fill="#FDE68A"/><rect x="21.6" y="21.6" width="5.75" height="5.75" fill="#0EA5E9"/><rect x="27.0" y="21.6" width="5.75" height="5.75" fill="#0F172A" class="px-eye"/><rect x="32.4" y="21.6" width="5.75" height="5.75" fill="#0F172A" class="px-eye"/><rect x="37.8" y="21.6" width="5.75" height="5.75" fill="#FDE68A"/><rect x="43.2" y="21.6" width="5.75" height="5.75" fill="#0EA5E9"/><rect x="48.6" y="21.6" width="5.75" height="5.75" fill="#0F172A" class="px-eye"/><rect x="54.0" y="21.6" width="5.75" height="5.75" fill="#0F172A" class="px-eye"/><rect x="59.4" y="21.6" width="11.15" height="5.75" fill="#FDE68A"/><rect x="16.2" y="27.0" width="48.95" height="5.75" fill="#FDE68A"/><rect x="21.6" y="32.4" width="11.15" height="5.75" fill="#F8FAFC"/><rect x="32.4" y="32.4" width="16.55" height="5.75" fill="#22C55E"/><rect x="48.6" y="32.4" width="11.15" height="5.75" fill="#F8FAFC"/><rect x="10.8" y="37.8" width="21.95" height="5.75" fill="#F8FAFC"/><rect x="32.4" y="37.8" width="16.55" height="5.75" fill="#22C55E"/><rect x="48.6" y="37.8" width="21.95" height="5.75" fill="#F8FAFC"/><rect x="5.4" y="43.2" width="27.35" height="5.75" fill="#F8FAFC"/><rect x="32.4" y="43.2" width="5.75" height="5.75" fill="#F97316"/><rect x="37.8" y="43.2" width="38.15" height="5.75" fill="#F8FAFC"/><rect x="5.4" y="48.6" width="70.55" height="5.75" fill="#F8FAFC"/><rect x="10.8" y="54.0" width="59.75" height="5.75" fill="#F8FAFC"/><rect x="16.2" y="59.4" width="21.95" height="5.75" fill="#475569"/><rect x="43.2" y="59.4" width="21.95" height="5.75" fill="#475569"/><rect x="16.2" y="64.8" width="21.95" height="5.75" fill="#475569"/><rect x="43.2" y="64.8" width="21.95" height="5.75" fill="#475569"/><rect x="10.8" y="70.2" width="21.95" height="5.75" fill="#1E293B"/><rect x="48.6" y="70.2" width="21.95" height="5.75" fill="#1E293B"/></g></g>
 

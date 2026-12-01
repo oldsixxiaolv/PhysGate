@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "physgate-examples"
-version = "0.4.0"
+version = "1.0.0"
 description = "Three real empirical A/B physics-audit showcases (Atmospheric River, Deep-Ocean Argo, Capped Supercell CAPE/CIN) and independent constraint test suites for PhysGate"
 requires-python = ">=3.10"
 dependencies = [
