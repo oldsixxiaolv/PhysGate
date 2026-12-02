@@ -1,0 +1,7 @@
+interface:
+  display_name: "PhysGate Design (Task 1)"
+  short_description: "Socratic alignment on physics assumptions, units & BCs -> DESIGN.md"
+  default_prompt: "Use $physgate-design to align physical assumptions, units, and boundary conditions and save DESIGN.md."
+
+policy:
+  allow_implicit_invocation: false

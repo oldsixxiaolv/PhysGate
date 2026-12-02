@@ -24,7 +24,7 @@ author: "oldsixxiaolv"
    - Confusing molecular number density $n$ with mass density $\rho = n m$ (or Boltzmann $k_B$ with specific gas constant $R_d$) in $\partial p / \partial z = -\rho g$;
    - Using isothermal exponential decay $p_0 e^{-z/H}$ when a non-zero lapse rate $\Gamma = -dT/dz$ is active, or flip-signing pressure-coordinate integrals when $p$ decreases upward ($dp < 0$).
 3. **Coriolis Vector Projection, Equator Sign Flip & Pressure-Velocity $\omega$ Sign**:
-   - Confusing the full 3D Coriolis magnitude $|{-2\boldsymbol{\Omega}\times\mathbf{u}}|$ with the horizontal $f$-plane operator $(-fv, +fu)$ where $f = 2\Omega\sin\varphi$ (or forgetting that purely east–west wind still suffers horizontal meridional deflection $-fu$ and vertical Eötvös acceleration $+2\Omega u\cos\varphi$);
+   - Confusing the full 3D Coriolis magnitude $|{-2\boldsymbol{\Omega}\times\mathbf{u}}|$ with the horizontal $f$-plane RHS acceleration $(+fv, -fu)$ [or LHS $+2\boldsymbol{\Omega}_h\times\mathbf{u}_h = (-fv, +fu)$] where $f = 2\Omega\sin\varphi$ (or forgetting that purely east–west wind still suffers horizontal meridional acceleration $-fu$ and vertical Eötvös acceleration $+2\Omega u\cos\varphi$);
    - Forgetting $f(-\varphi) = -f(\varphi)$ sign reversal across the equator, or confusing upward geometric velocity $w = Dz/Dt > 0$ with pressure velocity $\omega = Dp/Dt \approx -\rho g w < 0$.
 4. **Planetary Radiative Equilibrium & Spectral Albedo vs. IR Emissivity**:
    - Dropping the spherical geometry factor $1/4$ in incoming solar flux $\frac{S_0}{4}(1 - \alpha_{\text{SW}})$, conflating visible shortwave reflectivity $(1 - \alpha_{\text{SW}})$ with thermal infrared emissivity $\varepsilon_{\text{LW}}$ (e.g., snow/ice has $\alpha_{\text{SW}} \approx 0.8$ but $\varepsilon_{\text{LW}} \approx 0.98$), or flipping the radiative-forcing feedback sign so $\Delta F > 0$ cools the surface.
@@ -74,8 +74,9 @@ def test_dines_hydrostatic_column_energy_and_grey_slab_limits():
     H = Rd * T0 / g
     z = np.linspace(0.0, 12.0 * H, 20000)
     rho = (p0 / (Rd * T0)) * np.exp(-z / H)
-    pe_col = np.trapezoid(rho * g * z, z)
-    ie_col = np.trapezoid(rho * cv * T0, z)
+    trapz_fn = getattr(np, "trapezoid", getattr(np, "trapz", None))
+    pe_col = trapz_fn(rho * g * z, z)
+    ie_col = trapz_fn(rho * cv * T0, z)
     assert np.isclose(pe_col / ie_col, Rd / cv, rtol=1e-3)
     assert np.isclose(pe_col + ie_col, cp * T0 * (p0 / g), rtol=1e-3)
 

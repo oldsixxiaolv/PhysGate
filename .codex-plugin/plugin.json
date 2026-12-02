@@ -1,7 +1,7 @@
 {
   "name": "physgate",
-  "version": "0.6.0",
-  "description": "PhysGate — Modular $physgate skill for CLI & Desktop: Tasks 1-3, human-locked physics tests before coding, decoupled Blank Examiner + Multi-Family Blind Solve, Stage 7 closure, and Domain & Topic Packs (Equation X-Ray & Atmosphere).",
+  "version": "0.7.0",
+  "description": "PhysGate — Instant $physgate-{design,build,audit,packs} commands for CLI & Desktop backed by gate.py: human-locked physics tests before coding, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and portable Domain Packs.",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
@@ -20,6 +20,6 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "PhysGate",
-    "shortDescription": "Turn AI into a Physicist — Tasks 1-3 & Domain/Topic Packs (Equation X-Ray, Atmosphere)"
+    "shortDescription": "Turn AI into a Physicist — Instant /physgate-* Tasks & Portable Physics Domain Packs"
   }
 }

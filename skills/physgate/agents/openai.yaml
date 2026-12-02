@@ -1,7 +1,0 @@
-interface:
-  display_name: "PhysGate"
-  short_description: "Modular physics-gated scientific computing tasks (Task 1-3) & Physics Domain/Topic Packs"
-  default_prompt: "Use $physgate to open the Step 0 selector (Open vs Confidential; Task 1 Design, Task 2 Locked Tests & Build, Task 3 Decoupled Breaker & Stage 7 Closure, or Domain & Topic Packs including Equation X-Ray and Atmosphere)."
-
-policy:
-  allow_implicit_invocation: false

@@ -1,0 +1,7 @@
+interface:
+  display_name: "PhysGate Packs"
+  short_description: "Run Equation X-Ray / Atmosphere packs or create local/PR physics domain packs"
+  default_prompt: "Use $physgate-packs to run built-in physics packs (Equation X-Ray, Atmosphere) or distill subfield pitfalls into a portable .pack.md."
+
+policy:
+  allow_implicit_invocation: false
