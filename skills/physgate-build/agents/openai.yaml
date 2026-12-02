@@ -1,0 +1,7 @@
+interface:
+  display_name: "PhysGate Build (Task 2)"
+  short_description: "Lock human-audited physics tests (SHA-256) BEFORE solver code -> SPEC.md + Solver"
+  default_prompt: "Use $physgate-build to surface physical conditions, human-lock tests/test_physics.py via gate.py before coding, and build the verified solver."
+
+policy:
+  allow_implicit_invocation: false
