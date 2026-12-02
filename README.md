@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.2](https://img.shields.io/badge/Release-v0.7.2-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.2)
+[![Release: v0.7.3](https://img.shields.io/badge/Release-v0.7.3-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.3)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI & Desktop: /physgate-*](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -95,7 +95,7 @@ Type **`/physgate`** (or **`$physgate`** in Codex). Four commands pop up immedia
 ## Protocol Blueprint (7 Stages · 5 Stop Gates)
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.2 7-Stage Protocol & 5 Human Stop Gates" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.3 7-Stage Protocol & 5 Human Stop Gates" />
 </p>
 
 ---

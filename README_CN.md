@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.2](https://img.shields.io/badge/版本-v0.7.2-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.2)
+[![Release: v0.7.3](https://img.shields.io/badge/版本-v0.7.3-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.3)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI与桌面端: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -95,7 +95,7 @@ foreach ($s in "physgate-design","physgate-build","physgate-audit","physgate-pac
 ## 完整协议蓝图（7 阶段 · 5 道人工确认门）
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.2 7 阶段与 5 道人工确认门协议蓝图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.3 7 阶段与 5 道人工确认门协议蓝图" />
 </p>
 
 ---
