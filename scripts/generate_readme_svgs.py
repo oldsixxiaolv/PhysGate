@@ -300,7 +300,7 @@ def build_hero_svg() -> str:
     <g transform="translate(0, 258)">
       <rect x="0" y="0" width="688" height="36" rx="10" fill="#0E1A2E" stroke="#1E304D"/>
       {render_icon("shield", 12, 10, "#22C55E", 16)}
-      <text x="35" y="22.5" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">gate.py SHA-256 Lock &amp; Blind Isolation  ·  Parallel Multi-Family Audit  ·  Persisted Gate 5 Table</text>
+      <text x="35" y="22.5" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">gate.py SHA-256 Lock &amp; Blind Isolation  ·  STOP GATE 1–5  ·  Persisted Code-Read Table</text>
     </g>
   </g>
 
@@ -431,8 +431,8 @@ def build_workflow_svg() -> str:
     <text x="141" y="230" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="10.5" font-weight="600">[1] Blank Agent  |  [2] Parallel Multi-Family</text>
     <rect x="14" y="252" width="254" height="80" rx="10" fill="#0B1424" stroke="#F59E0B" stroke-opacity="0.5"/>
     {render_status_badge(True, 22, 263, 18)}
-    <text x="46" y="274" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">Stg 5: Mutants + Tricky Exam</text>
-    <text x="46" y="292" fill="#FDE68A" font-family="{FONT_SANS}" font-size="10.8" font-weight="700">Stg 6 Ask Re-Audit -&gt; Gate 5 Read</text>
+    <text x="46" y="274" fill="#FDE68A" font-family="{FONT_SANS}" font-size="10.8" font-weight="700">Stg 5: Mutants + Exam (GATE 4 if 'c')</text>
+    <text x="46" y="292" fill="#FDE68A" font-family="{FONT_SANS}" font-size="10.8" font-weight="700">Stg 6 Ask Re-Audit -&gt; STOP GATE 5</text>
     <text x="46" y="316" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Output: AUDIT_REPORT.md</text>
   </g>
 
@@ -537,7 +537,7 @@ def build_protocol_flowchart_svg() -> str:
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1020" width="100%" role="img" aria-label="PhysGate v0.7.1 End-to-End 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1048" width="100%" role="img" aria-label="PhysGate v0.7.2 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -546,13 +546,13 @@ def build_protocol_flowchart_svg() -> str:
     {markers}
   </defs>
 
-  <rect x="2" y="2" width="1276" height="1016" rx="24" fill="url(#pfBg)" stroke="#243554" stroke-width="1.6"/>
-  <rect x="4" y="4" width="1272" height="1012" rx="22" fill="url(#pfDots)"/>
+  <rect x="2" y="2" width="1276" height="1044" rx="24" fill="url(#pfBg)" stroke="#243554" stroke-width="1.6"/>
+  <rect x="4" y="4" width="1272" height="1040" rx="22" fill="url(#pfDots)"/>
 
   <!-- ==================== HEADER ==================== -->
   <rect x="36" y="18" width="446" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
   {render_icon("bolt", 46, 22, "#38BDF8", 15)}
-  <text x="266" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.6" font-weight="700" letter-spacing="0.2">PHYSGATE v0.7.1  ·  0ms /physgate-* DROPDOWN + gate.py</text>
+  <text x="266" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.6" font-weight="700" letter-spacing="0.2">PHYSGATE v0.7.2  ·  0ms /physgate-* DROPDOWN + gate.py</text>
   <text x="36" y="72" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="24.5" font-weight="800">How PhysGate Prevents Silent Physics Bugs</text>
   <text x="36" y="94" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="600">Type /physgate -&gt; 0ms arrow-key dropdown (CLI &amp; Desktop)  ·  Add 'c' for Confidential Mode</text>
 
@@ -569,14 +569,14 @@ def build_protocol_flowchart_svg() -> str:
   <line x1="825" y1="258" x2="864" y2="258" stroke="#60A5FA" stroke-width="2.6" marker-end="url(#arrBlue)"/>
 
   <!-- ==================== ROW 2: DIRECT BUILD & DECOUPLED BREAKER ==================== -->
-  <rect x="26" y="422" width="1228" height="264" rx="18" fill="#0A1324" fill-opacity="0.92" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.4"/>
+  <rect x="26" y="422" width="1228" height="292" rx="18" fill="#0A1324" fill-opacity="0.92" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.4"/>
   <rect x="160" y="434" width="460" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.6"/>
   <text x="390" y="449" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">PHASE 2 · DIRECT BUILD &amp; DECOUPLED BREAKER (STAGES 4-5)</text>
   <text x="1236" y="449" text-anchor="end" fill="#FECACA" font-family="{FONT_SANS}" font-size="12.0" font-weight="700">Iron Rule: Solver-writers NEVER author exam cases or summarize their own audit</text>
 
   <!-- Stage 4: Direct Build -->
   <g transform="translate(44, 466)">
-    <rect x="0" y="0" width="322" height="204" rx="15" fill="#0F1B31" stroke="#F97316" stroke-opacity="0.72" stroke-width="1.6"/>
+    <rect x="0" y="0" width="322" height="232" rx="15" fill="#0F1B31" stroke="#F97316" stroke-opacity="0.72" stroke-width="1.6"/>
     <rect x="0" y="0" width="322" height="4" rx="2" fill="#F97316" opacity="0.9"/>
     <circle cx="26" cy="28" r="13" fill="#331A0C" stroke="#F97316" stroke-width="1.4"/>
     <text x="26" y="32" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">4</text>
@@ -584,70 +584,75 @@ def build_protocol_flowchart_svg() -> str:
     <text x="107" y="31.5" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.0" font-weight="800">/physgate-build</text>
     <text x="308" y="31.5" text-anchor="end" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">gate.py verify</text>
 
-    {render_icon("shield", 16, 51, "#F97316", 17)}
-    <text x="40" y="65" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">Direct Concise Build</text>
-    <text x="16" y="90" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• Single readable solver (no bloat)</text>
-    <text x="16" y="111" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• gate.py verify proves 0 test tamper</text>
-    <text x="16" y="132" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• Fresh pytest pass on live solver</text>
-    <text x="16" y="153" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.0" font-weight="600">• Flaw found? Ask human to roll back</text>
+    {render_icon("shield", 16, 54, "#F97316", 17)}
+    <text x="40" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">Direct Concise Build</text>
+    <text x="16" y="96" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• Single readable solver (no bloat)</text>
+    <text x="16" y="119" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• gate.py verify proves 0 test tamper</text>
+    <text x="16" y="142" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4">• Fresh pytest pass on live solver</text>
+    <text x="16" y="165" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.0" font-weight="600">• Flaw found? Ask human to roll back</text>
 
-    <rect x="14" y="166" width="294" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.65"/>
-    {render_status_badge(True, 22, 170, 18)}
-    <text x="47" y="183.5" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">SPEC.md + Locked Tests + Solver</text>
+    <rect x="14" y="192" width="294" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.65"/>
+    {render_status_badge(True, 22, 196, 18)}
+    <text x="47" y="209.5" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">SPEC.md + Locked Tests + Solver</text>
   </g>
 
-  <line x1="368" y1="568" x2="404" y2="568" stroke="#F97316" stroke-width="2.6" marker-end="url(#arrOrange)"/>
+  <line x1="368" y1="582" x2="404" y2="582" stroke="#F97316" stroke-width="2.6" marker-end="url(#arrOrange)"/>
 
-  <!-- Stage 5: Decoupled Breaker with Visual Sub-Pipeline -->
+  <!-- Stage 5: Decoupled Breaker with Visual Sub-Pipeline + Prominent STOP GATE 4 Bar -->
   <g transform="translate(410, 466)">
-    <rect x="0" y="0" width="826" height="204" rx="15" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.92" stroke-width="2" stroke-dasharray="7 4"/>
+    <rect x="0" y="0" width="826" height="232" rx="15" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.92" stroke-width="2" stroke-dasharray="7 4"/>
     <circle cx="26" cy="24" r="12" fill="#27194A" stroke="#A78BFA" stroke-width="1.4"/>
     <text x="26" y="28" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">5</text>
     <rect x="44" y="13" width="128" height="22" rx="11" fill="#27194A" stroke="#A78BFA" stroke-opacity="0.75"/>
     <text x="108" y="27.5" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.0" font-weight="800">/physgate-audit</text>
     <text x="184" y="27.5" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="14.2" font-weight="800">Decoupled Empirical Breaker</text>
-    <text x="812" y="27.5" text-anchor="end" fill="#C4B5FD" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">gate.py stage ($STAGE_DIR) · GATE 4 Sandbox if 'c'</text>
+    <text x="812" y="27.5" text-anchor="end" fill="#C4B5FD" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">Isolated Temp Copy: gate.py stage ($STAGE_DIR)</text>
 
     <!-- Engine [1] Default -->
-    <rect x="16" y="44" width="320" height="146" rx="12" fill="#14213B" stroke="#38BDF8" stroke-opacity="0.62" stroke-width="1.3"/>
+    <rect x="16" y="44" width="320" height="142" rx="12" fill="#14213B" stroke="#38BDF8" stroke-opacity="0.62" stroke-width="1.3"/>
     <text x="28" y="65" fill="#7DD3FC" font-family="{FONT_SANS}" font-size="13.0" font-weight="800">Engine [1] · Default (0 CLI Setup)</text>
     <text x="28" y="85" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.6" font-weight="600">Host Blank Sub-Agent (0 Main AI history)</text>
-    <text x="28" y="108" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.6">① Inject solver mutants -&gt; test alarm check</text>
-    <text x="28" y="128" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.6">② Author tricky exam -&gt; check invariants</text>
-    <rect x="26" y="152" width="300" height="26" rx="7" fill="#0B162B" stroke="#38BDF8" stroke-opacity="0.45"/>
-    <text x="176" y="169" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Writes AUDIT_REPORT.md verbatim</text>
+    <text x="28" y="107" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.6">① Inject solver mutants -&gt; test alarm check</text>
+    <text x="28" y="126" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.6">② Author tricky exam -&gt; check invariants</text>
+    <rect x="26" y="148" width="300" height="26" rx="7" fill="#0B162B" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <text x="176" y="165" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Writes AUDIT_REPORT.md verbatim</text>
 
     <!-- Engine [2] Visual 2-Stage Pipeline (5a -> 5b) -->
-    <rect x="350" y="44" width="460" height="146" rx="12" fill="#1C1936" stroke="#F59E0B" stroke-opacity="0.68" stroke-width="1.3"/>
+    <rect x="350" y="44" width="460" height="142" rx="12" fill="#1C1936" stroke="#F59E0B" stroke-opacity="0.68" stroke-width="1.3"/>
     <text x="364" y="65" fill="#FDE68A" font-family="{FONT_SANS}" font-size="13.0" font-weight="800">Engine [2] · Parallel Multi-Family + Blank Examiner</text>
 
     <!-- 5a Box -->
-    <rect x="362" y="76" width="200" height="102" rx="9" fill="#131F38" stroke="#60A5FA" stroke-opacity="0.65"/>
-    {render_icon("bolt", 371, 83, "#60A5FA", 14)}
-    <text x="389" y="94" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">5a · PARALLEL BLIND</text>
-    <text x="372" y="114" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Other families code ref_i</text>
-    {render_icon("lock", 371, 121, "#FCA5A5", 13)}
-    <text x="388" y="132" fill="#FCA5A5" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">gate.py blocks solver.py</text>
-    <text x="372" y="150" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.0">Sees SPEC + tests ONLY</text>
-    <text x="372" y="168" fill="#93C5FD" font-family="{FONT_MONO}" font-size="9.8" font-weight="700">(Zero exam authoring!)</text>
+    <rect x="362" y="75" width="200" height="100" rx="9" fill="#131F38" stroke="#60A5FA" stroke-opacity="0.65"/>
+    {render_icon("bolt", 371, 82, "#60A5FA", 14)}
+    <text x="389" y="93" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">5a · PARALLEL BLIND</text>
+    <text x="372" y="112" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Other families code ref_i</text>
+    {render_icon("lock", 371, 119, "#FCA5A5", 13)}
+    <text x="388" y="130" fill="#FCA5A5" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">gate.py blocks solver.py</text>
+    <text x="372" y="148" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.0">Sees SPEC + tests ONLY</text>
+    <text x="372" y="165" fill="#93C5FD" font-family="{FONT_MONO}" font-size="9.8" font-weight="700">(Zero exam authoring!)</text>
 
-    <line x1="564" y1="127" x2="588" y2="127" stroke="#F59E0B" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+    <line x1="564" y1="125" x2="588" y2="125" stroke="#F59E0B" stroke-width="2.2" marker-end="url(#arrAmber)"/>
 
     <!-- 5b Box -->
-    <rect x="594" y="76" width="204" height="102" rx="9" fill="#1C1536" stroke="#A78BFA" stroke-opacity="0.72"/>
-    {render_icon("shield", 603, 83, "#A78BFA", 14)}
-    <text x="621" y="94" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">5b · NEUTRAL EXAM</text>
-    <text x="604" y="114" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Distinct CLI / blank agent</text>
-    <text x="604" y="132" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Mutants + tricky exam</text>
-    <text x="604" y="150" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">Head-to-head solver vs ref_i</text>
-    <text x="604" y="168" fill="#86EFAC" font-family="{FONT_MONO}" font-size="9.8" font-weight="700">Verbatim AUDIT_REPORT.md</text>
+    <rect x="594" y="75" width="204" height="100" rx="9" fill="#1C1536" stroke="#A78BFA" stroke-opacity="0.72"/>
+    {render_icon("shield", 603, 82, "#A78BFA", 14)}
+    <text x="621" y="93" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">5b · NEUTRAL EXAM</text>
+    <text x="604" y="112" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Distinct CLI / blank agent</text>
+    <text x="604" y="130" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.2">Mutants + tricky exam</text>
+    <text x="604" y="148" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">Head-to-head solver vs ref_i</text>
+    <text x="604" y="165" fill="#86EFAC" font-family="{FONT_MONO}" font-size="9.8" font-weight="700">Verbatim AUDIT_REPORT.md</text>
+
+    <!-- Prominent Red STOP GATE 4 Bar (Matches STOP GATE 1-3b & STOP GATE 5!) -->
+    <rect x="16" y="194" width="794" height="27" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.88" stroke-width="1.3"/>
+    <circle cx="30" cy="207.5" r="4.8" fill="#EF4444"/>
+    <text x="42" y="211.5" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.1" font-weight="800">STOP GATE 4 (Confidential 'c' + External CLI) — Human approves staged SHA-256 files &amp; sandbox before dispatch</text>
   </g>
 
   <!-- ==================== ROW 3: CLOSURE & PORTABLE PACKS ==================== -->
-  <rect x="26" y="750" width="1228" height="248" rx="18" fill="#091620" fill-opacity="0.94" stroke="#22C55E" stroke-opacity="0.42" stroke-width="1.4"/>
-  <rect x="457" y="762" width="386" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.6"/>
-  <text x="650" y="777" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">PHASE 3 · CLOSURE (STAGES 6-7) &amp; PORTABLE PACKS</text>
-  <text x="1236" y="777" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.2" font-weight="600">All rollbacks &amp; re-audits ask human first</text>
+  <rect x="26" y="778" width="1228" height="248" rx="18" fill="#091620" fill-opacity="0.94" stroke="#22C55E" stroke-opacity="0.42" stroke-width="1.4"/>
+  <rect x="457" y="790" width="386" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.6"/>
+  <text x="650" y="805" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.4" font-weight="800">PHASE 3 · CLOSURE (STAGES 6-7) &amp; PORTABLE PACKS</text>
+  <text x="1236" y="805" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.2" font-weight="600">All rollbacks &amp; re-audits ask human first</text>
 
   <!-- ==================== DEDICATED CORRIDORS (TOP Z-ORDER, CARD-TO-CARD, ZERO OVERLAP) ==================== -->
   <!-- Corridor 1 -> 2: Stage 3b -> Stage 4 -->
@@ -657,18 +662,18 @@ def build_protocol_flowchart_svg() -> str:
   <text x="648" y="399.5" text-anchor="middle" fill="#E0E7FF" font-family="{FONT_MONO}" font-size="11.0" font-weight="700">Locked tests/test_physics.py (SHA-256)  --&gt;  Coding Begins</text>
 
   <!-- Corridor 2 -> 3 Forward Teal Rail: Stage 5 -> Stage 6 -->
-  <path d="M 990 670 L 990 714 Q 990 719 985 719 L 125 719 Q 120 719 120 724 L 120 790" fill="none" stroke="#14B8A6" stroke-width="2.5" marker-end="url(#arrTeal)"/>
-  <rect x="650" y="705" width="320" height="26" rx="13" fill="#0D262B" stroke="#14B8A6" stroke-opacity="0.85" stroke-width="1.2"/>
-  <text x="810" y="722" text-anchor="middle" fill="#99F6E4" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">Verbatim AUDIT_REPORT.md --&gt; Stage 6</text>
+  <path d="M 990 698 L 990 742 Q 990 747 985 747 L 125 747 Q 120 747 120 752 L 120 818" fill="none" stroke="#14B8A6" stroke-width="2.5" marker-end="url(#arrTeal)"/>
+  <rect x="650" y="733" width="320" height="26" rx="13" fill="#0D262B" stroke="#14B8A6" stroke-opacity="0.85" stroke-width="1.2"/>
+  <text x="810" y="750" text-anchor="middle" fill="#99F6E4" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">Verbatim AUDIT_REPORT.md --&gt; Stage 6</text>
 
   <!-- Corridor 3 -> 2 Optional Amber Return Loop: Stage 6 -> Stage 5 -->
-  <path d="M 380 794 L 380 724 Q 380 719 385 719 L 499 719 Q 504 719 504 714 L 504 674" fill="none" stroke="#060B16" stroke-width="7"/>
-  <path d="M 380 794 L 380 724 Q 380 719 385 719 L 499 719 Q 504 719 504 714 L 504 674" fill="none" stroke="#F59E0B" stroke-width="2.3" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="308" y="705" width="286" height="26" rx="13" fill="#261A0E" stroke="#F59E0B" stroke-opacity="0.9" stroke-width="1.2"/>
-  <text x="451" y="722" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Ask Human: Re-Audit Stg 5? (If Yes)</text>
+  <path d="M 380 822 L 380 752 Q 380 747 385 747 L 499 747 Q 504 747 504 742 L 504 702" fill="none" stroke="#060B16" stroke-width="7"/>
+  <path d="M 380 822 L 380 752 Q 380 747 385 747 L 499 747 Q 504 747 504 742 L 504 702" fill="none" stroke="#F59E0B" stroke-width="2.3" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <rect x="308" y="733" width="286" height="26" rx="13" fill="#261A0E" stroke="#F59E0B" stroke-opacity="0.9" stroke-width="1.2"/>
+  <text x="451" y="750" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Ask Human: Re-Audit Stg 5? (If Yes)</text>
 
   <!-- Stage 6 -->
-  <g transform="translate(44, 794)">
+  <g transform="translate(44, 822)">
     <rect x="0" y="0" width="366" height="152" rx="15" fill="#0F1F2E" stroke="#14B8A6" stroke-opacity="0.7" stroke-width="1.6"/>
     <rect x="0" y="0" width="366" height="4" rx="2" fill="#14B8A6" opacity="0.9"/>
     <circle cx="26" cy="28" r="13" fill="#0D2E30" stroke="#14B8A6" stroke-width="1.4"/>
@@ -682,10 +687,10 @@ def build_protocol_flowchart_svg() -> str:
     <text x="16" y="131" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.1" font-weight="600">• Or [3] Roll back to /physgate-build / design</text>
   </g>
 
-  <line x1="412" y1="870" x2="451" y2="870" stroke="#14B8A6" stroke-width="2.6" marker-end="url(#arrTeal)"/>
+  <line x1="412" y1="898" x2="451" y2="898" stroke="#14B8A6" stroke-width="2.6" marker-end="url(#arrTeal)"/>
 
   <!-- Stage 7 STOP GATE 5 -->
-  <g transform="translate(457, 794)">
+  <g transform="translate(457, 822)">
     <rect x="0" y="0" width="366" height="152" rx="15" fill="#1B1522" stroke="#F59E0B" stroke-opacity="0.82" stroke-width="1.7"/>
     <rect x="0" y="0" width="366" height="4" rx="2" fill="#EF4444" opacity="0.95"/>
     <circle cx="26" cy="28" r="13" fill="#3A151D" stroke="#EF4444" stroke-width="1.4"/>
@@ -700,10 +705,10 @@ def build_protocol_flowchart_svg() -> str:
     <text x="16" y="131" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.1">• "Tests passed" alone NEVER closes audit</text>
   </g>
 
-  <line x1="825" y1="870" x2="864" y2="870" stroke="#22C55E" stroke-width="2.6" marker-end="url(#arrGreen)"/>
+  <line x1="825" y1="898" x2="864" y2="898" stroke="#22C55E" stroke-width="2.6" marker-end="url(#arrGreen)"/>
 
   <!-- Closed + Portable Packs -->
-  <g transform="translate(870, 794)">
+  <g transform="translate(870, 822)">
     <rect x="0" y="0" width="366" height="152" rx="15" fill="#0B2118" stroke="#22C55E" stroke-opacity="0.85" stroke-width="1.8"/>
     <rect x="0" y="0" width="366" height="4" rx="2" fill="#22C55E" opacity="0.95"/>
     {render_icon("cube", 15, 19, "#86EFAC", 17)}
@@ -721,11 +726,11 @@ def build_protocol_flowchart_svg() -> str:
   </g>
 
   <!-- Clean Bottom Return Rail inside Phase 3 -->
-  <path d="M 640 946 L 640 970 Q 640 975 635 975 L 232 975 Q 227 975 227 970 L 227 952" fill="none" stroke="#F59E0B" stroke-width="2.0" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="272" y="962" width="326" height="23" rx="11.5" fill="#261A0E" stroke="#F59E0B" stroke-opacity="0.85"/>
-  <text x="435" y="977.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.1" font-weight="700">Issue at Gate 5? Ask Human --&gt; Loop to Stg 6</text>
-  <rect x="688" y="962" width="548" height="23" rx="11.5" fill="#1D1631" stroke="#A78BFA" stroke-opacity="0.72"/>
-  <text x="962" y="977.5" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.1" font-weight="700">Unified Rule: Every Jump / Rollback Asks Human First (Pass or Roll Back)</text>
+  <path d="M 640 974 L 640 998 Q 640 1003 635 1003 L 232 1003 Q 227 1003 227 998 L 227 980" fill="none" stroke="#F59E0B" stroke-width="2.0" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <rect x="272" y="990" width="326" height="23" rx="11.5" fill="#261A0E" stroke="#F59E0B" stroke-opacity="0.85"/>
+  <text x="435" y="1005.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.1" font-weight="700">Issue at Gate 5? Ask Human --&gt; Loop to Stg 6</text>
+  <rect x="688" y="990" width="548" height="23" rx="11.5" fill="#1D1631" stroke="#A78BFA" stroke-opacity="0.72"/>
+  <text x="962" y="1005.5" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.1" font-weight="700">Unified Rule: Every Jump / Rollback Asks Human First (Pass or Roll Back)</text>
 </svg>'''
 
 

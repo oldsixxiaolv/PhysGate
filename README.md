@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.1](https://img.shields.io/badge/Release-v0.7.1-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.1)
+[![Release: v0.7.2](https://img.shields.io/badge/Release-v0.7.2-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Instant Slash: /physgate-*](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-**PhysGate** is a lean, manual-only scientific computing toolkit for **CLI and Desktop GUI apps** (Antigravity, Claude Code, Codex). Type **`/physgate`** (or **`$physgate`** in Codex) and your client's native dropdown **pops up in 0ms**—pick with `↑`/`↓` + `Enter` across four zero-ceremony commands backed by a zero-dependency stdlib Python helper ([`gate.py`](./skills/physgate-build/scripts/gate.py)) that mechanically enforces **SHA-256 test locking before coding, role-isolated blind staging, parallel multi-family cross-solves, human-decided rollbacks, persisted Stage 7 human closure, and portable Domain Packs**.
+**PhysGate** is a manual-only scientific computing toolkit for **both CLI and Desktop apps** (Antigravity, Claude Code, Codex). Instead of letting AI silently guess physical assumptions, write self-passing tests *after* coding, or grade its own code, PhysGate puts **you in charge of every physical decision, locks your physics tests with SHA-256 before coding, checks the solver with an independent examiner, and closes only after you read the equations in the code**.
 
 ---
 
@@ -31,9 +31,9 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 
 ## Why PhysGate? Three Pitfalls in Scientific Coding with AI
 
-1. **"Runs Fine, Physics Is Wrong"**: Given a terse equation, ordinary AI silently guesses boundary fluxes, sign conventions, coordinate volume weights ($r$, $r^2\sin\theta$), or SI/non-dimensional scaling to output 500 lines immediately.
-2. **Self-Passing Tests Written After Buggy Code**: If AI writes tests *after* writing the solver—or if humans approve AI-drafted tests without line-by-line inspection—the tests copy the solver's own sign or factor mistakes (`PASSED` on wrong physics).
-3. **Self-Grading & Pure-Chat "Reviews"**: Letting a solver-writer design its own test inputs or summarize critiques of its own code invites confirmation bias and misses weak assertions.
+1. **"Runs Fine, Physics Is Wrong"**: Given a terse equation, ordinary AI silently guesses boundary fluxes, sign conventions, coordinate volume weights ($r$, $r^2\sin\theta$), or unit scaling to output 500 lines immediately.
+2. **Self-Passing Tests Written After Buggy Code**: If AI writes tests *after* writing the solver—or if you approve AI-drafted tests without reading them line by line—the tests simply copy the solver's own sign or factor mistakes (`PASSED` on wrong physics).
+3. **Self-Grading & Pure-Chat "Reviews"**: Letting the same AI that wrote the solver invent its own test cases or summarize its own review invites confirmation bias and misses real bugs.
 
 ---
 
@@ -74,46 +74,46 @@ foreach ($s in "physgate-design","physgate-build","physgate-audit","physgate-pac
 
 ---
 
-## 0ms Instant Dropdown (`/physgate`): 4 Prefix Commands & `gate.py`
+## How to Use
 
-Type **`/physgate`** (or **`$physgate`** in Codex) to open the instant `↑`/`↓` + `Enter` dropdown—zero LLM menu round-trips, zero blocking shell TTY prompts, and add **`c`** (e.g., `/physgate-build c`) whenever working on unpublished/restricted data ([`confidential-mode.md`](./skills/physgate-audit/references/confidential-mode.md)):
+Just type **`/physgate`** (or **`$physgate`** in Codex). Four commands pop up immediately—use **`↑`/`↓` + `Enter`** to pick the step you need. Working on an unpublished paper or private data? Add **`c`** after any command (for example `/physgate-build c`) to turn on **Confidential Mode** ([`confidential-mode.md`](./skills/physgate-audit/references/confidential-mode.md)).
 
 <p align="center">
-  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate Instant /physgate-* Commands Overview" />
+  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate Four Commands Overview" />
 </p>
 
-| Instant Command | Stages & Gates | What It Does | Saved Deliverables |
+| Command | Stages & Stop Gates | What You Actually Do (Plain English) | Files Saved |
 | :--- | :---: | :--- | :--- |
-| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | Stages 1–2<br>*(`GATE 1`, `GATE 2`)* | Surfaces unstated modeling, boundary, & unit ambiguities via `Technical + Plain` open Q&A (**zero solver code**). | **`DESIGN.md`** |
-| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | Stages 3–4<br>*(`GATE 3a`, `GATE 3b`)* | Surfaces bounds, conservation laws ($E, p, Q, \int\|\psi\|^2 dV=1$), **simple special-case checks**, & **nudge-input direction checks** (+ matching packs); **you write or line-by-line audit `tests/test_physics.py` and lock its SHA-256 via `gate.py lock` BEFORE coding**; directly builds a concise solver (no disposable `TICKETS.md` or forced single-file worktrees!) and proves zero test tampering via `gate.py verify`. | **`SPEC.md`** + locked **`tests/test_physics.py`** + **Verified Solver** |
-| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | Stages 5–7<br>*(`GATE 4`, `STOP GATE 5`)* | Uses `gate.py stage` to **mechanically enforce solver vs. examiner isolation**, runs parallel blind solvers + Blank Examiner, asks you after Stage 6 fixes whether to re-audit or pass forward, and persists the **Stage 7 (`🛑 STOP GATE 5`)** Equation $\leftrightarrow$ `file:line` & 6-col library table into `AUDIT_REPORT.md`. | **`AUDIT_REPORT.md`** *(+ **`tests/test_adversarial_cases.py`**)* |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Portable Packs<br>*(`GATE X1 / P1–P3`)* | • **Shipped packs**: [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) (prompt-blind code-to-equation audit $\to$ **`EQUATION_CHECK.md`**) & [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md);<br/>• **Custom `.pack.md`**: auto-discovered & validated by `gate.py packs`—**keep privately** (`~/Library/Application Support/PhysGate/domain-packs/` on macOS, `~/.local/share/physgate/domain-packs/` on Linux, `%APPDATA%\PhysGate\domain-packs\` on Windows) or **share via PR** ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | **`EQUATION_CHECK.md`** or portable `<topic>/<slug>.pack.md` |
+| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | Stages 1–2<br>*(`STOP GATE 1 & 2`)* | **Clarify the physics before writing any code.** AI asks plain + technical questions about units, boundary conditions, coordinate weights, and approximations—you make every call. | **`DESIGN.md`** |
+| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | Stages 3–4<br>*(`STOP GATE 3a`, `3b`)* | **Lock your physics tests first, then let AI build the solver.** Together you list the physical checks (bounds, conservation laws, simple hand-checkable special cases, nudge-input signs, plus any matching subfield pack). You write or inspect `tests/test_physics.py` line by line and lock its SHA-256 fingerprint via [`gate.py`](./skills/physgate-build/scripts/gate.py) **before** any solver code exists. Then AI writes a concise solver and proves the tests were untouched (`gate.py verify`). | **`SPEC.md`** + locked **`tests/test_physics.py`** + **Solver** |
+| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | Stages 5–7<br>*(`STOP GATE 4`, `STOP GATE 5`)* | **Try to break your solver & sign off by reading the code.** An independent Blank Examiner (never the solver writer) injects fake bugs to check if your tests catch them, runs tricky new test cases (plus optional parallel blind solvers from other AI families, gated by `STOP GATE 4` if confidential), asks you after fixes whether to re-audit or move on, and closes at **`STOP GATE 5`** only after you review the Equation $\leftrightarrow$ `file:line` & 6-column library table saved in `AUDIT_REPORT.md` and run any private holdout tests. | **`AUDIT_REPORT.md`** *(+ **`tests/test_adversarial_cases.py`**)* |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Run Anytime<br>*(`GATE X1 / P1–P3`)* | **Plug in subfield physics checks or audit existing scripts.** Run built-in [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) (reads any code backwards to reveal the exact equations it computes $\to$ **`EQUATION_CHECK.md`**) or [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), or save recurring pitfalls from your own field as a `.pack.md` privately on your computer (`~/Library/Application Support/PhysGate/domain-packs/` on macOS, `~/.local/share/physgate/domain-packs/` on Linux, `%APPDATA%\PhysGate\domain-packs\` on Windows) or share via PR ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | **`EQUATION_CHECK.md`** or portable `<topic>/<slug>.pack.md` |
 
-> **Unified Human-Decided Rollback Rule**: Every rollback, Stage 5 re-audit after edits, or cross-task jump **asks you first**—re-run when needed, or pass straight through on clear `pytest`-verified fixes.
+> **No rigid loops — you always decide when to roll back**: Whenever a bug is fixed in Stage 6 or a deeper flaw appears in any stage, AI shows you the exact diff/evidence and **asks whether to re-audit, roll back, or pass straight forward**.
 
-### Decoupled Solver vs. Neutral Examiner (`/physgate-audit`)
+### Who Does What in `/physgate-audit`? (Solvers Never Grade Themselves)
 
-| Breaker Engine | Who Writes Solvers? | Who Runs the Neutral Blank Examiner-Clerk? |
+| Mode | Who Writes Solvers? | Who Runs the Independent Examiner? |
 | :--- | :--- | :--- |
-| **`[1]` Host Blank Examiner** *(Default · 0 Setup)* | Main AI (`<solver_module>`) | **Host client's native zero-context Sub-Agent** (zero Main AI chat history): injects mutants to test `tests/test_physics.py`, authors tricky legal exam inputs (`exam_tricky_cases.py`), and writes `AUDIT_REPORT.md` **verbatim**. |
-| **`[2]` Multi-Family Parallel Blind Solve + Blank Examiner** *(Enhanced · 1–N Rounds)* | Main AI **+** `>= 1` distinct-family external model dispatched **in parallel** on `gate.py stage --for blind` (**mechanically refuses `<solver_module>`, zero exam authoring**) to output `ref_solver_<i>.py`. | **Separate distinct-family external CLI** when $\ge 2$ external families exist (or **host zero-context Sub-Agent** if 1 external family exists / solver is restricted): runs Mutant Check + head-to-head `<solver_module>` vs. `ref_solver_1..K.py` on newly authored tricky cases, writing `AUDIT_REPORT.md` **verbatim**. |
+| **`[1]` Default *(0 Extra Setup)*** | Main AI (`<solver_module>`) | **A blank Sub-Agent with zero chat history**: injects bugs into temporary solver copies to see if `tests/test_physics.py` catches them, writes tricky legal test cases, and writes `AUDIT_REPORT.md` verbatim. |
+| **`[2]` Multi-Family *(Optional · 1–N Rounds)*** | Main AI **+** 1 or more other AI families running **in parallel** (`gate.py stage --for blind` blocks them from ever seeing your solver; they only read `SPEC.md` + tests and never write exam cases). | **A separate AI family CLI** when $\ge 2$ external families are available (or the blank Sub-Agent if 1 external family is available / code is confidential): runs the bug-injection check + compares your solver head-to-head against the blind reference solvers on tricky cases, writing `AUDIT_REPORT.md` verbatim. *(In Confidential Mode, stops at **`STOP GATE 4`** for your SHA-256 & sandbox approval before calling any external AI.)* |
 
 ---
 
 ## End-to-End 7-Stage Protocol & Rollback Flowchart
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.1 Instant /physgate-* Commands, gate.py Lock, Decoupled Breaker & Domain Packs Flowchart" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.2 End-to-End 7-Stage Protocol Flowchart (STOP GATE 1-5)" />
 </p>
 
 ---
 
 ## Practical Tips
 
-1. **Keep scope to a single readable scientific module**: Target self-contained scientific computing micro-tasks readable in one sitting—not sprawling software monorepos.
-2. **Audit `tests/test_physics.py` line by line & keep 1–2 private holdouts**: Verify every formula and tolerance before `gate.py lock` freezes its SHA-256, and optionally keep 1–2 unseen tests in `.physgate_local/holdout/` for Stage 7 (`🛑 STOP GATE 5`).
+1. **Keep scope to a single readable scientific module**: Target self-contained scientific computing tasks you can read in one sitting—not sprawling software monorepos.
+2. **Audit `tests/test_physics.py` line by line & keep 1–2 private holdouts**: Verify every formula and tolerance before `gate.py lock` freezes its SHA-256, and optionally keep 1–2 unseen tests in `.physgate_local/holdout/` for **`STOP GATE 5`**.
 3. **Zero extra subscription cost in Multi-Family Mode**: **DeepSeek**, **MiniMax**, and **Qwen** (via **`cc-switch`**) or **OpenCode's free models** (`opencode/*-free`) work directly as parallel blind solver or examiner seats.
-4. **Never skip Stage 7 (`🛑 STOP GATE 5`) reading your own code**: Automated tests and AI audits hunt bugs; final sign-off requires verifying the Equation-to-`file:line` map and 6-column library behavior table yourself.
+4. **Never skip Stage 7 (`🛑 STOP GATE 5`) reading your own code**: Automated tests and AI audits hunt bugs; final sign-off requires checking the Equation-to-`file:line` map and 6-column library behavior table yourself.
 
 ---
 

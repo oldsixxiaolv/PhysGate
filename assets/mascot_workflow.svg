@@ -79,8 +79,8 @@
     <text x="141" y="230" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600">[1] Blank Agent  |  [2] Parallel Multi-Family</text>
     <rect x="14" y="252" width="254" height="80" rx="10" fill="#0B1424" stroke="#F59E0B" stroke-opacity="0.5"/>
     <g transform="translate(22.0,263.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="46" y="274" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="700">Stg 5: Mutants + Tricky Exam</text>
-    <text x="46" y="292" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.8" font-weight="700">Stg 6 Ask Re-Audit -&gt; Gate 5 Read</text>
+    <text x="46" y="274" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.8" font-weight="700">Stg 5: Mutants + Exam (GATE 4 if 'c')</text>
+    <text x="46" y="292" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.8" font-weight="700">Stg 6 Ask Re-Audit -&gt; STOP GATE 5</text>
     <text x="46" y="316" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Output: AUDIT_REPORT.md</text>
   </g>
 
