@@ -524,7 +524,7 @@ def build_protocol_flowchart_svg() -> str:
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.7.2 End-to-End 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.7.3 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -538,7 +538,7 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== CLEAN HEADER ==================== -->
   <rect x="36" y="20" width="166" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
-  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.7.2</text>
+  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.7.3</text>
   <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="25.0" font-weight="800">7-Stage Protocol &amp; 5 Human Stop Gates</text>
   <g transform="translate(706, 48)">{legends}</g>
   <line x1="36" y1="94" x2="1244" y2="94" stroke="url(#pfHeaderLine)" stroke-width="1.6"/>
