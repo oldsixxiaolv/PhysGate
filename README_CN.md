@@ -7,11 +7,11 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.0](https://img.shields.io/badge/版本-v0.7.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.0)
+[![Release: v0.7.1](https://img.shields.io/badge/版本-v0.7.1-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![瞬时斜杠命令: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
-[English](./README.md) · **简体中文** · [`gate.py` 引擎](./skills/physgate-build/scripts/gate.py) · [学科与专题技能包](./skills/physgate-packs/SKILL.md)
+[English](./README.md) · **简体中文**
 
 </div>
 
@@ -103,7 +103,7 @@ foreach ($s in "physgate-design","physgate-build","physgate-audit","physgate-pac
 ## 完整 7 阶段与灵活回退协议流程图
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.0 瞬时命令、gate.py 锁死测试、解耦破壁与专题包流程图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.1 瞬时命令、gate.py 锁死测试、解耦破壁与专题包流程图" />
 </p>
 
 ---
