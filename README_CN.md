@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.1](https://img.shields.io/badge/版本-v0.7.1-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.1)
+[![Release: v0.7.2](https://img.shields.io/badge/版本-v0.7.2-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![瞬时斜杠命令: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -15,7 +15,7 @@
 
 </div>
 
-**PhysGate** 是一套同时适配 **终端 CLI 与桌面端 GUI（Antigravity、Claude Code、Codex）** 的极简科学计算手动唤醒工具包。只需敲下 **`/physgate`**（Codex 输入 **`$physgate`**），客户端 **0 毫秒瞬间弹出原生下拉列表**，方向键 + Enter 直达四项核心命令；底层由零依赖标准库脚本 [`gate.py`](./skills/physgate-build/scripts/gate.py) 机械化兜底**写代码前 SHA-256 锁死物理测试、盲算隔离防泄漏、多家族并发盲算、询问人类的灵活回退、Stage 7 落盘人工终审与独立可移植学科专题包**。
+**PhysGate** 是一套同时适配 **终端 CLI 与桌面端应用（Antigravity、Claude Code、Codex）** 的科学计算手动唤醒工具包。它杜绝 AI 替你瞎猜物理假设、先写代码后补“走过场测试”、以及自己给自己判卷，把**所有物理拍板权交给你、写代码前锁死物理测试、找独立考官实证破壁，并坚持读完代码里的真实公式才结项**。
 
 ---
 
@@ -74,36 +74,36 @@ foreach ($s in "physgate-design","physgate-build","physgate-audit","physgate-pac
 
 ---
 
-## 0 毫秒瞬时下拉（`/physgate`）：4 个同前缀命令与 `gate.py`
+## 怎么使用
 
-在输入框敲下 **`/physgate`**（Codex 输入 **`$physgate`**）立刻弹出原生下拉列表，上下方向键 + Enter 直达对应工作流，省去开场废话；涉及未发表手稿或涉密数据时只需在命令后加 **`c`**（如 `/physgate-build c`）立即开启保密防护（[`confidential-mode.md`](./skills/physgate-audit/references/confidential-mode.md)）：
+在输入框里直接敲 **`/physgate`**（Codex 里敲 **`$physgate`**），马上会弹出 4 个命令，用 **方向键 `↑`/`↓` + `Enter`** 选中就能直接开始。如果你的数据或论文还没发表、需要保密，在命令后面多敲一个 **`c`**（比如 `/physgate-build c`）就会开启**保密模式**（[`confidential-mode.md`](./skills/physgate-audit/references/confidential-mode.md)）。
 
 <p align="center">
-  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 四项瞬时命令与专题包总览" />
+  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 四项命令总览" />
 </p>
 
-| 瞬时命令 | 覆盖阶段与确认门 | 核心职责 | 工作区落盘交付文件 |
+| 命令 | 阶段与确认门 | 大白话说明：这一步具体干什么？ | 保存下来的文件 |
 | :--- | :---: | :--- | :--- |
-| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | Stage 1–2<br>*(`GATE 1`, `GATE 2`)* | 用「专业版 + 大白话版」开放追问揪出未声明的物理假设、边界与单位歧义（**不写任何业务代码**）。 | **`DESIGN.md`** |
-| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | Stage 3–4<br>*(`GATE 3a`, `GATE 3b`)* | 挖掘值域正定、守恒律（$E, p, Q, \int\|\psi\|^2 dV=1$）、**简单特例手算核对**与**调输入看变化方向**（`gate.py packs` 自动融合学科包）；**写求解代码前由你亲手写或逐行严审 `tests/test_physics.py` 并由 `gate.py lock` 跨平台锁死 SHA-256**；砍掉多余的 `TICKETS.md` 与单文件 `git worktree` 折腾，直接编写精简求解器并用 `gate.py verify` 硬校验测试零篡改。 | **`SPEC.md`** + 锁死的 **`tests/test_physics.py`** + **求解器代码** |
-| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | Stage 5–7<br>*(`GATE 4`, `STOP GATE 5`)* | 由 `gate.py stage` **从代码层强制隔离做题人与考官**；支持多家族并发盲算 + 中立空白考官；Stage 6 修完代码后**询问你是否回退 Stage 5 复审或直接通过**；最后在 **Stage 7（`🛑 STOP GATE 5`）** 将方程↔`file:line` 与 6 列库函数表落盘进 `AUDIT_REPORT.md`，运行私密算例并由你确认结项。 | **`AUDIT_REPORT.md`** *（按需附 **`tests/test_adversarial_cases.py`**）* |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 便携专题包<br>*(`GATE X1 / P1–P3`)* | • **内置首发包**：[`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md)（盲读源码反推真实公式 $\to$ **`EQUATION_CHECK.md`**）与 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)（大气科学物理约束包）；<br/>• **自生成 `.pack.md`**：由 `gate.py packs` 自动发现并校验可移植性——**可选私有存本机**（macOS `~/Library/Application Support/PhysGate/domain-packs/`，绝不弄乱家目录）或**提 PR 共享共建**（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | **`EQUATION_CHECK.md`** 或独立可移植 `<topic>/<slug>.pack.md` |
+| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | Stage 1–2<br>*(`STOP GATE 1 & 2`)* | **动手写代码前，先把物理问题聊透。** AI 用「专业版 + 大白话版」问清单位、边界条件、坐标权重和近似假设，全由你拍板（不写任何代码）。 | **`DESIGN.md`** |
+| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | Stage 3–4<br>*(`STOP GATE 3a`, `3b`)* | **先把物理测试锁死，再让 AI 写求解器。** 一起定好物理底线（值域正定、守恒律、简单特例手算核对、调输入看变化方向，并自动套用匹配的学科专题包）。**写求解代码前**由你亲手写或逐行审过 `tests/test_physics.py`，用 [`gate.py`](./skills/physgate-build/scripts/gate.py) 上 SHA-256 指纹锁；AI 写完简洁求解器后再用 `gate.py verify` 证明测试一个字节没动过。 | **`SPEC.md`** + 锁死的 **`tests/test_physics.py`** + **求解器代码** |
+| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | Stage 5–7<br>*(`STOP GATE 4`, `STOP GATE 5`)* | **找独立考官挑毛病，最后你读完代码签字结项。** 独立空白考官（绝不是写代码的 AI）往代码副本里故意埋雷测你的测试灵不灵、出刁钻合法算例（可选让其他 AI 家族并发背靠背盲算；保密模式发外部 AI 前会在 **`STOP GATE 4`** 停下让你批文件清单和沙盒）。修完代码后**问你要不要复审**；最后在 **`STOP GATE 5`** 把方程↔代码行号和 6 列库函数表存进 `AUDIT_REPORT.md`，等你读完并跑完私密算例才结项。 | **`AUDIT_REPORT.md`** *（按需附 **`tests/test_adversarial_cases.py`**）* |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用<br>*(`GATE X1 / P1–P3`)* | **挂载学科物理包，或直接反查现成代码。** 可运行内置的 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md)（不看注释盲读任意代码反推真实公式 $\to$ **`EQUATION_CHECK.md`**）和 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)（大气科学包），也能把自己研究方向常踩的物理坑一键存成 `.pack.md` 留在自己电脑上（macOS `~/Library/Application Support/PhysGate/domain-packs/`）或提 PR 共享（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | **`EQUATION_CHECK.md`** 或可移植 `<topic>/<slug>.pack.md` |
 
-> **统一询问人类的灵活回退原则**：凡涉及「改完代码是否回退 Stage 5 复审」「发现矛盾是否回退上一阶段 / 上一任务」，**AI 一律展示实测状态询问你来决定**——需要严查就回退，清晰修复就直接放行。
+> **不搞死板循环——要不要回退全由你说了算**：不管是在 Stage 6 修完代码，还是中途发现前面假设有矛盾，AI 都会把改动和实测证据摆出来，**问你是直接通过、回退复审还是改上游设计**。
 
-### `/physgate-audit` 做题人与中立考官机械解耦机制
+### `/physgate-audit` 里谁写代码、谁当考官？（绝不自己给自己判卷）
 
-| 破壁引擎选项 | 谁负责按 `SPEC.md` 写求解器？（只做题、绝不出题） | 谁充当「空白考官兼书记员」？（只出题判卷、不写竞争求解器） |
+| 模式 | 谁负责写求解器？ | 谁充当独立空白考官？ |
 | :--- | :--- | :--- |
-| **`[1]` 本机空白考官子智能体** *(默认 · 零外部配置)* | 主 AI（`<solver_module>`） | **宿主客户端自带的「零上下文原生子 Agent」**（零主 AI 聊天历史）：往临时副本埋雷测 `tests/test_physics.py` 报警器、独立编写刁钻考卷查守恒残差、原样写出 `AUDIT_REPORT.md`。 |
-| **`[2]` 多家族并发背靠背盲算 + 空白考官对账** *(增强可选 · 1–N 轮)* | 主 AI **+** `>= 1` 个异构家族盲算员**并发开工**——通过 `gate.py stage --for blind` **代码级拒绝放入求解器文件（只看 `SPEC.md` + 测试、绝不出题）**，各自交出 `ref_solver_<i>.py`。 | **配置 $\ge 2$ 个外部异构家族时，指派独立异构外部 CLI 当考官**（只配 1 个外部家族或涉密受限时由宿主零上下文子 Agent 当考官）：执行变异埋雷 + 独立出刁钻考卷同场对账，原样生成 `AUDIT_REPORT.md`。 |
+| **`[1]` 默认模式 *(零额外配置)*** | 主 AI（`<solver_module>`） | **不带聊天记录的空白子 Agent**：往代码临时副本里埋雷测 `tests/test_physics.py` 能不能报警、独立出刁钻考卷查守恒残差，原样写出 `AUDIT_REPORT.md`。 |
+| **`[2]` 多家族模式 *(可选 · 1–N 轮)*** | 主 AI **+** 1 个或多个其他 AI 家族**同时盲算**（`gate.py stage --for blind` 从代码层禁止它们看到你的求解器，只看 `SPEC.md` + 测试、也绝不出考题）。 | **配了 $\ge 2$ 个外部家族时由另一个独立 AI 家族 CLI 当考官**（只配 1 个外部家族或涉密受限时由空白子 Agent 当考官）：跑埋雷检查 + 把你的求解器和盲算参考解拉到同一张刁钻考卷上对账，原样写出 `AUDIT_REPORT.md`。*（保密模式下调用外部 AI 前必停 **`STOP GATE 4`** 让你审批 SHA-256 清单与沙盒。）* |
 
 ---
 
 ## 完整 7 阶段与灵活回退协议流程图
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.1 瞬时命令、gate.py 锁死测试、解耦破壁与专题包流程图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.2 完整 7 阶段与 STOP GATE 1-5 协议流程图" />
 </p>
 
 ---
@@ -111,7 +111,7 @@ foreach ($s in "physgate-design","physgate-build","physgate-audit","physgate-pac
 ## 实用建议
 
 1. **聚焦一次能读完的单个科学计算模块**：把 PhysGate 用在边界清晰的单模块核心求解器上，不要直接套在庞大的业务工程仓库上。
-2. **严审 `tests/test_physics.py` 并善用 1–2 个私密留出算例**：`gate.py lock` 锁死 SHA-256 前逐行核实公式与容差；可在 `.physgate_local/holdout/` 留存 1–2 个写代码时不给 AI 看的算例留到 Stage 7。
+2. **严审 `tests/test_physics.py` 并善用 1–2 个私密留出算例**：`gate.py lock` 锁死 SHA-256 前逐行核实公式与容差；可在 `.physgate_local/holdout/` 留存 1–2 个写代码时不给 AI 看的算例留到 **`STOP GATE 5`**。
 3. **零额外成本开启多家族并发盲算**：**DeepSeek**、**MiniMax**、**Qwen**（配合 **`cc-switch`**）或 **OpenCode 内置免费异构模型**（`opencode/*-free`）均可直接担任盲算或考官席位。
 4. **绝不跳过 Stage 7（`🛑 STOP GATE 5`）亲自读代码**：亲自核对并落盘「方程↔`file:line` 映射」与「6 列外部库函数行为表」才是最终把关。
 
