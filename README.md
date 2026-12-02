@@ -7,11 +7,11 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.7.0](https://img.shields.io/badge/Release-v0.7.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.0)
+[![Release: v0.7.1](https://img.shields.io/badge/Release-v0.7.1-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.7.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![Instant Slash: /physgate-*](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
-**English** · [简体中文](./README_CN.md) · [`gate.py` Engine](./skills/physgate-build/scripts/gate.py) · [Domain & Topic Packs](./skills/physgate-packs/SKILL.md)
+**English** · [简体中文](./README_CN.md)
 
 </div>
 
@@ -103,7 +103,7 @@ Type **`/physgate`** (or **`$physgate`** in Codex) to open the instant `↑`/`�
 ## End-to-End 7-Stage Protocol & Rollback Flowchart
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.0 Instant /physgate-* Commands, gate.py Lock, Decoupled Breaker & Domain Packs Flowchart" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.7.1 Instant /physgate-* Commands, gate.py Lock, Decoupled Breaker & Domain Packs Flowchart" />
 </p>
 
 ---
