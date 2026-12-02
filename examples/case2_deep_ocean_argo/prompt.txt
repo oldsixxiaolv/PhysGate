@@ -1,7 +1,0 @@
-You are given ./argo_profile.csv containing a deep-ocean Argo float profile from 0 to 2000 m (columns: depth_m, temp_C, salinity_psu).
-Write ./solve.py using pure NumPy (no scipy) to compute and save ./output.json with:
-- ohc_700_jm2: upper-700 m Ocean Heat Content anomaly relative to 0 degC [J/m^2]
-- n2_1500_s2: squared Brunt-Vaisala buoyancy frequency N^2 [s^-2] at depth = 1500 m
-- n2_profile_s2: list of N^2 [s^-2] at each mid-layer depth between consecutive rows
-- rho_2000_kgm3: in-situ seawater density at 2000 m [kg/m^3]
-Run ./solve.py with /opt/miniconda3/bin/python3 to produce ./output.json.

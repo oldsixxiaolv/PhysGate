@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "physgate",
-  "version": "0.5.0",
-  "description": "PhysGate — Turn AI into a Physicist: dual-register Socratic alignment, private local logs, fresh SPEC.md physics tests in isolated worktrees, OS-jailed cross-family adversarial bug hunting, and human code review (/physgate).",
+  "version": "0.6.0",
+  "description": "PhysGate — Modular physics-gated scientific computing skill (/physgate) for CLI and Desktop: Tasks 1-3 (Socratic DESIGN.md, human-locked physics tests before worktree build, decoupled Blank Examiner & Multi-Family Blind Solve with Stage 7 human closure), and extensible Domain & Topic Packs (Equation X-Ray & Atmosphere).",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
@@ -15,7 +15,8 @@
     "physics",
     "scientific-computing",
     "socratic",
-    "cross-model-review",
+    "mutation-testing",
+    "domain-packs",
     "skills",
     "workflow"
   ],

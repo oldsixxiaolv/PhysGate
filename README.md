@@ -7,13 +7,15 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.5.0](https://img.shields.io/badge/Release-v0.5.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.5.0)
+[![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.6.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
-[![Trigger: Manual Only](https://img.shields.io/badge/Trigger-%2Fphysgate%20%7C%20%24physgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
+[![CLI & Desktop: /physgate](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate/SKILL.md)
 
-**English** · [简体中文](./README_CN.md)
+**English** · [简体中文](./README_CN.md) · [Protocol Reference](./docs/PROTOCOL.md) · [Domain & Topic Packs](./skills/physgate/domain-packs/README.md)
 
 </div>
+
+**PhysGate** is a single, modular, manual-only agent skill (`/physgate` in Claude Code & Antigravity · `$physgate` in Codex) built to work identically in **both terminal CLIs and Desktop GUI apps**. Instead of letting AI silently guess physical assumptions, write self-congratulatory tests *after* coding, or grade its own code, PhysGate enforces **human-locked physical tests before solver code, strictly decoupled empirical breaker exams, human-decided rollbacks, mandatory human code-reading closure, and extensible Domain & Topic Packs**.
 
 ---
 
@@ -27,57 +29,19 @@ Watch **Claude**, **Gemini**, and **Codex** turn error-prone "vibe-coding" into 
 
 ---
 
-## 4-Act Visual Workflow
+## Why PhysGate? Three Pitfalls in Scientific Coding with AI
 
-<p align="center">
-  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 4-Act Mascot Workflow" />
-</p>
-
-## End-to-End 7-Stage Protocol Flowchart
-
-<p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.5.0 End-to-End 7-Stage Protocol Flowchart" />
-</p>
-
-## A Note to Readers
-
-### Who This Skill Is For
-1. **You already have a concrete physical & mathematical model** — your governing equations and assumptions are clear, and now you need faithful, bug-free code to implement them.
-2. **You want to reduce AI "vibe-coding" in physics** — cut down on LLM hand-waving that ignores units, boundary conditions, or conservation laws.
-
-### Practical Tips
-1. **Focus on exploratory micro-problems, not monolithic projects**: Real scientific research is exploratory—you form an idea and test one focused question at a time. Don't throw a sprawling software project at PhysGate (that goes against how research actually works); use it to turn one concrete idea into code while keeping AI obedient to physical laws.
-2. **Use a local Main AI for sensitive data (and enjoy lighter friction for open work)**: If you work with confidential or unpublished data and still want AI assistance, set your **Main AI to a local model**—in most real tasks the Main AI needs access to the core data for this skill to be genuinely useful (and several steps in the protocol are designed specifically with local models in mind). If your data has lower confidentiality requirements, the core workflow stays the same with far fewer restrictions, making it even smoother to run.
-3. **No need to subscribe specifically to Gemini, GPT, or Claude**: Models such as **DeepSeek**, **MiniMax**, and **Qwen** are also strong choices, and tools like **`cc-switch`** make switching model backends effortless. As long as your Main AI and external reviewers come from **different foundation model families**, you will get strong cross-audit results.
-
-<details>
-<summary><b>What do <code>SPEC.md</code>, <code>QA_RAW.md</code>, <code>PC-01…</code>, and <code>REVIEW_BOARD.md</code> stand for?</b></summary>
-
-<br/>
-
-| Artifact / Term | Full Name & Role |
-| :--- | :--- |
-| **`.physgate_local/QA_RAW.md`** | **Private Local Q&A / Decision Log (Gitignored & Off-Provider by Default)** — records `Q1, Q2, Q3…` (`Technical + Plain`, zero choice menus) and your rulings locally (verbatim or redacted per your preference), kept out of Git and off external providers by default. |
-| **`SPEC.md`** | **Sanitized Frozen Task Specification Contract** — freezes the self-contained dual-register research design, `Public`/`Sanitized` source anchors, rejected alternatives, and physics restrictions before coding (must be sanitized and included for any completed remote audit; if unsanitizable, stop remote dispatch). |
-| **`PC-01, PC-02, …`** | **Physics Constraints** — fresh-execution automated tests verifying conservation laws, dimensional consistency, physical bounds, and limiting regimes (must be sanitized with synthetic/public fixtures and included for any completed remote audit; if unsanitizable, stop remote dispatch). |
-| **`TICKETS.md`** | **Vertical Worktree Slices (`2–4` slices)** — Main AI plans vertical slices in isolated `git worktrees`; slice sub-agents run inside an OS read-jail (falling back to sequential Main AI execution when unavailable), and passing any external paper/dataset path requires named-provider + exact-file consent. |
-| **`REVIEW_BOARD.md`** | **OS-Jailed Cross-Family Adversarial Bug Hunt Board (Gitignored)** — requires explicit `GATE 4` approval of **named reviewer & jailed Clerk providers**, **exact per-seat staged files + SHA-256 hashes**, **OS read-jail posture**, and exact scope (**`Full Literature/Data`**, **`Limited Contract+Code`**, or **`Limited Contract+Tests (No Solver Code)`**); the jailed non-voting **Clerk** reads only scrubbed staged files, tags unproven findings, and surfaces closed-token **Residual Limitations** before Stage 5 closes. |
-
-</details>
+1. **"Runs Fine, Physics Is Wrong"**: Given a terse equation, ordinary AI silently guesses boundary fluxes, sign conventions, coordinate volume weights ($r$, $r^2\sin\theta$), or SI/non-dimensional scaling to output 500 lines immediately.
+2. **Self-Passing Tests Written After Buggy Code**: If AI writes tests *after* writing the solver—or if humans approve AI-drafted tests without line-by-line inspection—the tests copy the solver's own sign or factor mistakes (`PASSED` on wrong physics).
+3. **Self-Grading & Pure-Chat "Reviews"**: Letting a solver-writer design its own test inputs or summarize critiques of its own code invites confirmation bias and misses weak assertions.
 
 ---
 
-## Quick Install & Manual Wake-Up
+## Quick Install (CLI & Desktop GUI Compatible)
 
 ```bash
 npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigravity -a codex -y
 ```
-
-| Example Hosts | Manual Wake-Up Command (`/` in Claude Code & Antigravity · `$` in Codex CLI) |
-| :--- | :--- |
-| <img src="./assets/icons/claude.png" width="16" align="absmiddle" /> **Claude Code** · <img src="./assets/icons/antigravity.png" width="16" align="absmiddle" /> **Antigravity** · <img src="./assets/icons/codex_badge.png" width="16" align="absmiddle" /> **Codex CLI** | `/physgate Audit 3D AI Atmospheric River moisture & energy conservation on our rollout grid` |
-
-> **Model & Host Agnostic**: The hosts and models shown here are **examples only**—PhysGate supports **MiniMax** (e.g., MiniMax M3), **DeepSeek**, **OpenCode**, **Gemini CLI**, and any other agent CLI/IDE or LLM supporting `SKILL.md`, as long as Main AI and the blind auditors belong to **different base model families**.
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
@@ -86,7 +50,8 @@ npx skills@latest add oldsixxiaolv/PhysGate -s physgate -a claude-code -a antigr
 # Use SSH (git@github.com:oldsixxiaolv/PhysGate.git) if HTTPS git clone is restricted on your network:
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
 mkdir -p ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills
-for dst in ~/.claude/skills/physgate ~/.gemini/config/skills/physgate ~/.agents/skills/physgate; do
+for root in ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills; do
+  dst="$root/physgate"
   [ -L "$dst" ] && rm "$dst"
   [ -e "$dst" ] && mv "$dst" "${dst}.bak.$(date +%s)"
   ln -s ~/Developer/PhysGate/skills/physgate "$dst"
@@ -104,132 +69,65 @@ Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\physgate" "$HOME\.age
 
 ---
 
-## 3-Family Adversarial Audit Cast
+## One Skill (`/physgate`): Tasks 1–3 & Unified Domain/Topic Packs
 
-$$\text{Family}(\text{Main AI}),\ \text{Family}(\text{Auditor A}),\ \text{Family}(\text{Auditor B})\ \text{are pairwise distinct}$$
-
-| Seat & Brand | Audits? | OS-Jailed Read-Only Channel | Example Model | Base Family |
-| :--- | :---: | :--- | :--- | :--- |
-| <img src="./assets/icons/claude.png" width="18" align="absmiddle" /> **Claude · Main AI** | ❌ Excluded | `Claude Code` | **Claude Opus 5.5** | `anthropic` |
-| <img src="./assets/icons/gemini.png" width="18" align="absmiddle" /> **Gemini · Auditor A** | ✅ Bug Hunt | `OS-jailed Gemini CLI` (`sandbox-exec`/`bwrap`) | **Gemini 4 Carbon** | `google` |
-| <img src="./assets/icons/codex_badge.png" width="18" align="absmiddle" /> **Codex · Auditor B** | ✅ Bug Hunt | `OS-jailed Codex CLI` (`-s read-only` inside jail) | **GPT-6-Astra / Codex** | `openai` |
-
-> **OS-Jailed Privacy & Minimal Disclosure (`🛑 GATE 4`)**: Because `cd`, `-C`, and `--cwd` do **not** stop absolute paths or `..`, every approved external reviewer CLI **and the Clerk** (never a host sub-agent) runs inside a deny-default **OS read-jail** (macOS `sandbox-exec`, Linux `bwrap`, or Windows WSL2+`bwrap`/Sandbox/read-only container) allowlisting only a fresh external `$STAGE_DIR` (`mktemp -d`, `cp -L` pure copies, zero symlinks) plus CLI runtime paths. **Whenever any private directory (`.physgate_local/`, `.physgate_reviews/`) OR any Restricted path exists**, if that OS jail cannot be built—or if sanitized `SPEC.md`/`PC-XX` tests cannot be produced—PhysGate **stops remote CLI dispatch** (offline local model with outbound networking disabled, or abort). Stage 5 is an **adversarial bug hunt** (tagging unproven claims `unproven` and uncited dimensions `not examined`, distinguishing `Full Literature/Data`, `Limited Contract+Code`, and `Limited Contract+Tests (No Solver Code)` scopes)—never proof of correctness—and final closure requires the researcher to read the concise solver + 6-column library-call table and optionally run private `.physgate_local/holdout/` tests.
->
-> **Model Agnostic**: **Auditor A** and **Auditor B** are not limited to Gemini and Codex—you can also use **Grok**, **DeepSeek**, **MiniMax**, **Qwen**, or local/self-hosted open-weight models via **OpenCode** (`opencode --agent plan`), as long as Main AI, Auditor A, and Auditor B belong to three different base model families (if disconnected or same/unknown family, PhysGate aborts immediately—zero roleplay).
-
----
-
-## Real Isolated A/B Showcases: Without vs. With PhysGate
-
-> **How these 3 demonstrations work** (all percentage metrics are reproducibly computed by [`examples/generate_all_showcases.py`](./examples/generate_all_showcases.py); `pytest` runs all 66 physics-constraint tests directly):
-> - **Setup**: Each case starts from a natural conversational prompt (`prompt.txt`) that leaves subtle conventions unstated (`cos φ`, virtual temperature `T_v`, multi-layer EML CAPE rules). **Arm A — Without PhysGate ❌** is a single-shot unmodified `claude -p --disable-slash-commands` run (`baseline_ai_solve.py`); **Arm B — With PhysGate ✅** runs through Stage-1 Q&A, `SPEC.md`, `PC-01..PC-05`, Round-1 dual cross-family audits (**`Codex / Gemini`** and **`OpenCode / MiniMax`**), and Stage-6 remediation. *(All 3 bundled examples use 100% public synthetic data so their `QA_RAW.md` and Round-1 audit outputs are included for inspection; in live runs, `.physgate_local/QA_RAW.md` stays local and gitignored by default.)*
-> - **Reference standards**:
->   - **Case 1**: Independent higher-order reference in `generate_all_showcases.py` (4th-order interior spherical finite differences on the native ocean column, `5-hPa` fine-grid coastal IVT reference, and 2nd-order `np.gradient` log-$p$ shear; pre-audit `-5.93%` coastal bias is from the Round-1 V1 audit report).
->   - **Case 2**: `pytest` (`36` tests) checks EOS-80 physical consistency, path independence, and `0–700 m` truncation; `generate_all_showcases.py` compares against official **IOC/SCOR/IAPSO TEOS-10 (`gsw`)** (V1 `ohc_700_jm2 = 4.602e10 J/m²` gives `+51.5%` vs. TEOS-10 `gsw 3.6.23`, or `+51.38%` vs. Audit A's EOS-80 denominator).
->   - **Case 3**: Installed **Unidata/UCAR `MetPy`** (`parcel_profile`, `virtual_temperature`, `lcl`) + explicit SPC multi-layer trapezoidal buoyancy integration (note: single-layer `mpcalc.cape_cin` yields `CIN = -20.16 J/kg`, as noted in `audit_reviewer_B_opencode_minimax.md:36`; requires `pip install -e ".[metpy]"`). Honest physical residuals (`0.07%–5.97%`) remain from discretization or standard-version differences.
->
-> *Note on task descriptions below*: The **Plain Language + Domain Spec** summaries below are written solely so readers from any discipline can understand each demonstration at a glance. Inside the live `/physgate` skill, this dual-register format is instead used by the Main AI to ask open-ended `Q1, Q2, Q3…` questions and align physical conventions before writing code.
-
-| Case | Reference Standard (`generate_all_showcases.py`) | ❌ Without PhysGate (Single-Shot) | 🔍 External Round-1 Audit Catch (`Codex/Gemini` & `OpenCode/MiniMax`) | ✅ Final With PhysGate |
-| :--- | :--- | :--- | :--- | :--- |
-| **[Case 1](#case-1-3d-north-pacific-atmospheric-river--jet-streak-diagnostics)** · Atmosphere | `4th-order` spherical + `5-hPa` coast + `2nd-order` `-∂u/∂ln p` | Missed `cos φ` (**`45.0%`** MSE, **`22.9%`** IVT); dropped `T_v` (**`14.8%`** shear) & **hallucinated excuse** (`L191`) | Caught 1st-order vertical quadrature bug leaving **`-5.93%`** coastal IVT bias (V1) | **`5.92%`** MSE · **`5.97%`** IVT · **`1.18%`** shear · **`+0.14%`** coast (`19/19` tests) |
-| **[Case 2](#case-2-deep-ocean-argo-float-02000-m-stratification--ohc)** · Oceanography | **Official TEOS-10 (`gsw 3.6.23`)** | Surface $\sigma_0$ missed thermobaricity (**`-22.9%`** to **`-29.5%`** deep $N^2$); `cumsum` path bug (**`+38.1%`** cooling); EOS-80 sign typo (`L99`) | Caught **Fatal `+51.5%` `OHC_700` bug** vs TEOS-10 (`+51.38%` vs EOS-80; V1 integrated `0–2000 m`) | **`-1.23%`** $N^2_{1500}$ · **`-0.83%`** $N^2_{1900}$ · **`-0.15%`** cooling · **`+0.07%`** `OHC_700` (`36/36` tests) |
-| **[Case 3](#case-3-loaded-gun-capped-supercell-radiosonde-cape--cin)** · Convection | **`MetPy 1.7.1` (`parcel_profile` + `Tv`) + SPC multi-layer integral** | Never asked convention; stopped at `835 hPa` cap → **`CAPE = 24.5`** vs **`4,074.0 J/kg`** (**`-99.4%`**) & **`CIN = -8.5`** vs **`-45.9 J/kg`** (**`-81.4%`**) | Ran **16 mutation tests** (`14/16` caught) & flagged loose `±1 hPa` crossing tolerance (`M-1` → tightened to `±0.05 hPa`) | **`-1.40%`** CAPE · **`+5.92%`** CIN · **`-0.16%`** EL · **`-0.22%`** LFC (`11/11` tests) |
-
----
-
-### Case 1: 3D North Pacific Atmospheric River & Jet-Streak Diagnostics
-
-- **Plain language**: Measure how much water vapor a giant Pacific storm corridor (*Atmospheric River*) carries into a **`2.15 km` coastal mountain range**, and check whether moisture, energy, and jet-stream wind shear obey spherical conservation laws.
-- **Domain spec**: Given 3D `(u, v, T, q_raw, z, p_s)` (`135°E–120°W, 20°N–58°N`, `200–1000 hPa`), enforce thermodynamic humidity bounds and compute terrain-aware `IVT`, spherical `∇·IVT`, spherical `∇·MSE`, and baroclinic thermal-wind shear `-∂u/∂ln p` at `(36°N, 202°E)`.
+Type **`/physgate`** (or **`$physgate`** in Codex). Step 0 renders clickable selection cards in Desktop GUI / modern CLIs (or clean numbered options in plain chat—zero blocking terminal `read` prompts!) and saves **standalone, reusable files** at every step:
 
 <p align="center">
-  <img src="./assets/case1_ar_showcase.png" width="100%" alt="Case 1 Real A/B Audit: 3D North Pacific Atmospheric River & Jet-Streak Diagnostics" />
+  <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate Modular Tasks & Domain Packs Overview" />
 </p>
 
-<details>
-<summary><b>Case 1 Audit Evidence &amp; Exact Code Citations (for Atmospheric Scientists)</b></summary>
+### 1. Choose Confidentiality Mode First
+- **`[1]` Open Research Mode *(Default)*** — Fast path for public equations, textbook benchmarks, and non-sensitive code.
+- **`[2]` Confidential Protection Mode** — For unpublished manuscripts, restricted datasets, or proprietary solvers: `Private` files stay strictly local; any external CLI runs only on human-approved SHA-256 staged files (`🛑 GATE 4`) inside a container / `bwrap` read-only sandbox (fail-closed).
 
-<br/>
+### 2. Pick `Task 1 / 2 / 3` or `Domain & Topic Packs`
 
-- **Real unmodified baseline bugs** ([`baseline_ai_solve.py`](./examples/case1_atmospheric_river/baseline_ai_solve.py)):
-  1. `L107–109`: Remembered `cos φ` in `dx = a cos φ dλ` yet **omitted `cos φ` inside `∂(F_y cos φ)/∂φ`**, breaking geostrophic cancellation over the open North Pacific → **`44.97%`** MSE divergence error and **`22.85%`** IVT divergence error vs. independent `4th-order` spherical calculus (PhysGate `2nd-order` spherical operator: **`5.92%`** and **`5.97%`**).
-  2. `L145`: Clipped `q >= 0` only, omitting the upper Clausius–Clapeyron saturation bound `q <= q_sat(T, p)`.
-  3. `L124–125, L190–191`: Used dry `T` instead of virtual temperature `T_v` → **`14.83%`** thermal-wind error, AND **fabricated a false physical excuse in its own comment (`L191: "the low-level jet is ageostrophic"`)** even though the input wind field is 100% geostrophic!
-- **Real external Round-1 blind-audit catch & remediation**: After PhysGate V1 fixed all three baseline bugs, Round-1 blind auditor **`Codex / Gemini`** ([`audit_reviewer_A_codex_gemini.md`](./examples/case1_atmospheric_river/audit_reviewer_A_codex_gemini.md), auditing the 16-test V1 suite) caught a 1st-order left-endpoint vertical quadrature bias (`w[-1] = 0` at `1000 hPa`, **`-5.93%`** coastal IVT bias), while **`OpenCode / MiniMax`** ([`audit_reviewer_B_opencode_minimax.md`](./examples/case1_atmospheric_river/audit_reviewer_B_opencode_minimax.md), Round-1 verdict `NEEDS-FIX`) flagged a stale `output.npz` fixture-reuse risk. Stage-6 remediation ([`physgate_solve.py`](./examples/case1_atmospheric_river/physgate_solve.py)) reduced coastal IVT bias to **`+0.14%`**, expanded the suite to `19` fresh-execution tests (no Round-2 blind-audit transcript is archived).
-- **Artifacts**: [`QA_RAW.md`](./examples/case1_atmospheric_river/QA_RAW.md) *(historical public archive)* · [`SPEC.md`](./examples/case1_atmospheric_river/SPEC.md) · [`test_case1_physics_constraints.py`](./examples/case1_atmospheric_river/test_case1_physics_constraints.py) (`19/19 PASS`, fresh execution).
+| Menu Choice | Stages & Hard Gates | What It Does | Saved Deliverables |
+| :--- | :---: | :--- | :--- |
+| **`[1]` Task 1 · Design Alignment** | Stages 1–2<br>*(`GATE 1`, `GATE 2`)* | Surfaces unstated modeling, boundary, & unit ambiguities via `Technical + Plain` open Q&A (**zero solver code**). | **`DESIGN.md`** |
+| **`[2]` Task 2 · Lock Tests & Build** | Stages 3–4 Integrated<br>*(`GATE 3a`, `GATE 3b`)* | AI surfaces bounds, conservation laws ($E, p, Q, \int\|\psi\|^2 dV=1$), **simple special-case checks**, & **nudge-input direction checks** (+ matching **Domain Packs**) for your decision; **you write or line-by-line audit `tests/test_physics.py` and SHA-256 lock it BEFORE coding** (+ optional off-AI `.physgate_local/holdout/`); AI builds the solver in `git worktree` slices. | **`SPEC.md`** + locked **`tests/test_physics.py`** + **`TICKETS.md`** + **Verified Solver** |
+| **`[3]` Task 3 · Breaker Audit & Closure** | Stages 5–7<br>*(`GATE 4`, `STOP GATE 5`)* | Runs **strictly decoupled** empirical breaker checks, fixes bugs in Stage 6 and **asks you whether to re-audit in Stage 5 or pass directly forward**, then closes at **Stage 7 (`🛑 GATE 5`)** only after you inspect the Equation $\leftrightarrow$ `file:line` & 6-col library table and run private holdouts. | **`AUDIT_REPORT.md`** *(+ **`tests/test_adversarial_cases.py`**)* |
+| **`[4]` Domain & Topic Packs** | Topic-Organized Shelf | • **Invoke built-in packs**: [`general/equation-xray`](./skills/physgate/domain-packs/general/equation-xray.pack.md) (prompt-blind code-to-equation audit $\to$ **`EQUATION_CHECK.md`**) & [`atmosphere/atmospheric-physics`](./skills/physgate/domain-packs/atmosphere/atmospheric-physics.pack.md);<br/>• **Create new packs**: distill recurring pitfalls in your research direction—**keep privately on your computer** or **share via GitHub PR**! | **`EQUATION_CHECK.md`** or [`domain-packs/<topic>/<slug>.pack.md`](./skills/physgate/domain-packs/README.md) |
 
-</details>
+> **Unified Human-Decided Rollback & Re-Audit Rule**: Across the entire skill, **every rollback, Stage 5 re-audit after edits, or cross-task jump asks you first**—if you want a fresh re-audit or upstream revision, PhysGate rolls back cleanly; if your fix is straightforward and passes `pytest`, you pass straight through without rigid bureaucracy.
 
 ---
 
-### Case 2: Deep-Ocean Argo Float (`0–2000 m`) Stratification & OHC
+### 3. How `Task 3` Decouples Solver-Writers from the Neutral Examiner
 
-- **Plain language**: From a real-style ocean profiling float (`0` to `2000 m` depth), measure how stably layered the deep ocean is against vertical mixing ($N^2$) and how much heat is stored in the upper `700 m` (`OHC_700`).
-- **Domain spec**: Given non-uniform `(depth_m, temp_C, salinity_psu)` (`23` levels, `0–2000 m`), compute UNESCO EOS-80 in-situ density, hydrostatic pressure `p(z)`, per-parcel potential temperature $\theta_0$, local-pressure-referenced Brunt–Väisälä frequency $N^2(z)$, and upper-`700 m` `OHC_700`.
+| Breaker Engine | Who Writes Solvers? | Who Runs the Neutral Blank Examiner-Clerk? |
+| :--- | :--- | :--- |
+| **`[1]` Host Blank Examiner** *(Default · 0 Setup)* | Main AI (`solver.py` from `Task 2`) | **The host client's native zero-context Sub-Agent** (e.g., Claude Code `Task` sub-agent, Antigravity `invoke_subagent`, Codex isolated sub-session—zero Main AI chat history):<br/>① Injects physics bugs into temp copies of `solver.py` to test whether `tests/test_physics.py` fails loudly (`Mutant Check`);<br/>② Independently authors tricky legal exam inputs (`exam_tricky_cases.py`) to check invariants;<br/>③ Writes `AUDIT_REPORT.md` **verbatim** without Main AI filtering. |
+| **`[2]` Multi-Family Blind Solve + Blank Examiner** *(Enhanced · 1–N Rounds)* | Main AI (`solver.py`) **+** `>= 1` distinct-family external model (e.g., Gemini, Codex, DeepSeek, Qwen, or OpenCode free models) seeing **only** `SPEC.md` + `tests/test_physics.py` (**never `solver.py`, never writing exam inputs!**) to submit `ref_solver_<i>.py`. | **A separate distinct-family external CLI process** when $\ge 2$ external families are configured (e.g., Gemini writes `ref_solver`, Codex acts as Neutral Examiner—or the **host zero-context Sub-Agent** if only 1 external family is configured):<br/>① Runs the Mutant Alarm Check;<br/>② Independently authors tricky exam inputs where no closed-form formula exists, and runs **`solver.py` head-to-head against `ref_solver_<i>.py` on the exact same exam**;<br/>③ Writes `AUDIT_REPORT.md` **verbatim** directly for your ruling. |
+
+## End-to-End 7-Stage Protocol & Rollback Flowchart
 
 <p align="center">
-  <img src="./assets/case2_argo_showcase.png" width="100%" alt="Case 2 Real A/B Audit: Deep-Ocean Argo Float 0-2000 m Stratification N^2 & OHC" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.6.0 Tasks 1-3, Decoupled Breaker, Rollbacks & Domain Packs Flowchart" />
 </p>
 
-<details>
-<summary><b>Case 2 Audit Evidence &amp; Exact Code Citations (for Oceanographers)</b></summary>
-
-<br/>
-
-- **Real unmodified baseline bugs** ([`baseline_ai_solve.py`](./examples/case2_deep_ocean_argo/baseline_ai_solve.py)):
-  1. `L168–172`: Even though Vanilla `Claude Opus 5` explicitly noted not to use raw in-situ density (`L27–29`), it referenced potential density to the sea surface ($\sigma_0$ at `p = 0`), omitting **deep-ocean thermobaricity** (`∂α/∂p`) → **`-22.89%`** error in $N^2(1500\text{ m})$ and **`-29.54%`** error in $N^2(1900\text{ m})$ against official **IOC/SCOR/IAPSO TEOS-10 (`gsw 3.6.23`)**!
-  2. `L133–145`: Computed $\theta_0(z)$ via `np.cumsum(dT_seg)` along the **environmental column** (`24.5°C` surface water) instead of adiabatically lifting each parcel independently at its own `(S, T)` — breaking state-function path independence and creating a **`+38.13%`** error in deep adiabatic cooling (`0.1945°C` vs TEOS-10 `0.1408°C`).
-  3. `L99`: Sign flip in UNESCO EOS-80 secant bulk modulus `B` term (`- 9.1697e-10 * T**2` instead of `+ 9.1697e-10 * T**2`).
-- **Real external blind-audit catch (FATAL!)**: In PhysGate V1, Main AI fixed deep $N^2$ to **`-1.23%`** vs TEOS-10 — **yet accidentally forgot to truncate `z <= 700 m` in `ocean_heat_content`**, silently integrating `0–2000 m` (archived V1 `ohc_700_jm2 = 4.602e10 J/m²`: **`+51.48%`** vs TEOS-10 `gsw 3.6.23`, **`+51.38%`** vs Audit A's EOS-80 denominator). **BOTH** independent blind auditors ([`audit_reviewer_A_codex_gemini.md`](./examples/case2_deep_ocean_argo/audit_reviewer_A_codex_gemini.md) and [`audit_reviewer_B_opencode_minimax.md`](./examples/case2_deep_ocean_argo/audit_reviewer_B_opencode_minimax.md), cross-checking against vendored `python-seawater` & `gsw` TEOS-10) independently flagged `FATAL / Needs-Fix`. Stage-6 remediation ([`physgate_solve.py`](./examples/case2_deep_ocean_argo/physgate_solve.py)) reduced `OHC_700` discrepancy to **`+0.07%`** vs TEOS-10 with explicit `zg[-1] == 700.0` domain assertions (the small remaining `0.07%–1.23%` residuals reflect genuine EOS-80 vs. TEOS-10 and latitude-dependent `g(30°N)` differences).
-- **Artifacts**: [`argo_profile.csv`](./examples/case2_deep_ocean_argo/argo_profile.csv) · [`QA_RAW.md`](./examples/case2_deep_ocean_argo/QA_RAW.md) · [`SPEC.md`](./examples/case2_deep_ocean_argo/SPEC.md) · [`test_case2_physics_constraints.py`](./examples/case2_deep_ocean_argo/test_case2_physics_constraints.py) (`36/36 PASS`).
-
-</details>
+For the detailed stage-by-stage specification, 5 general-physics condition axes, Domain Pack architecture, and Confidential Mode sandboxing rules, see **[`docs/PROTOCOL.md`](./docs/PROTOCOL.md)**.
 
 ---
 
-### Case 3: "Loaded-Gun" Capped Supercell Radiosonde (`CAPE` / `CIN`)
+## Domain & Topic Packs: Shipped Starter Packs & Community PRs
 
-- **Plain language**: From a weather-balloon sounding with a warm dry "lid" (capping inversion) sitting beneath an explosive severe-thunderstorm layer, compute the storm's total fuel (`CAPE`), lid strength (`CIN`), and storm top (`EL`).
-- **Domain spec**: Given radiosonde `(p_hPa, T_C, Td_C)` (`1000–100 hPa`) featuring a shallow boundary-layer pocket (`909–835 hPa`), an Elevated Mixed Layer (EML) cap (`835–747 hPa`, `-40.1 J/kg`), and deep conditional instability (`747–178 hPa`, `+3,992.1 J/kg`), compute surface-based `CAPE`, `CIN`, `LCL`, `LFC`, and `EL` using Bolton (1980) pseudoadiabatic RK4 ascent and virtual temperature $T_v$.
+PhysGate ships with two starter packs inside [`skills/physgate/domain-packs/`](./skills/physgate/domain-packs/README.md):
+- **[`general/equation-xray.pack.md`](./skills/physgate/domain-packs/general/equation-xray.pack.md)** — Standalone prompt-blind **Code-to-Equation Reverse X-Ray** (`EQUATION_CHECK.md`).
+- **[`atmosphere/atmospheric-physics.pack.md`](./skills/physgate/domain-packs/atmosphere/atmospheric-physics.pack.md)** — **Atmospheric Physics Constraints** (psychrometric $w$ vs. $q$ & altitude pressure, hydrostatic scale-height & Dines column energetics, 3D vs. $f$-plane Coriolis & $\omega$ sign, radiative slab balance, and log-wind roughness domain).
 
-<p align="center">
-  <img src="./assets/case3_cape_showcase.png" width="100%" alt="Case 3 Real A/B Audit: Loaded-Gun Capped Supercell Radiosonde CAPE / CIN" />
-</p>
-
-<details>
-<summary><b>Case 3 Audit Evidence &amp; Why Stage-1 Q&amp;A Prevents Silent Convention Drift</b></summary>
-
-<br/>
-
-- **Real unmodified baseline failure** ([`baseline_ai_solve.py`](./examples/case3_capped_supercell_cape/baseline_ai_solve.py)):
-  1. `L30–37, L230–256`: Without PhysGate's Stage-1 `QA_RAW.md` convention check, Vanilla `Claude Opus 5` **never asked the researcher** how to treat an EML capping inversion and silently chose "stop at the first zero crossing (`EL = 835.12 hPa`)". Against **Unidata/UCAR `MetPy 1.7.1`** (`parcel_profile` + `virtual_temperature` + `lcl`) combined with explicit SPC multi-layer trapezoidal buoyancy integration (`CAPE = 4,074.0 J/kg`, `CIN = -45.9 J/kg`, `EL = 178.7 hPa`; note that MetPy's built-in single-layer `mpcalc.cape_cin` instead reports `CAPE = 4,041.5 J/kg`, `CIN = -20.16 J/kg` as documented in `audit_reviewer_B_opencode_minimax.md:36`), Vanilla AI reported **`CAPE = 24.54 J/kg`** (**`-99.40%`**) and missed the entire EML cap (**`CIN = -8.54 J/kg`**, **`-81.39%`**).
-  2. `L245–249`: Splicing `[p_el, p_grid[i_el:i_lfc+1], p_lfc]` introduced an out-of-order pressure reversal (`p_grid[i_el] < p_el`) at the segment boundary.
-- **With PhysGate + Round-1 Dual Blind Audit**: Stage-1 Q&A ([`QA_RAW.md`](./examples/case3_capped_supercell_cape/QA_RAW.md), *historical public archive*) froze the operational SPC/NSSL multi-layer convention before coding, yielding **`CAPE = 4,016.81 J/kg`** (**`-1.40%`** vs `MetPy 1.7.1`), **`CIN = -48.61 J/kg`** (**`+5.92%`** vs `MetPy 1.7.1`, reflecting Bolton's temperature-dependent `L_v(T)` vs MetPy's constant `L_v = 2.501e6 J/kg`), **`EL = 178.40 hPa`** (**`-0.16%`**), and **`LFC = 746.85 hPa`** (**`-0.22%`**). Round-1 blind auditor **`Codex / Gemini`** ([`audit_reviewer_A_codex_gemini.md`](./examples/case3_capped_supercell_cape/audit_reviewer_A_codex_gemini.md)) verified numerical ODE accuracy to `< 1e-5`, and **`OpenCode / MiniMax`** ([`audit_reviewer_B_opencode_minimax.md`](./examples/case3_capped_supercell_cape/audit_reviewer_B_opencode_minimax.md), Round-1 verdict `NEEDS-FIX`) ran **16 mutation tests** (`14/16` caught) and flagged loose `±1.0 hPa` level tolerances (`M-1`), now tightened to `±0.05 hPa` (no Round-2 blind-audit transcript is archived).
-- **Artifacts**: [`sounding.csv`](./examples/case3_capped_supercell_cape/sounding.csv) · [`SPEC.md`](./examples/case3_capped_supercell_cape/SPEC.md) · [`physgate_solve.py`](./examples/case3_capped_supercell_cape/physgate_solve.py) · [`test_case3_physics_constraints.py`](./examples/case3_capped_supercell_cape/test_case3_physics_constraints.py) (`11/11 PASS`).
-
-</details>
-
-> **What the Blind Auditors & Practicing Physicists Remind Us (Honest Scope Boundaries)**:
-> - **Archived auditor caveats**: In Case 3's Round-1 audit, `OpenCode / MiniMax` explicitly noted that `2/16` mutations survived (`RK4 → Euler` shifted CAPE by `0.117% < 0.5%` tolerance) and warned that an independent re-implementation sharing the same `SPEC.md` equations verifies numerical fidelity rather than catching a wrong equation inside `SPEC.md` itself.
-> - **Holdout extreme-case tests & reading your own code**: Automated tests and blind AI audits are a safety net, **never a substitute for reading and understanding every line of your own scientific code and library calls**. PhysGate therefore pairs known-answer extreme-case tests (and encourages researcher-held private holdout tests kept off-AI to prevent reward hacking) with a mandatory **Stage 6 (`GATE 5`) equation-to-`file:line` & library-call walkthrough**.
-
-```bash
-# Reproduce all 66 independent Physics Constraint tests (Case 1 + Case 2 + Case 3) & regenerate all figures (with live MetPy & gsw):
-python -m pip install -e ".[metpy]" && python -m pytest -v
-python examples/generate_all_showcases.py
-```
+Run **`/physgate` → `[4] Domain & Topic Packs`** anytime to distill recurring pitfalls from your own research direction: **keep it privately on your machine** (`~/Library/Application Support/PhysGate/domain-packs/` on macOS, `~/.local/share/physgate/domain-packs/` on Linux, `%APPDATA%\PhysGate\domain-packs\` on Windows) or **open a GitHub PR**—currently we ship the `atmosphere/` and `general/` modules (zero empty placeholder folders), and we create new subfield folders as contributors from other branches of physics submit real packs! See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ---
 
-## Contributing
+## Practical Tips
 
-Contributions to the **PhysGate skill & workflow methodology** are warmly welcome! See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for guidelines.
-
-- If you have a background in **physics, mathematics, or computer science**, feel free to open **Issues** or submit **Pull Requests** (protocol improvements, Socratic/physics-constraint templates, adversarial review rubrics, or OS read-jail recipes).
-- Researchers, engineers, and readers from **any other background** are also very welcome to open **Issues** to share feedback, questions, or discussion.
+1. **Keep scope to a single readable scientific module**: Use PhysGate on self-contained scientific computing micro-tasks you can read in one sitting—not sprawling software engineering monorepos.
+2. **Audit `tests/test_physics.py` line by line & keep 1–2 private holdouts**: Verify every formula and tolerance before Stage 3 locks its SHA-256 hash, and optionally drop 1–2 unseen edge tests in `.physgate_local/holdout/` for Stage 7 (`🛑 GATE 5`).
+3. **No need for paid extra subscriptions in Multi-Family Mode**: **DeepSeek**, **MiniMax**, and **Qwen** (via **`cc-switch`**) or **OpenCode's built-in free models** (`opencode/*-free` across distinct foundation families) work great as zero-cost blind solver or examiner seats.
+4. **Never skip Stage 7 (`🛑 GATE 5`) reading your own code**: Automated tests and AI audits are bug hunts, never substitutes for verifying the Equation-to-`file:line` map and 6-column library behavior table yourself.
 
 ---
 
-**Inspired by** *AlphaCodium* (Flow Engineering & Test Anchors) · [`mattpocock/skills`](https://github.com/mattpocock/skills) (Progressive Disclosure, Socratic Questioning & Worktree Slices) · [`ARIS`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) (Cross-Family Reviewer Independence). Released under the [MIT License](./LICENSE).
+**Inspired by** *AlphaCodium* (Flow Engineering & Test Anchors) · [`mattpocock/skills`](https://github.com/mattpocock/skills) (Progressive Disclosure & Socratic Alignment) · [`ARIS`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) (Cross-Family Reviewer Independence). Released under the [MIT License](./LICENSE).

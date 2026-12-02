@@ -24,7 +24,6 @@ env/
 .worktrees/
 .physgate_local/
 .physgate_reviews/
-REVIEW_BOARD.md
 
 # Local ARIS review-loop traces & state
 .aris/
@@ -34,6 +33,3 @@ review-stage/
 .env
 .env.*
 !.env.example
-
-# Generated binary grids for Case 1 (deterministically rebuilt via generate_input.py in <0.5 s)
-examples/case1_atmospheric_river/*.npz
