@@ -1,4 +1,7 @@
-"""Render the HD (1440x750) 12-second PhysGate animated story GIF (`assets/physgate_story.gif`)."""
+"""Render the crisp HD (1440x750) 12-second PhysGate visual story GIF (`assets/physgate_story.gif`).
+
+Ultra-clean, large-type storytelling (zero dense paragraphs — scannable in 1.5s per scene).
+"""
 
 from __future__ import annotations
 
@@ -92,19 +95,19 @@ def draw_sprite(draw: ImageDraw.ImageDraw, name: str, x: float, y: float, scale:
 
 
 def draw_brand_nametag(img: Image.Image, draw: ImageDraw.ImageDraw, brand: str, label: str, x: float, y: float, color: str) -> None:
-    img.alpha_composite(load_brand_icon(brand, 24), (S(x), S(y)))
-    draw.text((S(x + 30), S(y + 2)), label, fill=color, font=get_font(15, bold=True))
+    img.alpha_composite(load_brand_icon(brand, 26), (S(x), S(y)))
+    draw.text((S(x + 34), S(y + 3)), label, fill=color, font=get_font(16, bold=True))
 
 
 def base_canvas(act_idx: int, title: str, progress: float) -> tuple[Image.Image, ImageDraw.ImageDraw]:
-    img = Image.new("RGBA", (W, H), (11, 17, 32, 255))
+    img = Image.new("RGBA", (W, H), (10, 16, 30, 255))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(B(12, 12, 948, 488), radius=S(22), fill=(15, 23, 42, 255), outline=(38, 56, 86, 255), width=3)
+    draw.rounded_rectangle(B(12, 12, 948, 488), radius=S(22), fill=(14, 22, 40, 255), outline=(38, 56, 86, 255), width=3)
     for i in range(4):
         px = 28 + i * 52
         col = "#38BDF8" if i == act_idx else ("#22C55E" if i < act_idx else "#24344E")
         draw.rounded_rectangle(B(px, 26, px + 44, 34), radius=S(4), fill=col)
-    draw.text((S(248), S(19)), title, fill="#F8FAFC", font=get_font(17, bold=True))
+    draw.text((S(248), S(18)), title, fill="#F8FAFC", font=get_font(18, bold=True))
     bar_w = int(904 * progress)
     draw.rounded_rectangle(B(28, 476, 932, 482), radius=S(3), fill="#1E293B")
     if bar_w > 6:
@@ -113,175 +116,166 @@ def base_canvas(act_idx: int, title: str, progress: float) -> tuple[Image.Image,
 
 
 def scene_1_qa(t: float) -> Image.Image:
-    img, draw = base_canvas(0, "/physgate-design · Align Physics First (STOP GATE 1 & 2)", t * 0.25)
+    """Before vs. After: Ordinary AI guesses blindly vs. PhysGate aligns physics first."""
+    img, draw = base_canvas(0, "1 · Stop Guessing — Align Physics First (STOP GATE 1 & 2)", t * 0.25)
     bob, blink = 3 * math.sin(t * math.tau * 2), 0.46 < (t % 0.5)
 
-    draw.rounded_rectangle(B(28, 52, 430, 460), radius=S(18), fill=(28, 16, 24, 255), outline="#EF4444", width=3)
-    draw_status_badge(img, False, 44, 66, 26)
-    draw.text((S(78), S(68)), "Ordinary AI: Guesses & Codes Blindly", fill="#FCA5A5", font=get_font(16, bold=True))
-    draw.rounded_rectangle(B(44, 106, 414, 152), radius=S(10), fill=(19, 26, 43, 255), outline="#475569", width=2)
-    draw.text((S(56), S(120)), 'Researcher: "Help me model this paper\'s equation..."', fill="#CBD5E1", font=get_font(13, bold=True))
+    # LEFT: Ordinary AI
+    draw.rounded_rectangle(B(28, 56, 434, 456), radius=S(18), fill=(28, 15, 23, 255), outline="#EF4444", width=3)
+    draw_status_badge(img, False, 48, 72, 28)
+    draw.text((S(86), S(75)), "Ordinary AI", fill="#FCA5A5", font=get_font(19, bold=True))
 
-    draw.rounded_rectangle(B(44, 168, 414, 306), radius=S(12), fill=(42, 20, 29, 255), outline="#F87171", width=2)
-    for i, ln in enumerate([
-        '"Got it! I will assume steady-state, guess the',
-        ' missing boundary conditions & units myself,',
-        ' and generate 500 lines of code right now!"',
-    ]):
-        draw.text((S(58), S(186 + i * 28)), ln, fill="#FECACA", font=get_font(14, bold=True))
+    draw.rounded_rectangle(B(48, 122, 414, 246), radius=S(14), fill=(44, 19, 28, 255), outline="#F87171", width=2)
+    draw.text((S(66), S(142)), '"I\'ll guess the units & BCs', fill="#FECACA", font=get_font(17, bold=True))
+    draw.text((S(66), S(178)), ' and write 500 lines now!"', fill="#FECACA", font=get_font(17, bold=True))
 
-    draw.rounded_rectangle(B(44, 332, 414, 438), radius=S(12), fill=(38, 14, 21, 255), outline="#DC2626", width=2)
-    for i, wtxt in enumerate(["Hidden assumptions silently invented", "Self-written tests rubber-stamp wrong physics"]):
-        draw_status_badge(img, False, 56, 348 + i * 44, 22)
-        draw.text((S(86), S(349 + i * 44)), wtxt, fill="#FCA5A5", font=get_font(13, bold=True))
+    for i, txt in enumerate(["Runs fine, physics is wrong", "Tests rubber-stamp wrong code"]):
+        draw.rounded_rectangle(B(48, 276 + i * 74, 414, 336 + i * 74), radius=S(12), fill=(38, 14, 21, 255), outline="#DC2626", width=2)
+        draw_status_badge(img, False, 64, 294 + i * 74, 24)
+        draw.text((S(100), S(295 + i * 74)), txt, fill="#FCA5A5", font=get_font(15, bold=True))
 
-    draw.rounded_rectangle(B(450, 52, 932, 460), radius=S(18), fill=(14, 30, 38, 255), outline="#22C55E", width=3)
-    draw_status_badge(img, True, 466, 66, 26)
-    draw.text((S(500), S(68)), "/physgate-design (Stg 1-2) -> DESIGN.md", fill="#86EFAC", font=get_font(16, bold=True))
-    draw_brand_nametag(img, draw, "claude", "Claude", 468, 104, "#FDBA74")
-    draw_sprite(draw, "claude", 564, 96 + bob, scale=3, blink=blink)
-    draw.text((S(622), S(108)), "AI surfaces ambiguities; YOU rule (Tech + Plain)", fill="#BAE6FD", font=get_font(12, bold=True))
+    # RIGHT: PhysGate
+    draw.rounded_rectangle(B(454, 56, 932, 456), radius=S(18), fill=(13, 29, 38, 255), outline="#22C55E", width=3)
+    draw_status_badge(img, True, 474, 72, 28)
+    draw.text((S(512), S(75)), "/physgate-design -> DESIGN.md", fill="#86EFAC", font=get_font(18, bold=True))
+    draw_brand_nametag(img, draw, "claude", "Claude asks · YOU rule", 476, 118, "#FDBA74")
+    draw_sprite(draw, "claude", 790, 102 + bob, scale=3.5, blink=blink)
 
     qs = [
-        ("Q1", "Tech: Steady-state closure or transient evolution?", "Plain: Instant balance, or step-by-step change over time?", 0.06),
-        ("Q2", "Tech: Boundary flux & SI unit conventions?", "Plain: What enters/leaves the edges, and in what units?", 0.34),
-        ("Q3", "Tech: Which conservation laws & bounds must hold?", "Plain: Which physics restrictions must never be violated?", 0.62),
+        ("Q1", "Steady-state or transient?", "Instant balance, or evolving in time?", 0.08),
+        ("Q2", "Boundary fluxes & units?", "What crosses the edges, in what units?", 0.36),
+        ("Q3", "Which laws must hold?", "Conservation, bounds & symmetries", 0.64),
     ]
     for idx, (qtag, tech_s, plain_s, th) in enumerate(qs):
-        qy = 142 + idx * 102
+        qy = 166 + idx * 92
         if t >= th:
-            draw.rounded_rectangle(B(466, qy, 916, qy + 90), radius=S(12), fill=(19, 36, 56, 255), outline="#38BDF8", width=3)
-            draw.rounded_rectangle(B(478, qy + 12, 522, qy + 40), radius=S(8), fill="#0284C7")
-            draw.text((S(487), S(qy + 16)), qtag, fill="#FFFFFF", font=get_font(15, bold=True))
-            draw.text((S(534), S(qy + 14)), tech_s, fill="#F8FAFC", font=get_font(13, bold=True))
-            draw.text((S(534), S(qy + 46)), plain_s, fill="#FDE68A", font=get_font(13, bold=True))
+            draw.rounded_rectangle(B(474, qy, 912, qy + 78), radius=S(12), fill=(19, 36, 56, 255), outline="#38BDF8", width=3)
+            draw.rounded_rectangle(B(488, qy + 14, 536, qy + 42), radius=S(8), fill="#0284C7")
+            draw.text((S(499), S(qy + 18)), qtag, fill="#FFFFFF", font=get_font(15, bold=True))
+            draw.text((S(550), S(qy + 14)), tech_s, fill="#F8FAFC", font=get_font(15, bold=True))
+            draw.text((S(550), S(qy + 44)), plain_s, fill="#FDE68A", font=get_font(13, bold=True))
             if t >= th + 0.16:
-                draw_status_badge(img, True, 882, qy + 14, 22)
+                draw_status_badge(img, True, 874, qy + 24, 24)
         else:
-            draw.rounded_rectangle(B(466, qy, 916, qy + 90), radius=S(12), fill=(15, 25, 42, 255), outline="#1E293B", width=2)
+            draw.rounded_rectangle(B(474, qy, 912, qy + 78), radius=S(12), fill=(15, 25, 42, 255), outline="#1E293B", width=2)
     return img
 
 
 def scene_2_worktrees(t: float) -> Image.Image:
-    img, draw = base_canvas(1, "/physgate-build · Lock Tests (GATE 3a/3b), Direct Build", 0.25 + t * 0.25)
+    """Lock tests BEFORE coding, then build directly and verify."""
+    img, draw = base_canvas(1, "2 · Lock Physics Tests BEFORE Coding (STOP GATE 3a / 3b)", 0.25 + t * 0.25)
     bob = 3 * math.sin(t * math.tau * 2)
 
-    draw.rounded_rectangle(B(28, 52, 412, 460), radius=S(18), fill=(16, 28, 46, 255), outline="#38BDF8", width=3)
-    draw.text((S(46), S(68)), "Stage 3: Locked BEFORE Any Solver Code", fill="#7DD3FC", font=get_font(15, bold=True))
-    draw_sprite(draw, "human", 64, 106 + bob, scale=5)
-    draw_brand_nametag(img, draw, "claude", "Claude", 214, 102, "#FDBA74")
-    draw_sprite(draw, "claude", 222, 134 - bob, scale=5)
+    draw.rounded_rectangle(B(28, 56, 424, 456), radius=S(18), fill=(16, 28, 46, 255), outline="#38BDF8", width=3)
+    draw.text((S(48), S(74)), "Step 1: YOU Lock Tests First", fill="#7DD3FC", font=get_font(17, bold=True))
+    draw_sprite(draw, "human", 84, 118 + bob, scale=5.5)
+    draw_sprite(draw, "claude", 248, 124 - bob, scale=5.5)
 
     for i, (ft, fsub) in enumerate([
-        ("STOP GATE 3a · Physics Contract", "Bounds, conservation, limits & nudge (+ Pack)"),
-        ("STOP GATE 3b · Human-Locked Tests", "Human writes or audits test_physics.py line by line"),
-        ("gate.py SHA-256 Lock + Holdouts", "Cross-platform tamper block; private holdouts"),
+        ("Physics Contract (SPEC.md)", "Bounds, conservation & exact limits"),
+        ("Human-Locked test_physics.py", "SHA-256 frozen BEFORE 1 line of code"),
     ]):
-        fy = 224 + i * 72
-        draw.rounded_rectangle(B(44, fy, 396, fy + 60), radius=S(11), fill=(11, 20, 36, 255), outline="#22C55E", width=2)
-        draw_status_badge(img, True, 56, fy + 18, 22)
-        draw.text((S(88), S(fy + 10)), ft, fill="#DCFCE7", font=get_font(13, bold=True))
-        draw.text((S(88), S(fy + 34)), fsub, fill="#94A3B8", font=get_font(11))
+        fy = 248 + i * 94
+        draw.rounded_rectangle(B(46, fy, 406, fy + 76), radius=S(12), fill=(11, 20, 36, 255), outline="#22C55E", width=2)
+        draw_status_badge(img, True, 62, fy + 25, 26)
+        draw.text((S(100), S(fy + 14)), ft, fill="#DCFCE7", font=get_font(15, bold=True))
+        draw.text((S(100), S(fy + 42)), fsub, fill="#94A3B8", font=get_font(13))
 
-    draw.rounded_rectangle(B(432, 52, 932, 460), radius=S(18), fill=(22, 24, 42, 255), outline="#F97316", width=3)
-    draw_brand_nametag(img, draw, "claude", "Stage 4: Direct Build", 452, 68, "#FDBA74")
-    draw.text((S(452), S(102)), "Zero Boilerplate Solver Build (Flaw? Ask Human to Roll Back)", fill="#FDE68A", font=get_font(12, bold=True))
+    draw.rounded_rectangle(B(446, 56, 932, 456), radius=S(18), fill=(22, 24, 42, 255), outline="#F97316", width=3)
+    draw_brand_nametag(img, draw, "claude", "Step 2: Direct Solver Build", 468, 72, "#FDBA74")
 
     for idx, (lname, ldesc) in enumerate([
-        ("Step 1 · Core Operators & Units", "Exact Jacobians, Signs & Boundary Fluxes"),
-        ("Step 2 · Concise Single-Module Solver", "Readable in One Sitting (No Disposable TICKETS)"),
-        ("Step 3 · gate.py verify + Fresh pytest", "Proves 0 Bytes Tampered in test_physics.py"),
+        ("Implement Concise Solver", "Readable in one sitting"),
+        ("Verify Zero Test Tampering", "gate.py verify (SHA-256 unchanged)"),
+        ("Pass Locked Physics Suite", "Fresh pytest pass on live solver"),
     ]):
-        ly = 138 + idx * 84
+        ly = 132 + idx * 86
         prog = min(1.0, max(0.08, (t - idx * 0.14) / 0.62))
-        draw.rounded_rectangle(B(450, ly, 914, ly + 72), radius=S(12), fill=(17, 26, 46, 255), outline="#D97757", width=2)
-        draw_sprite(draw, "claude", 464, ly + 14 + (bob if idx % 2 == 0 else -bob), scale=3)
-        draw.text((S(520), S(ly + 10)), lname, fill="#F8FAFC", font=get_font(13, bold=True))
-        draw.text((S(520), S(ly + 31)), ldesc, fill="#94A3B8", font=get_font(12))
-        draw.rounded_rectangle(B(520, ly + 52, 868, ly + 62), radius=S(5), fill="#0F172A")
-        draw.rounded_rectangle(B(520, ly + 52, 520 + 348 * prog, ly + 62), radius=S(5), fill="#22C55E" if prog >= 0.99 else "#F97316")
+        draw.rounded_rectangle(B(466, ly, 912, ly + 72), radius=S(12), fill=(17, 26, 46, 255), outline="#D97757", width=2)
+        draw_sprite(draw, "claude", 480, ly + 15 + (bob if idx % 2 == 0 else -bob), scale=3)
+        draw.text((S(538), S(ly + 10)), lname, fill="#F8FAFC", font=get_font(15, bold=True))
+        draw.text((S(538), S(ly + 32)), ldesc, fill="#94A3B8", font=get_font(12))
+        draw.rounded_rectangle(B(538, ly + 53, 864, ly + 62), radius=S(4), fill="#0F172A")
+        draw.rounded_rectangle(B(538, ly + 53, 538 + 326 * prog, ly + 62), radius=S(4), fill="#22C55E" if prog >= 0.99 else "#F97316")
         if prog >= 0.99:
-            draw_status_badge(img, True, 878, ly + 24, 24)
+            draw_status_badge(img, True, 874, ly + 22, 26)
 
-    draw.rounded_rectangle(B(450, 398, 914, 444), radius=S(11), fill=(10, 38, 25, 255), outline="#22C55E", width=2)
-    draw_status_badge(img, True, 464, 409, 22)
-    draw.text((S(496), S(411)), "/physgate-build Output: SPEC.md + Locked Tests + Solver", fill="#86EFAC", font=get_font(13, bold=True))
+    draw.rounded_rectangle(B(466, 396, 912, 440), radius=S(11), fill=(10, 38, 25, 255), outline="#22C55E", width=2)
+    draw_status_badge(img, True, 480, 407, 22)
+    draw.text((S(512), S(409)), "Saved: SPEC.md + Locked Tests + Solver", fill="#86EFAC", font=get_font(14, bold=True))
     return img
 
 
 def scene_3_audit(t: float) -> Image.Image:
-    img, draw = base_canvas(2, "/physgate-audit · Decoupled Breaker & STOP GATE 4", 0.50 + t * 0.25)
+    """Solvers never grade themselves: Parallel Blind Solvers + Blank Examiner."""
+    img, draw = base_canvas(2, "3 · Independent Exam — No Self-Grading (STOP GATE 4)", 0.50 + t * 0.25)
     bob = 3 * math.sin(t * math.tau * 2)
 
-    draw.rounded_rectangle(B(28, 52, 246, 460), radius=S(18), fill=(36, 16, 24, 255), outline="#EF4444", width=3)
-    draw_status_badge(img, False, 44, 68, 24)
-    draw.text((S(76), S(70)), "Solvers != Examiners", fill="#FCA5A5", font=get_font(15, bold=True))
-    draw_brand_nametag(img, draw, "claude", "Claude", 76, 118, "#FDBA74")
-    draw_sprite(draw, "claude", 82, 164 + bob, scale=6)
-    for i, ln in enumerate(["Solver-writers NEVER", "write exam inputs or", "summarize the audit!", "Zero self-grading."]):
-        draw.text((S(46), S(276 + i * 30)), ln, fill="#FECACA", font=get_font(13, bold=True))
+    draw.rounded_rectangle(B(28, 56, 250, 456), radius=S(18), fill=(36, 16, 24, 255), outline="#EF4444", width=3)
+    draw_status_badge(img, False, 46, 72, 26)
+    draw.text((S(82), S(75)), "No Self-Grade", fill="#FCA5A5", font=get_font(16, bold=True))
+    draw_brand_nametag(img, draw, "claude", "Claude", 76, 126, "#FDBA74")
+    draw_sprite(draw, "claude", 84, 174 + bob, scale=6)
+    for i, ln in enumerate(["Solver-writers", "NEVER write or", "grade the exam!"]):
+        draw.text((S(54), S(294 + i * 34)), ln, fill="#FECACA", font=get_font(15, bold=True))
 
-    draw.rounded_rectangle(B(264, 52, 654, 460), radius=S(18), fill=(16, 26, 48, 255), outline="#60A5FA", width=3)
-    draw.text((S(284), S(68)), "Engine [2]: Parallel Blind + Examiner", fill="#93C5FD", font=get_font(15, bold=True))
+    draw.rounded_rectangle(B(268, 56, 650, 456), radius=S(18), fill=(16, 26, 48, 255), outline="#60A5FA", width=3)
+    draw.text((S(288), S(74)), "Parallel Blind Solvers (Optional)", fill="#93C5FD", font=get_font(16, bold=True))
     for bx, bg, st, brand, nm, tc, dy, role, rc in [
-        (282, (20, 33, 61, 255), "#60A5FA", "gemini", "Gemini", "#93C5FD", -bob, "Blind ref_solver", "#DBEAFE"),
-        (468, (18, 36, 46, 255), "#34D399", "codex", "Codex", "#6EE7B7", bob, "Examiner / ref_2", "#D1FAE5"),
+        (286, (20, 33, 61, 255), "#60A5FA", "gemini", "Gemini", "#93C5FD", -bob, "Blind Solver", "#DBEAFE"),
+        (468, (18, 36, 46, 255), "#34D399", "codex", "Codex", "#6EE7B7", bob, "Blind / Exam", "#D1FAE5"),
     ]:
-        draw.rounded_rectangle(B(bx, 106, bx + 168, 286), radius=S(14), fill=bg, outline=st, width=2)
-        draw_brand_nametag(img, draw, brand, nm, bx + 30, 118, tc)
-        draw_sprite(draw, brand, bx + 40, 156 + dy, scale=5)
-        draw.text((S(bx + 26), S(248)), role, fill=rc, font=get_font(12, bold=True))
+        draw.rounded_rectangle(B(bx, 114, bx + 164, 294), radius=S(14), fill=bg, outline=st, width=2)
+        draw_brand_nametag(img, draw, brand, nm, bx + 26, 126, tc)
+        draw_sprite(draw, brand, bx + 38, 168 + dy, scale=5)
+        draw.text((S(bx + 30), S(258)), role, fill=rc, font=get_font(13, bold=True))
 
-    draw.rounded_rectangle(B(282, 302, 636, 444), radius=S(12), fill=(11, 19, 35, 255), outline="#38BDF8", width=2)
-    for i, (ok_col, txt) in enumerate([
-        ("#7DD3FC", "Engine [1]: Host Blank Sub-Agent (0 Setup)"),
-        ("#FCA5A5", "STOP GATE 4: SHA-256 sandbox if Confidential"),
-        ("#FDE68A", "Stage 6 Fix -> Ask Human: Re-Audit or Pass"),
-    ]):
-        draw_status_badge(img, True, 296, 316 + i * 42, 20)
-        draw.text((S(324), S(317 + i * 42)), txt, fill=ok_col, font=get_font(12, bold=True))
+    draw.rounded_rectangle(B(286, 314, 632, 438), radius=S(12), fill=(11, 19, 35, 255), outline="#EF4444", width=2)
+    draw_status_badge(img, True, 302, 332, 22)
+    draw.text((S(334), S(333)), "STOP GATE 4: Sandbox if Confidential", fill="#FECACA", font=get_font(13, bold=True))
+    draw_status_badge(img, True, 302, 384, 22)
+    draw.text((S(334), S(385)), "After fix -> Ask Human: Re-audit?", fill="#FDE68A", font=get_font(13, bold=True))
 
-    draw.rounded_rectangle(B(672, 52, 932, 460), radius=S(18), fill=(24, 19, 38, 255), outline="#A78BFA", width=3)
-    draw.text((S(690), S(68)), "Blank Examiner-Clerk", fill="#DDD6FE", font=get_font(15, bold=True))
-    draw.text((S(690), S(96)), "[1] Host Agent or [2] Distinct CLI", fill="#FDE68A", font=get_font(11, bold=True))
-    draw_sprite(draw, "clerk", 756, 126 + bob, scale=5)
-    draw.rounded_rectangle(B(690, 214, 914, 442), radius=S(12), fill=(15, 20, 32, 255), outline="#F59E0B", width=2)
-    draw.text((S(706), S(228)), "Verbatim Report\n(AUDIT_REPORT.md)", fill="#FDE68A", font=get_font(13, bold=True))
-    for i, pt in enumerate(["1. Mutant alarm check", "2. Tricky exam & N-way", "3. Zero Main AI filtering"]):
+    draw.rounded_rectangle(B(668, 56, 932, 456), radius=S(18), fill=(24, 19, 38, 255), outline="#A78BFA", width=3)
+    draw.text((S(688), S(74)), "Neutral Examiner", fill="#DDD6FE", font=get_font(17, bold=True))
+    draw_sprite(draw, "clerk", 756, 116 + bob, scale=5.5)
+    draw.rounded_rectangle(B(686, 214, 914, 438), radius=S(12), fill=(15, 20, 32, 255), outline="#F59E0B", width=2)
+    draw.text((S(704), S(228)), "AUDIT_REPORT.md", fill="#FDE68A", font=get_font(15, bold=True))
+    for i, pt in enumerate(["1. Inject fake bugs", "2. Tricky exam cases", "3. Raw, zero filtering"]):
         if t >= i * 0.22:
-            draw_status_badge(img, True, 706, 294 + i * 44, 20)
-            draw.text((S(734), S(294 + i * 44)), pt, fill="#FEF3C7", font=get_font(12, bold=True))
+            draw_status_badge(img, True, 704, 276 + i * 48, 22)
+            draw.text((S(736), S(277 + i * 48)), pt, fill="#FEF3C7", font=get_font(14, bold=True))
     return img
 
 
 def scene_4_delivery(t: float) -> Image.Image:
-    img, draw = base_canvas(3, "Stage 7 Closure (STOP GATE 5) & /physgate-packs", 0.75 + t * 0.25)
+    """Human Sign-Off (STOP GATE 5) & Portable Subfield Packs."""
+    img, draw = base_canvas(3, "4 · You Sign Off (STOP GATE 5) + Subfield Packs", 0.75 + t * 0.25)
     cast_y = 108 - abs(6 * math.sin(t * math.tau * 2))
 
-    draw.rounded_rectangle(B(28, 52, 932, 246), radius=S(18), fill=(13, 33, 29, 255), outline="#22C55E", width=3)
+    draw.rounded_rectangle(B(28, 56, 932, 246), radius=S(18), fill=(13, 33, 29, 255), outline="#22C55E", width=3)
     for bx, brand, nm, tc in [(88, "claude", "Claude", "#FDBA74"), (316, "gemini", "Gemini", "#93C5FD"), (544, "codex", "Codex", "#6EE7B7")]:
         draw_brand_nametag(img, draw, brand, nm, bx, 68, tc)
         draw_sprite(draw, brand, bx - 2, cast_y, scale=6)
-    draw.text((S(776), S(70)), "Researcher", fill="#7DD3FC", font=get_font(15, bold=True))
+    draw.text((S(782), S(72)), "You", fill="#7DD3FC", font=get_font(17, bold=True))
     draw_sprite(draw, "human", 764, cast_y, scale=6)
 
     for i, (ct, l1, l2) in enumerate([
-        ("STOP GATE 5 (Stage 7)", "Persist Eq->file:line & 6-col", "table into AUDIT_REPORT.md"),
-        ("/physgate-packs (Shipped)", "general/equation-xray &", "atmosphere/atmospheric-physics"),
-        ("Custom Subfield Packs", "gate.py packs validates ->", "keep local OR open PR!"),
+        ("STOP GATE 5", "Read equations in code", "& run private holdouts"),
+        ("Equation X-Ray", "Audit any existing script", "-> EQUATION_CHECK.md"),
+        ("Subfield Packs", "Atmosphere + your field", "Keep local or open PR"),
     ]):
         cx = 28 + i * 306
-        draw.rounded_rectangle(B(cx, 266, cx + 292, 456), radius=S(16), fill=(16, 27, 46, 255), outline="#22C55E", width=3)
-        draw_status_badge(img, True, cx + 20, 286, 28)
-        draw.text((S(cx + 58), S(288)), ct, fill="#86EFAC", font=get_font(15, bold=True))
-        draw.text((S(cx + 22), S(344)), l1, fill="#E2E8F0", font=get_font(13, bold=True))
-        draw.text((S(cx + 22), S(376)), l2, fill="#E2E8F0", font=get_font(13, bold=True))
+        draw.rounded_rectangle(B(cx, 268, cx + 292, 456), radius=S(16), fill=(16, 27, 46, 255), outline="#22C55E", width=3)
+        draw_status_badge(img, True, cx + 22, 290, 28)
+        draw.text((S(cx + 62), S(292)), ct, fill="#86EFAC", font=get_font(18, bold=True))
+        draw.text((S(cx + 24), S(350)), l1, fill="#F8FAFC", font=get_font(15, bold=True))
+        draw.text((S(cx + 24), S(384)), l2, fill="#94A3B8", font=get_font(14, bold=True))
     return img
 
 
 def render_story(gif_path: pathlib.Path) -> None:
-    # 12.0s @ 16fps (192 frames) at HD 1440x750 with zero Bayer dithering noise
-    counts = [56, 48, 48, 40]
+    counts = [48, 48, 48, 48]
     funcs = [scene_1_qa, scene_2_worktrees, scene_3_audit, scene_4_delivery]
     with tempfile.TemporaryDirectory() as tmp:
         tdir = pathlib.Path(tmp)
