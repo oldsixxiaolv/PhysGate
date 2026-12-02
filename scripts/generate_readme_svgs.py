@@ -5,10 +5,9 @@ Key design guarantees:
     OpenAI/Codex blossom) paired with cute pixel mascots.
   - Strictly 'Claude' (never 'Clawd').
   - Green rounded checkmark badge [✓] vs. Red rounded cross badge [✕] everywhere (never OK/[X]).
-  - Purely conceptual workflow (zero case-study numbers in hero or workflow SVGs).
-  - Spells out full names for QA_RAW.md, SPEC.md, PC-01/PC-02..., and REVIEW_BOARD.md.
-  - Act 1..Act 4 headers without redundant STAGE/GATE clutter; Act 2 explicitly shows and
-    labels Main AI (Claude)'s Sub-Agents in isolated git worktrees.
+  - Purely conceptual, domain-neutral workflow (zero case-study numbers in hero or workflow SVGs).
+  - Spells out reusable deliverables: DESIGN.md, SPEC.md, test_physics.py, AUDIT_REPORT.md, EQUATION_CHECK.md.
+  - Task 1 / Task 2 / Task 3 + X-Ray & Domain Packs headers with clean pixel mascots and zero overlap.
 """
 
 from __future__ import annotations
@@ -134,9 +133,9 @@ SPRITES: dict[str, tuple[list[str], dict[str, str]]] = {
     ),
     "clerk": (
         [
-            "...............",
-            "....BBBBBBB....",
+            "....HHHHHHH....",
             "...BBBBBBBBB...",
+            "...SSVVVVVSS...",
             "...BBEBBBBEB...",
             "..BBBBBBBBBBB..",
             ".BBBBPPPPPPBBB.",
@@ -147,7 +146,7 @@ SPRITES: dict[str, tuple[list[str], dict[str, str]]] = {
             "...BB.BB.BB.BB.",
             "...............",
         ],
-        {"B": "#D97757", "E": "#111827", "P": "#FDE68A"},
+        {"H": "#38BDF8", "B": "#8B5CF6", "S": "#C4B5FD", "V": "#38BDF8", "E": "#0F172A", "P": "#FDE68A"},
     ),
     "physicist": (
         [
@@ -273,23 +272,24 @@ def render_status_badge(ok: bool, x: float, y: float, size: float = 18.0) -> str
 
 
 def build_hero_svg() -> str:
-    kicker = "MANUAL-ONLY SCIENTIFIC WORKFLOW SKILL  ·  /physgate  |  $physgate"
+    kicker = "CLI & DESKTOP GUI  ·  /physgate  |  $physgate"
     title = "PhysGate"
     subtitle = "Turn AI into a Physicist"
-    tagline1 = "Reduce AI guessing hidden assumptions or faking self-passing tests."
-    tagline2 = "Ask Q1, Q2, Q3 (Technical + Plain) -> Lock Physics Restrictions -> OS-Jailed Audit."
-    p1 = "Q1/Q2/Q3 Dual-Version Q&A"
-    p2 = "Automated Physics Tests"
-    p3 = "OS-Jailed 3-Family Audit"
-    stage_lbl = "3 AI AGENTS  -->  1 RIGOROUS PHYSICIST"
-    c1_role = "Main AI"
-    c2_role = "Auditor A"
-    c3_role = "Auditor B"
+    tagline1 = "AI surfaces hidden physics; YOU decide & lock tests BEFORE coding."
+    tagline2 = "Modular Tasks 1 / 2 / 3 & Topic Packs (Equation X-Ray & Atmosphere)."
+    p1 = "[1] Task 1: Design"
+    p2 = "[2] Task 2: Lock & Build"
+    p3 = "[3] Task 3: Audit & Close"
+    p4 = "[4] Domain/Topic Packs"
+    stage_lbl = "DECOUPLED ROLES (EXAMPLE 3-FAMILY MODE)"
+    c1_role = "Main AI (Solver)"
+    c2_role = "Blind Solver"
+    c3_role = "Neutral Examiner"
     gate_pill = "▼  PHYSGATE  ▼"
     phys_title = "AI Physicist"
-    phys_sub1 = "Asks edge conditions first"
-    phys_sub2 = "Obeys conservation laws"
-    foot = "Model-agnostic (Claude, Gemini, Codex, DeepSeek, MiniMax, Qwen...)  ·  Fail-closed"
+    phys_sub1 = "Obeys SHA-256 locked tests"
+    phys_sub2 = "Blank Examiner & Gate 5 Read"
+    foot = "Default: Host Blank Examiner (0 Setup)  ·  Optional: Multi-Family + Examiner  ·  Local/PR Packs"
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" width="100%" role="img" aria-label="{escape(title)} — {escape(subtitle)}">
   <defs>
@@ -331,29 +331,33 @@ def build_hero_svg() -> str:
 
   <!-- Left Copy Column (strictly bounded inside x <= 730 so right stage at x=756 never overlaps) -->
   <g transform="translate(46, 56)">
-    <rect x="0" y="0" width="490" height="28" rx="14" fill="#13213C" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <rect x="0" y="0" width="525" height="28" rx="14" fill="#13213C" stroke="#38BDF8" stroke-opacity="0.45"/>
     <circle cx="16" cy="14" r="4.5" fill="#22C55E"/>
     <text x="30" y="18.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.5" font-weight="600">{escape(kicker)}</text>
 
     <text x="0" y="88" fill="url(#titleGrad)" font-family="{FONT_SANS}" font-size="54" font-weight="800" letter-spacing="-1">{escape(title)}</text>
-    <text x="248" y="86" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="27" font-weight="700">— {escape(subtitle)}</text>
+    <text x="256" y="86" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="27" font-weight="700">— {escape(subtitle)}</text>
 
     <text x="2" y="130" fill="#94A3B8" font-family="{FONT_SANS}" font-size="14.2" font-weight="600">{escape(tagline1)}</text>
     <text x="2" y="156" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.8" font-weight="600">{escape(tagline2)}</text>
 
-    <!-- 3 Green Checkmark Feature Pills -->
+    <!-- 4 Green Checkmark Feature Pills Matching Step 0 Choices [1]..[4] -->
     <g transform="translate(0, 184)">
-      <rect x="0" y="0" width="234" height="36" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 9, 9, 18)}
-      <text x="34" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p1)}</text>
+      <rect x="0" y="0" width="154" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 8, 10, 16)}
+      <text x="30" y="22" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(p1)}</text>
 
-      <rect x="244" y="0" width="214" height="36" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 253, 9, 18)}
-      <text x="278" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p2)}</text>
+      <rect x="160" y="0" width="174" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 168, 10, 16)}
+      <text x="190" y="22" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(p2)}</text>
 
-      <rect x="468" y="0" width="218" height="36" rx="10" fill="#132238" stroke="#334155"/>
-      {render_status_badge(True, 477, 9, 18)}
-      <text x="502" y="22.5" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">{escape(p3)}</text>
+      <rect x="340" y="0" width="176" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 348, 10, 16)}
+      <text x="370" y="22" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(p3)}</text>
+
+      <rect x="522" y="0" width="172" height="36" rx="10" fill="#132238" stroke="#334155"/>
+      {render_status_badge(True, 530, 10, 16)}
+      <text x="552" y="22" fill="#F1F5F9" font-family="{FONT_SANS}" font-size="10.8" font-weight="600">{escape(p4)}</text>
     </g>
 
     <text x="2" y="268" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.2">{escape(foot)}</text>
@@ -419,8 +423,8 @@ def build_hero_svg() -> str:
       <!-- Transformation Callout -->
       {render_status_badge(True, 182, 20, 20)}
       <text x="209" y="35" fill="#86EFAC" font-family="{FONT_SANS}" font-size="14.2" font-weight="800">{escape(phys_title)}</text>
-      <text x="184" y="61" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">• {escape(phys_sub1)}</text>
-      <text x="184" y="84" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">• {escape(phys_sub2)}</text>
+      <text x="184" y="61" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.3" font-weight="600">• {escape(phys_sub1)}</text>
+      <text x="184" y="84" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.1" font-weight="600">• {escape(phys_sub2)}</text>
     </g>
   </g>
 </svg>
@@ -428,33 +432,33 @@ def build_hero_svg() -> str:
 
 
 def build_workflow_svg() -> str:
-    top_title = "HOW PHYSGATE WORKS  ·  CONCEPTUAL 4-ACT WORKFLOW"
-    a1_tag, a1_t = "ACT 1", "Q1, Q2, Q3 & Task Contract"
-    q_hdr = "Q1 · Q2 · Q3... (No Multiple Choice)"
-    q_sub = "Each Q has Technical + Plain versions"
-    a1_f1 = "Sanitized Contract (SPEC.md)"
-    a1_f2 = "Private Local Log (.physgate_local/)"
-    a1_f3 = "Physics Constraints (PC-01, PC-02...)"
+    top_title = "MODULAR /physgate (CLI & DESKTOP)  ·  [1] TASK 1  ·  [2] TASK 2  ·  [3] TASK 3  ·  [4] DOMAIN PACKS"
+    a1_tag, a1_t = "[1] TASK 1", "Design (Stages 1-2)"
+    q_hdr = "Q1 · Q2 · Q3... (AI Surfaces, You Rule)"
+    q_sub = "Technical + Plain (+ Domain Packs)"
+    a1_f1 = "Stage 1: Open Q&A (GATE 1)"
+    a1_f2 = "Stage 2: Dual Design (GATE 2)"
+    a1_f3 = "Output: DESIGN.md"
 
-    a2_tag, a2_t = "ACT 2", "Claude's Sub-Agent Worktrees"
-    a2_main = "Main AI: Claude"
-    a2_sub_lbl = "Main AI (Claude)'s Sub-Agents (2-4 Slices)"
-    wt1, wt2, wt3 = "Sub-Agent 1 · WT-1", "Sub-Agent 2 · WT-2", "Sub-Agent 3 · WT-3"
-    a2_foot = "Merge & Pass Physics Tests"
+    a2_tag, a2_t = "[2] TASK 2", "Lock & Build (Stg 3-4)"
+    a2_main = "Stages 3-4 Integrated"
+    a2_sub_lbl = "Lock Tests BEFORE Solver Code"
+    wt1, wt2, wt3 = "1. Human Locks Tests", "2. Worktree Solver", "3. Pass Locked Suite"
+    a2_foot = "Output: SPEC + Tests + Solver"
 
-    a3_tag, a3_t = "ACT 3", "OS-Jailed Adversarial Hunt"
-    a3_ex = "Claude Excluded"
-    a3_clerk_l1, a3_clerk_l2 = "Jailed", "Clerk"
-    a3_raw = "Only Approved Staged Copies"
-    a3_foot1 = "Jailed Clerk Reads Staged Board"
-    a3_foot2 = "Verbatim + Limits -> REVIEW_BOARD"
+    a3_tag, a3_t = "[3] TASK 3", "Audit & Close (Stg 5-7)"
+    a3_ex = "Solvers Never Write Exam"
+    a3_clerk_l1, a3_clerk_l2 = "Blank", "Examiner"
+    a3_raw = "Engine [1] Blank Agent | [2] Multi-Family"
+    a3_foot1 = "Stg 5: Mutants + Tricky Exam"
+    a3_foot2 = "Stg 6 Ask Re-Audit -> Gate 5 Read"
 
-    a4_tag, a4_t = "ACT 4", "Re-Audit & You Read Code"
-    a4_b1 = "Hash-Gated Re-Audit (OS-Jailed)"
-    a4_b2 = "You Read Code + Private Holdouts"
-    a4_foot = "Fresh Tests + Human Sign-Off"
+    a4_tag, a4_t = "[4] DOMAIN PACKS", "Topic & Physics Packs"
+    a4_b1 = "Eq X-Ray -> EQUATION_CHECK.md"
+    a4_b2 = "Atmosphere + Custom .pack.md"
+    a4_foot = "Keep Local OR Share via PR"
 
-    guard = "FAIL-CLOSED SAFETY RAIL: Reviewer Disconnect, Timeout, or Same/Unknown Model Family  -->  ABORT IMMEDIATELY (Zero Roleplay)"
+    guard = "STEP 0 (CLI & Desktop): Mode (Open | Confidential)  -->  [1] Task 1  |  [2] Task 2  |  [3] Task 3  |  [4] Domain & Topic Packs"
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 468" width="100%" role="img" aria-label="{escape(top_title)}">
   <defs>
@@ -494,8 +498,8 @@ def build_workflow_svg() -> str:
   <!-- ================= ACT 1 ================= -->
   <g transform="translate(22, 50)">
     <rect x="0" y="0" width="282" height="346" rx="18" fill="#101A2E" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.4"/>
-    <rect x="16" y="14" width="66" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.6"/>
-    <text x="49" y="29" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">{escape(a1_tag)}</text>
+    <rect x="16" y="14" width="98" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.6"/>
+    <text x="65" y="29" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_SANS}" font-size="10.8" font-weight="800">{escape(a1_tag)}</text>
     <text x="16" y="58" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">{escape(a1_t)}</text>
 
     <!-- Q1 / Q2 / Q3 Dual-Register Card -->
@@ -533,36 +537,36 @@ def build_workflow_svg() -> str:
   <!-- ================= ACT 2 ================= -->
   <g transform="translate(328, 50)">
     <rect x="0" y="0" width="282" height="346" rx="18" fill="#101A2E" stroke="#F97316" stroke-opacity="0.55" stroke-width="1.4"/>
-    <rect x="16" y="14" width="66" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.65"/>
-    <text x="49" y="29" text-anchor="middle" fill="#FDBA74" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">{escape(a2_tag)}</text>
+    <rect x="16" y="14" width="98" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.65"/>
+    <text x="65" y="29" text-anchor="middle" fill="#FDBA74" font-family="{FONT_SANS}" font-size="10.8" font-weight="800">{escape(a2_tag)}</text>
     <text x="16" y="58" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">{escape(a2_t)}</text>
 
     <!-- Main AI Claude Header -->
     <rect x="14" y="72" width="254" height="50" rx="10" fill="#1F1926" stroke="#D97757" stroke-opacity="0.6"/>
     {render_brand_icon("claude", 24, 83, 24, "w")}
     <text x="56" y="96" fill="#FDBA74" font-family="{FONT_SANS}" font-size="12.5" font-weight="800">{escape(a2_main)}</text>
-    <text x="56" y="113" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.2">TICKETS.md (2-4 Slices)</text>
-    {render_sprite("claude", 214, 76, scale=3.2, anim_cls="wbob-1")}
+    <text x="56" y="113" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.0">SPEC.md + Locked pytest</text>
+    {render_sprite("claude", 216, 76, scale=3.2, anim_cls="wbob-1")}
 
     <!-- Explicit Sub-Agent Label -->
     <text x="141" y="143" text-anchor="middle" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">{escape(a2_sub_lbl)}</text>
 
-    <!-- 3 Mini Claude Sub-Agents in Isolated Worktrees -->
+    <!-- 3 Physics Check Rows -->
     <g transform="translate(14, 152)">
-      <rect x="0" y="0" width="254" height="40" rx="9" fill="#152036" stroke="#D97757" stroke-opacity="0.5"/>
-      {render_sprite("claude", 10, 5, scale=2.5, anim_cls="wbob-1")}
-      <text x="56" y="24" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.2" font-weight="600">{escape(wt1)}</text>
-      {render_status_badge(True, 224, 11, 18)}
+      <rect x="0" y="0" width="254" height="40" rx="9" fill="#152036" stroke="#38BDF8" stroke-opacity="0.5"/>
+      {render_sprite("human", 8, 5, scale=2.5, anim_cls="wbob-1")}
+      <text x="52" y="24" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.0" font-weight="600">{escape(wt1)}</text>
+      {render_status_badge(True, 226, 11, 18)}
 
       <rect x="0" y="48" width="254" height="40" rx="9" fill="#152036" stroke="#D97757" stroke-opacity="0.5"/>
-      {render_sprite("claude", 10, 53, scale=2.5, anim_cls="wbob-2")}
-      <text x="56" y="72" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.2" font-weight="600">{escape(wt2)}</text>
-      {render_status_badge(True, 224, 59, 18)}
+      {render_sprite("claude", 8, 53, scale=2.5, anim_cls="wbob-2")}
+      <text x="52" y="72" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.0" font-weight="600">{escape(wt2)}</text>
+      {render_status_badge(True, 226, 59, 18)}
 
       <rect x="0" y="96" width="254" height="40" rx="9" fill="#152036" stroke="#D97757" stroke-opacity="0.5"/>
-      {render_sprite("claude", 10, 101, scale=2.5, anim_cls="wbob-3")}
-      <text x="56" y="120" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.2" font-weight="600">{escape(wt3)}</text>
-      {render_status_badge(True, 224, 107, 18)}
+      {render_sprite("claude", 8, 101, scale=2.5, anim_cls="wbob-3")}
+      <text x="52" y="120" fill="#F8FAFC" font-family="{FONT_MONO}" font-size="11.0" font-weight="600">{escape(wt3)}</text>
+      {render_status_badge(True, 226, 107, 18)}
     </g>
 
     <rect x="14" y="298" width="254" height="34" rx="9" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
@@ -579,8 +583,8 @@ def build_workflow_svg() -> str:
   <!-- ================= ACT 3 ================= -->
   <g transform="translate(634, 50)">
     <rect x="0" y="0" width="282" height="346" rx="18" fill="#101A2E" stroke="#A78BFA" stroke-opacity="0.6" stroke-width="1.4"/>
-    <rect x="16" y="14" width="66" height="22" rx="11" fill="#231642" stroke="#A78BFA" stroke-opacity="0.65"/>
-    <text x="49" y="29" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">{escape(a3_tag)}</text>
+    <rect x="16" y="14" width="98" height="22" rx="11" fill="#231642" stroke="#A78BFA" stroke-opacity="0.65"/>
+    <text x="65" y="29" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_SANS}" font-size="10.8" font-weight="800">{escape(a3_tag)}</text>
     <text x="16" y="58" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">{escape(a3_t)}</text>
 
     <!-- Claude Excluded Red Badge Strip -->
@@ -589,7 +593,7 @@ def build_workflow_svg() -> str:
     {render_brand_icon("claude", 47, 81, 20, "w")}
     <text x="74" y="95.5" fill="#FECACA" font-family="{FONT_SANS}" font-size="12" font-weight="700">{escape(a3_ex)}</text>
 
-    <!-- Independent Auditors: Gemini + Codex + Jailed Non-Voting Clerk -->
+    <!-- Independent Auditors: Gemini + Codex + Neutral Blank Examiner -->
     <rect x="14" y="120" width="254" height="120" rx="11" fill="#141F36" stroke="#60A5FA" stroke-opacity="0.45"/>
     <g transform="translate(20, 128)">
       {render_brand_icon("gemini", 8, 0, 19, "w")}
@@ -603,17 +607,17 @@ def build_workflow_svg() -> str:
     </g>
     <line x1="184" y1="128" x2="184" y2="210" stroke="#334155" stroke-dasharray="3 3"/>
     <g transform="translate(190, 126)">
-      <text x="36" y="11" text-anchor="middle" fill="#FDBA74" font-family="{FONT_SANS}" font-size="9.6" font-weight="700">{escape(a3_clerk_l1)}</text>
+      <text x="36" y="11" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_SANS}" font-size="9.6" font-weight="700">{escape(a3_clerk_l1)}</text>
       <text x="36" y="22.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_SANS}" font-size="9.6" font-weight="700">{escape(a3_clerk_l2)}</text>
       {render_sprite("clerk", 11, 28, scale=3.3, anim_cls="wbob-1")}
     </g>
-    <text x="141" y="230" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11" font-weight="600">{escape(a3_raw)}</text>
+    <text x="141" y="230" text-anchor="middle" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="10.6" font-weight="600">{escape(a3_raw)}</text>
 
     <rect x="14" y="252" width="254" height="80" rx="10" fill="#0B1424" stroke="#F59E0B" stroke-opacity="0.5"/>
     {render_status_badge(True, 22, 263, 18)}
-    <text x="46" y="274" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">{escape(a3_foot1)}</text>
-    <text x="46" y="292" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">{escape(a3_foot2)}</text>
-    <text x="46" y="316" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.0">3 Pairwise Distinct Families</text>
+    <text x="46" y="274" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.0" font-weight="700">{escape(a3_foot1)}</text>
+    <text x="46" y="292" fill="#FDE68A" font-family="{FONT_SANS}" font-size="10.8" font-weight="700">{escape(a3_foot2)}</text>
+    <text x="46" y="316" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Output: AUDIT_REPORT.md</text>
   </g>
 
   <!-- Connector 3 -> 4 -->
@@ -625,8 +629,8 @@ def build_workflow_svg() -> str:
   <!-- ================= ACT 4 ================= -->
   <g transform="translate(940, 50)">
     <rect x="0" y="0" width="278" height="346" rx="18" fill="#101A2E" stroke="#22C55E" stroke-opacity="0.65" stroke-width="1.4"/>
-    <rect x="16" y="14" width="66" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.7"/>
-    <text x="49" y="29" text-anchor="middle" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">{escape(a4_tag)}</text>
+    <rect x="16" y="14" width="128" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.7"/>
+    <text x="80" y="29" text-anchor="middle" fill="#86EFAC" font-family="{FONT_SANS}" font-size="10.6" font-weight="800">{escape(a4_tag)}</text>
     <text x="16" y="58" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16.2" font-weight="800">{escape(a4_t)}</text>
 
     <!-- Full Cast Celebration -->
@@ -653,19 +657,19 @@ def build_workflow_svg() -> str:
     <text x="49" y="317.5" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">{escape(a4_foot)}</text>
   </g>
 
-  <!-- Bottom Fail-Closed Safety Rail -->
+  <!-- Bottom Step 0 Cascading Menu Rail -->
   <g transform="translate(22, 412)">
-    <rect x="0" y="0" width="1196" height="38" rx="11" fill="#261219" stroke="#EF4444" stroke-opacity="0.65"/>
-    {render_status_badge(False, 16, 10, 18)}
-    <text x="44" y="23.5" fill="#FECACA" font-family="{FONT_MONO}" font-size="11.8" font-weight="700">{escape(guard)}</text>
+    <rect x="0" y="0" width="1196" height="38" rx="11" fill="#0C2238" stroke="#38BDF8" stroke-opacity="0.65"/>
+    {render_status_badge(True, 16, 10, 18)}
+    <text x="44" y="23.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.6" font-weight="700">{escape(guard)}</text>
   </g>
 </svg>
 '''
 
 
 def build_protocol_flowchart_svg() -> str:
-    """Build a crisp, large-type 7-stage end-to-end PhysGate v0.5.0 protocol flowchart."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.5.0 End-to-End 7-Stage Protocol Flowchart">
+    """Build a crisp, large-type 7-stage end-to-end PhysGate v0.6.0 protocol flowchart."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.6.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070C18"/>
@@ -715,248 +719,221 @@ def build_protocol_flowchart_svg() -> str:
   <rect x="4" y="4" width="1232" height="892" rx="22" fill="url(#pfDots)"/>
 
   <!-- ==================== HEADER ==================== -->
-  <rect x="32" y="18" width="332" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
-  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v0.5.0  ·  MANUAL ONLY (/physgate)</text>
-  <text x="32" y="70" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="23" font-weight="800">End-to-End 7-Stage Physics-Gated Protocol</text>
+  <rect x="32" y="18" width="406" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
+  <text x="235" y="34" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.8" font-weight="700" letter-spacing="0.2">PHYSGATE v0.6.0  ·  CLI &amp; DESKTOP (/physgate | $physgate)</text>
+  <text x="32" y="70" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="22.5" font-weight="800">Tasks 1-3, Decoupled Breaker, Rollbacks &amp; Domain Packs</text>
 
   <!-- Header Legend Chips (2x2 clean right-aligned grid, zero overflow) -->
-  <g transform="translate(724, 17)">
-    <rect x="0" y="0" width="232" height="24" rx="12" fill="#0F1C33" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <g transform="translate(706, 17)">
+    <rect x="0" y="0" width="250" height="24" rx="12" fill="#0F1C33" stroke="#38BDF8" stroke-opacity="0.45"/>
     <circle cx="15" cy="12" r="4.5" fill="#38BDF8"/>
-    <text x="27" y="16" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Local &amp; Private (.physgate_local/)</text>
+    <text x="27" y="16" fill="#BAE6FD" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Open (Default) or Confidential</text>
 
-    <rect x="242" y="0" width="242" height="24" rx="12" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.6"/>
-    <circle cx="257" cy="12" r="4.5" fill="#EF4444"/>
-    <text x="269" y="16" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">STOP GATE (Human Sign-Off)</text>
+    <rect x="260" y="0" width="242" height="24" rx="12" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.6"/>
+    <circle cx="275" cy="12" r="4.5" fill="#EF4444"/>
+    <text x="287" y="16" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">STOP GATE (Human Decides)</text>
 
-    <rect x="0" y="31" width="232" height="24" rx="12" fill="#1A1536" stroke="#A78BFA" stroke-opacity="0.55" stroke-dasharray="4 3"/>
+    <rect x="0" y="31" width="250" height="24" rx="12" fill="#1A1536" stroke="#A78BFA" stroke-opacity="0.55" stroke-dasharray="4 3"/>
     <circle cx="15" cy="43" r="4.5" fill="#A78BFA"/>
-    <text x="27" y="47" fill="#DDD6FE" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">OS Read-Jail ($STAGE_DIR Only)</text>
+    <text x="27" y="47" fill="#DDD6FE" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Isolated Temp Scratch ($STAGE_DIR)</text>
 
-    <rect x="242" y="31" width="242" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-opacity="0.55"/>
-    <circle cx="257" cy="43" r="4.5" fill="#22C55E"/>
-    <text x="269" y="47" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Fresh Tests + Human Code Review</text>
+    <rect x="260" y="31" width="242" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-opacity="0.55"/>
+    <circle cx="275" cy="43" r="4.5" fill="#22C55E"/>
+    <text x="287" y="47" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Reusable Deliverable Files</text>
   </g>
 
   <line x1="32" y1="86" x2="1208" y2="86" stroke="url(#pfHeaderLine)" stroke-width="1.5"/>
 
   <!-- ==================== PHASE 1 BAND ==================== -->
   <rect x="24" y="100" width="1192" height="218" rx="18" fill="#0B1325" fill-opacity="0.88" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.4"/>
-  <rect x="42" y="112" width="404" height="22" rx="11" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.5"/>
-  <text x="244" y="127" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11" font-weight="700">PHASE 1 · PRIVACY TRIAGE &amp; CONTRACT FREEZE (ZERO CODE)</text>
-  <text x="1198" y="127" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">Private logs gitignored before Round 0  ·  Unclassified papers/data stay unopened</text>
+  <rect x="42" y="112" width="448" height="22" rx="11" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.5"/>
+  <text x="266" y="127" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11" font-weight="700">PRE-CODE · TASK 1 (STG 1-2) &amp; TASK 2 TEST LOCK (STG 3)</text>
+  <text x="1198" y="127" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">Step 0 (CLI &amp; Desktop): Open vs Confidential  ·  Zero solver code before tests are locked</text>
 
-  <!-- Stage 1 -->
+  <!-- Box 1: Task 1 (Stages 1-2) -->
   <g transform="translate(42, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.7"/>
-    <text x="52" y="27" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11" font-weight="800">STAGE 1</text>
-    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">Local Only</text>
+    <rect x="14" y="12" width="104" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.7"/>
+    <text x="66" y="27" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 1 · 1-2</text>
+    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">DESIGN.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Privacy Triage &amp; Socratic Q&amp;A</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Classify Public / Sanitized / Restricted first</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Open Tech + Plain questions (zero menus)</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Log locally in .physgate_local/QA_RAW.md</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Socratic Alignment &amp; Design</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Surface modeling &amp; unit ambiguities</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Technical + Plain Q&amp;A (+ Domain Pack)</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Save reusable DESIGN.md on disk</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.5" font-weight="700">STOP GATE 1 — You classify &amp; answer every item</text>
+    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">STOP GATE 1 &amp; 2 — Approve DESIGN.md</text>
   </g>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="396" y1="224" x2="438" y2="224" stroke="#38BDF8" stroke-width="2.4" marker-end="url(#arrSky)"/>
 
-  <!-- Stage 2 -->
+  <!-- Box 2: Stage 3a Uncover Physical Conditions -->
   <g transform="translate(444, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#60A5FA" stroke-opacity="0.6" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#112449" stroke="#60A5FA" stroke-opacity="0.7"/>
-    <text x="52" y="27" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="11" font-weight="800">STAGE 2</text>
-    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">Design First</text>
+    <rect x="14" y="12" width="102" height="22" rx="11" fill="#112449" stroke="#60A5FA" stroke-opacity="0.7"/>
+    <text x="65" y="27" text-anchor="middle" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 2 · 3a</text>
+    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">SPEC.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Initial Research Design</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Full method in Technical + Plain registers</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Explicit rejected alternatives &amp; why</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Stored privately in local QA_RAW.md</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Uncover Physical Conditions</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Bounds, conservation &amp; symmetries</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Simple special cases &amp; nudge signs</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Optional private holdouts + Domain Pack</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.5" font-weight="700">STOP GATE 2 — You approve or revise design</text>
+    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">STOP GATE 3a — Human rules SPEC.md</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
   <line x1="798" y1="224" x2="840" y2="224" stroke="#60A5FA" stroke-width="2.4" marker-end="url(#arrBlue)"/>
 
-  <!-- Stage 3 -->
+  <!-- Box 3: Stage 3b Lock Physics Tests First -->
   <g transform="translate(846, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#818CF8" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#1B1D4A" stroke="#818CF8" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="11" font-weight="800">STAGE 3</text>
-    <text x="338" y="27" text-anchor="end" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">Sanitized Freeze</text>
+    <rect x="14" y="12" width="102" height="22" rx="11" fill="#1B1D4A" stroke="#818CF8" stroke-opacity="0.75"/>
+    <text x="65" y="27" text-anchor="middle" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 2 · 3b</text>
+    <text x="338" y="27" text-anchor="end" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">SHA-256 Lock</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Physics Restrictions &amp; SPEC.md</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Define PC-01..N (limits, conservation, units)</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.6" font-weight="500">• Keep 1-2 private holdouts off-AI locally</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Freeze sanitized SPEC.md (zero secrets)</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">Lock test_physics.py First</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Human writes OR audits line by line</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.5" font-weight="500">• Zero solver code written yet</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Hash-locked (AI forbidden to edit)</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.5" font-weight="700">STOP GATE 3a / 3b — Sign &amp; freeze SPEC.md</text>
+    <text x="36" y="143" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">STOP GATE 3b — Rigorously lock tests</text>
   </g>
 
-  <!-- Inter-Phase Connector 1 -> 2 (Clean landing on Phase 2 top edge, zero overlap) -->
+  <!-- Inter-Phase Connector 1 -> 2 -->
   <path d="M 1022 318 L 1022 338 Q 1022 342 1018 342 L 190 342 Q 186 342 186 346 L 186 361" fill="none" stroke="#818CF8" stroke-width="2.3" marker-end="url(#arrIndigo)"/>
-  <rect x="448" y="330" width="344" height="24" rx="12" fill="#151C38" stroke="#818CF8" stroke-opacity="0.75"/>
-  <text x="620" y="346" text-anchor="middle" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="11" font-weight="700">Frozen Sanitized SPEC.md  --&gt;  Enter Stage 4</text>
+  <rect x="430" y="330" width="380" height="24" rx="12" fill="#151C38" stroke="#818CF8" stroke-opacity="0.75"/>
+  <text x="620" y="346" text-anchor="middle" fill="#C7D2FE" font-family="{FONT_MONO}" font-size="11" font-weight="700">Locked tests/test_physics.py  --&gt;  Stage 4 Build</text>
 
   <!-- ==================== PHASE 2 BAND ==================== -->
   <rect x="24" y="366" width="1192" height="244" rx="18" fill="#0B1325" fill-opacity="0.88" stroke="#A78BFA" stroke-opacity="0.38" stroke-width="1.4"/>
-  <rect x="42" y="378" width="448" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.55"/>
-  <text x="266" y="393" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="11" font-weight="700">PHASE 2 · BUILD, HASH-GATE &amp; OS-JAILED ADVERSARIAL BUG HUNT</text>
-  <text x="1198" y="393" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">Core SPEC + PC-XX required &amp; sanitized  ·  Zero reviewer roleplay</text>
+  <rect x="42" y="378" width="490" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.55"/>
+  <text x="287" y="393" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="11" font-weight="700">BUILD &amp; DECOUPLED BREAKER · TASK 2 (STG 4) &amp; TASK 3 (STG 5)</text>
+  <text x="1198" y="393" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.8" font-weight="600">Solvers NEVER write or summarize the exam  ·  Blank Examiner writes AUDIT_REPORT.md verbatim</text>
 
   <!-- Stage 4 -->
   <g transform="translate(42, 410)">
-    <rect x="0" y="0" width="286" height="186" rx="14" fill="#101C33" stroke="#F97316" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="11" font-weight="800">STAGE 4</text>
-    <text x="272" y="27" text-anchor="end" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">git worktree</text>
+    <rect x="0" y="0" width="310" height="186" rx="14" fill="#101C33" stroke="#F97316" stroke-opacity="0.65" stroke-width="1.5"/>
+    <rect x="14" y="12" width="98" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.75"/>
+    <text x="63" y="27" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 2 · 4</text>
+    <text x="296" y="27" text-anchor="end" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.8" font-weight="600">git worktree</text>
 
-    <text x="14" y="55" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.6" font-weight="800">Readable Solver &amp; Tests</text>
-    <text x="14" y="77" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• 2-4 vertical slices (TICKETS.md)</text>
-    <text x="14" y="96" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• Single concise, readable module</text>
-    <text x="14" y="115" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• Fresh PC-XX tests (no cache)</text>
-    <text x="14" y="134" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.1" font-weight="500">• Synthetic fixtures if restricted</text>
+    <text x="14" y="55" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.6" font-weight="800">Worktree Solver Build</text>
+    <text x="14" y="77" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• 2-4 concise slices (TICKETS.md)</text>
+    <text x="14" y="96" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• Verify test SHA-256 untouched</text>
+    <text x="14" y="115" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• Fresh pytest pass against solver</text>
+    <text x="14" y="134" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.9" font-weight="600">• Flaw found? Ask human to roll back</text>
 
-    <rect x="12" y="148" width="262" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.6"/>
+    <rect x="12" y="148" width="286" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.6"/>
     {render_status_badge(True, 20, 152, 18)}
-    <text x="45" y="165" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.5" font-weight="700">Local fresh physics tests PASS</text>
+    <text x="45" y="165" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">SPEC + Tests + TICKETS + Solver</text>
   </g>
 
-  <!-- Arrow 4 -> GATE 4 -->
-  <line x1="330" y1="503" x2="360" y2="503" stroke="#F97316" stroke-width="2.4" marker-end="url(#arrOrange)"/>
+  <!-- Arrow 4 -> Stage 5 -->
+  <line x1="354" y1="503" x2="394" y2="503" stroke="#F97316" stroke-width="2.4" marker-end="url(#arrOrange)"/>
 
-  <!-- GATE 4 Approval Hub + Built-in Fail-Closed Breaker -->
-  <g transform="translate(366, 410)">
-    <rect x="0" y="0" width="336" height="186" rx="14" fill="#1A1322" stroke="#F59E0B" stroke-opacity="0.8" stroke-width="1.8"/>
-    <rect x="14" y="12" width="100" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
-    <text x="64" y="27" text-anchor="middle" fill="#FECACA" font-family="{FONT_MONO}" font-size="11" font-weight="800">STOP GATE 4</text>
-    <text x="322" y="27" text-anchor="end" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">Egress Approval</text>
+  <!-- Stage 5 Breaker Engine Container (Engine 1 vs Engine 2) -->
+  <g transform="translate(400, 410)">
+    <rect x="0" y="0" width="798" height="186" rx="14" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.9" stroke-width="2" stroke-dasharray="7 4"/>
+    <rect x="14" y="11" width="194" height="22" rx="11" fill="#27194A" stroke="#A78BFA" stroke-opacity="0.8"/>
+    <text x="111" y="26" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 3 · STG 5 BREAKER</text>
+    <text x="782" y="26" text-anchor="end" fill="#C4B5FD" font-family="{FONT_MONO}" font-size="10.4" font-weight="600">$STAGE_DIR Scratch  ·  STOP GATE 4 SHA-256 Sandbox if Confidential</text>
 
-    <text x="14" y="55" fill="#FEF3C7" font-family="{FONT_SANS}" font-size="15.6" font-weight="800">Hash-Gated Pre-Dispatch</text>
-    <text x="14" y="77" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.1" font-weight="600">• Named reviewer &amp; jailed Clerk providers</text>
-    <text x="14" y="96" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.1" font-weight="600">• Exact staged files + SHA-256 hashes</text>
-    <text x="14" y="115" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.9" font-weight="500">• Scope: Full | Limited Code | Limited Tests</text>
+    <!-- Left Engine [1]: Default Host Blank Examiner -->
+    <rect x="16" y="42" width="372" height="130" rx="11" fill="#16213A" stroke="#38BDF8" stroke-opacity="0.55"/>
+    <text x="28" y="63" fill="#7DD3FC" font-family="{FONT_SANS}" font-size="13.0" font-weight="800">Engine [1] · Default: Host Blank Examiner</text>
+    <text x="28" y="84" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• Host 0-context sub-agent (0 CLI setup)</text>
+    <text x="28" y="103" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• 1. Inject solver mutants -&gt; test alarm check</text>
+    <text x="28" y="122" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• 2. Author tricky exam -&gt; check invariants</text>
+    <text x="28" y="156" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.3" font-weight="700">Writes AUDIT_REPORT.md verbatim (0 Main AI bias)</text>
 
-    <!-- Fail-Closed Breaker Box -->
-    <rect x="12" y="128" width="312" height="46" rx="9" fill="#2D1119" stroke="#EF4444" stroke-opacity="0.85" stroke-dasharray="4 3"/>
-    {render_status_badge(False, 20, 141, 19)}
-    <text x="46" y="147" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.5" font-weight="800">FAIL-CLOSED: STOP REMOTE DISPATCH IF</text>
-    <text x="46" y="164" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.1" font-weight="600">SPEC/PC unsanitizable OR OS jail unavailable</text>
+    <!-- Right Engine [2]: Multi-Family Blind Solve + Neutral Examiner -->
+    <rect x="406" y="42" width="376" height="130" rx="11" fill="#1C1A36" stroke="#F59E0B" stroke-opacity="0.6"/>
+    <text x="418" y="63" fill="#FDE68A" font-family="{FONT_SANS}" font-size="13.0" font-weight="800">Engine [2] · Multi-Family + Blank Examiner</text>
+    <text x="418" y="84" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• 5a: Blind families code ref_i ONLY (0 exam!)</text>
+    <text x="418" y="103" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• 5b: Distinct CLI / blank agent runs exam</text>
+    <text x="418" y="122" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.7">• Runs solver vs ref_i head-to-head + Mutants</text>
+    <text x="418" y="156" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.3" font-weight="700">Writes AUDIT_REPORT.md verbatim (0 self-grading)</text>
   </g>
 
-  <!-- Arrow GATE 4 -> Stage 5 (Generous 66px gap so "Approved" sits with crisp margin) -->
-  <text x="735" y="492" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Approved</text>
-  <line x1="705" y1="503" x2="762" y2="503" stroke="#A78BFA" stroke-width="2.4" marker-end="url(#arrPurple)"/>
-
-  <!-- Stage 5 inside OS Read-Jail Perimeter -->
-  <g transform="translate(768, 410)">
-    <rect x="0" y="0" width="430" height="186" rx="14" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.9" stroke-width="2" stroke-dasharray="7 4"/>
-    <rect x="14" y="11" width="154" height="22" rx="11" fill="#27194A" stroke="#A78BFA" stroke-opacity="0.8"/>
-    <text x="91" y="26" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">STAGE 5 · OS READ-JAIL</text>
-    <text x="416" y="26" text-anchor="end" fill="#C4B5FD" font-family="{FONT_MONO}" font-size="10.5" font-weight="600">$STAGE_DIR (cp -L, 0 symlinks)</text>
-
-    <!-- OS Platforms Bar -->
-    <rect x="14" y="40" width="402" height="22" rx="7" fill="#1B193D" stroke="#8B5CF6" stroke-opacity="0.45"/>
-    <text x="215" y="55" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.6" font-weight="600">macOS sandbox-exec  ·  Linux bwrap  ·  Win WSL2 / Sandbox</text>
-
-    <!-- Sub-panel Left: >=2 Distinct Reviewer Families -->
-    <rect x="14" y="70" width="210" height="72" rx="10" fill="#16213A" stroke="#60A5FA" stroke-opacity="0.5"/>
-    <text x="24" y="88" fill="#93C5FD" font-family="{FONT_SANS}" font-size="12.4" font-weight="800">&gt;= 2 Distinct Families</text>
-    <text x="24" y="106" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.5">• Adversarial bug hunt (0 hints)</text>
-    <text x="24" y="123" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.5">• Tag unproven / not examined</text>
-    <text x="24" y="137" fill="#94A3B8" font-family="{FONT_MONO}" font-size="9.8">e.g. Gemini + Codex / Grok</text>
-
-    <!-- Sub-panel Right: Jailed Clerk -->
-    <rect x="234" y="70" width="182" height="72" rx="10" fill="#1C1A36" stroke="#FDBA74" stroke-opacity="0.5"/>
-    <text x="244" y="88" fill="#FDBA74" font-family="{FONT_SANS}" font-size="12.4" font-weight="800">Jailed Clerk Seat</text>
-    <text x="244" y="106" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="11.5">• Non-voting synthesis</text>
-    <text x="244" y="123" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.5">• Scrubbed board only</text>
-    <text x="244" y="137" fill="#94A3B8" font-family="{FONT_MONO}" font-size="9.8">Never a host sub-agent</text>
-
-    <!-- Bottom Residual Limitations Bar -->
-    <rect x="14" y="150" width="402" height="25" rx="8" fill="#1E1B2E" stroke="#F59E0B" stroke-opacity="0.65"/>
-    <text x="215" y="166.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_SANS}" font-size="11.5" font-weight="700">Must surface closed-token Residual Limitations to finish Stage 5</text>
-  </g>
-
-  <!-- Inter-Phase Connector 2 -> 3 (Clean landing on Phase 3 top edge, shifted right so Stage 6 -> GATE 4 rises cleanly at x=486) -->
+  <!-- Inter-Phase Connector 2 -> 3 (shifted right so Stage 6 -> Stage 5 return arrow rises cleanly at x=486) -->
   <path d="M 983 610 L 983 630 Q 983 634 979 634 L 224 634 Q 220 634 220 638 L 220 653" fill="none" stroke="#14B8A6" stroke-width="2.3" marker-end="url(#arrTeal)"/>
-  <rect x="546" y="622" width="410" height="24" rx="12" fill="#0F262C" stroke="#14B8A6" stroke-opacity="0.75"/>
-  <text x="751" y="638" text-anchor="middle" fill="#99F6E4" font-family="{FONT_MONO}" font-size="11" font-weight="700">Proven Findings + Residual Limits  --&gt;  Stage 6 Fix</text>
+  <rect x="546" y="622" width="420" height="24" rx="12" fill="#0F262C" stroke="#14B8A6" stroke-opacity="0.75"/>
+  <text x="756" y="638" text-anchor="middle" fill="#99F6E4" font-family="{FONT_MONO}" font-size="10.8" font-weight="700">Verbatim AUDIT_REPORT.md  --&gt;  Stage 6 Fix &amp; Ruling</text>
 
   <!-- ==================== PHASE 3 BAND ==================== -->
-  <rect x="24" y="658" width="1192" height="226" rx="18" fill="#091620" fill-opacity="0.9" stroke="#22C55E" stroke-opacity="0.38" stroke-width="1.4"/>
-  <rect x="42" y="670" width="322" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.55"/>
-  <text x="203" y="685" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.8" font-weight="700">PHASE 3 · REMEDIATION &amp; HUMAN CLOSURE</text>
-  <text x="1198" y="685" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.6" font-weight="600">Tests &amp; AI audits are bug hunts — never proof of correctness</text>
+  <rect x="24" y="658" width="1192" height="228" rx="18" fill="#091620" fill-opacity="0.9" stroke="#22C55E" stroke-opacity="0.38" stroke-width="1.4"/>
+  <rect x="42" y="670" width="326" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.55"/>
+  <text x="205" y="685" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">TASK 3 CLOSURE (STG 6-7) &amp; DOMAIN PACKS</text>
+  <text x="1198" y="685" text-anchor="end" fill="#94A3B8" font-family="{FONT_SANS}" font-size="11.4" font-weight="600">All rollbacks &amp; re-audits ask the human first — re-run if needed, or pass straight through</text>
 
-  <!-- Stage 6 -> STOP GATE 4 Hash-Gated Re-Audit Return Arrow (dark bridge over Teal rail) -->
+  <!-- Stage 6 -> Stage 5 Optional Re-Audit Return Arrow (dark bridge over Teal rail) -->
   <path d="M 398 722 L 416 722 Q 421 722 421 717 L 421 686 Q 421 681 426 681 L 481 681 Q 486 681 486 676 L 486 601" fill="none" stroke="#091122" stroke-width="6.5"/>
   <path d="M 398 722 L 416 722 Q 421 722 421 717 L 421 686 Q 421 681 426 681 L 481 681 Q 486 681 486 676 L 486 601" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="380" y="670" width="234" height="22" rx="11" fill="#231910" stroke="#F59E0B" stroke-opacity="0.8"/>
-  <text x="497" y="684.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Byte/Provider Change -&gt; GATE 4</text>
+  <rect x="380" y="670" width="246" height="22" rx="11" fill="#231910" stroke="#F59E0B" stroke-opacity="0.85"/>
+  <text x="503" y="684.5" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="9.9" font-weight="700">Ask Human: Re-Audit Stg 5? (If Yes)</text>
 
-  <!-- Stage 6 -->
+  <!-- Stage 6: Remediation & Human-Decided Re-Audit / Rollback -->
   <g transform="translate(42, 700)">
     <rect x="0" y="0" width="356" height="144" rx="14" fill="#101E2E" stroke="#14B8A6" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#0D2E30" stroke="#14B8A6" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="11" font-weight="800">STAGE 6</text>
-    <text x="342" y="27" text-anchor="end" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.6" font-weight="600">Hash Re-Audit</text>
+    <rect x="14" y="12" width="98" height="22" rx="11" fill="#0D2E30" stroke="#14B8A6" stroke-opacity="0.75"/>
+    <text x="63" y="27" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">TASK 3 · 6</text>
+    <text x="342" y="27" text-anchor="end" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.5" font-weight="600">AUDIT_REPORT.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.8" font-weight="800">Fix &amp; Code Walkthrough</text>
-    <text x="14" y="80" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Fix code/tests (never relax SPEC limits)</text>
-    <text x="14" y="101" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Byte/provider change re-triggers GATE 4</text>
-    <text x="14" y="122" fill="#99F6E4" font-family="{FONT_SANS}" font-size="12.4" font-weight="600">• Deliver Eq-&gt;file:line + 6-Col Library Table</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.6" font-weight="800">Fix &amp; Ask Human: Re-Audit?</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.1" font-weight="500">• Pin gaps in test_adversarial_cases.py</text>
+    <text x="14" y="99" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.1" font-weight="500">• Ask human: re-run Stg 5 OR pass to Stg 7</text>
+    <text x="14" y="119" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.0" font-weight="600">• Ask human if Task 2 / 1 rollback is needed</text>
   </g>
 
-  <!-- Arrow 6 -> GATE 5 -->
+  <!-- Arrow 6 -> STOP GATE 5 (Stage 7) -->
   <line x1="400" y1="772" x2="438" y2="772" stroke="#14B8A6" stroke-width="2.4" marker-end="url(#arrTeal)"/>
 
-  <!-- GATE 5: Human Ownership -->
+  <!-- STOP GATE 5 (Stage 7): Mandatory Human Code-Reading & Holdouts -->
   <g transform="translate(444, 700)">
     <rect x="0" y="0" width="352" height="144" rx="14" fill="#1A1522" stroke="#F59E0B" stroke-opacity="0.75" stroke-width="1.6"/>
-    <rect x="14" y="12" width="100" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
-    <text x="64" y="27" text-anchor="middle" fill="#FECACA" font-family="{FONT_MONO}" font-size="11" font-weight="800">STOP GATE 5</text>
-    <text x="338" y="27" text-anchor="end" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">Human Ownership</text>
+    <rect x="14" y="12" width="116" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
+    <text x="72" y="27" text-anchor="middle" fill="#FECACA" font-family="{FONT_MONO}" font-size="10.5" font-weight="800">STOP GATE 5 · 7</text>
+    <text x="338" y="27" text-anchor="end" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.5" font-weight="700">Human Closure</text>
 
-    <text x="14" y="56" fill="#FEF3C7" font-family="{FONT_SANS}" font-size="15.8" font-weight="800">You Read Code &amp; Holdouts</text>
-    <text x="14" y="80" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.4" font-weight="600">• Read concise solver &amp; 6-col library table</text>
-    <text x="14" y="101" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">• Run private .physgate_local/holdout/ off-AI</text>
-    <text x="14" y="122" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.3" font-weight="500">• Report failed invariants in words only</text>
+    <text x="14" y="56" fill="#FEF3C7" font-family="{FONT_SANS}" font-size="15.6" font-weight="800">You Read Code &amp; Holdouts</text>
+    <text x="14" y="79" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.1" font-weight="600">• Read Eq-&gt;file:line &amp; 6-col library table</text>
+    <text x="14" y="99" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="12.1" font-weight="500">• Run private .physgate_local/holdout/ off-AI</text>
+    <text x="14" y="119" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.0" font-weight="500">• "Tests passed" alone NEVER closes Task 3</text>
   </g>
 
-  <!-- Arrow GATE 5 -> Stage 7 / Done -->
+  <!-- Arrow STOP GATE 5 -> Done & Domain Packs -->
   <line x1="798" y1="772" x2="836" y2="772" stroke="#22C55E" stroke-width="2.4" marker-end="url(#arrGreen)"/>
 
-  <!-- Stage 7 & Final Human-Signed Closure -->
+  <!-- Final Signed Closure + Standalone/Pluggable [4] Domain & Topic Packs -->
   <g transform="translate(842, 700)">
     <rect x="0" y="0" width="356" height="144" rx="14" fill="#0C2119" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.8"/>
-    <rect x="14" y="12" width="120" height="22" rx="11" fill="#14532D" stroke="#22C55E" stroke-opacity="0.85"/>
-    <text x="74" y="27" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">STAGE 7 · DONE</text>
-    <text x="342" y="27" text-anchor="end" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.6" font-weight="700">Human Signed</text>
+    <rect x="14" y="12" width="166" height="22" rx="11" fill="#14532D" stroke="#22C55E" stroke-opacity="0.85"/>
+    <text x="97" y="27" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="800">CLOSED + [4] PACKS</text>
+    <text x="342" y="27" text-anchor="end" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.5" font-weight="700">Local or PR</text>
 
-    <text x="14" y="55" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.8" font-weight="800">Amendments or Final Closure</text>
-    <text x="14" y="77" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="12.2" font-weight="500">• New conditions -&gt; SPEC + fresh re-audit</text>
-    <text x="14" y="96" fill="#BBF7D0" font-family="{FONT_SANS}" font-size="12.2" font-weight="600">• "Tests passed" alone NEVER closes task</text>
+    <rect x="12" y="42" width="332" height="26" rx="8" fill="url(#pfDoneGrad)" stroke="#22C55E" stroke-opacity="0.9"/>
+    {render_status_badge(True, 20, 46, 18)}
+    <text x="44" y="59.5" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="10.9" font-weight="800">Task 3 Closed: Code &amp; 6-col table verified</text>
 
-    <rect x="12" y="108" width="332" height="26" rx="8" fill="url(#pfDoneGrad)" stroke="#22C55E" stroke-opacity="0.9"/>
-    {render_status_badge(True, 20, 112, 18)}
-    <text x="45" y="125.5" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="11.5" font-weight="800">CLOSED: You confirm reading code &amp; library table</text>
+    <text x="14" y="88" fill="#86EFAC" font-family="{FONT_SANS}" font-size="12.2" font-weight="800">[4] Domain &amp; Topic Packs (Run Anytime):</text>
+    <text x="14" y="108" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="11.4" font-weight="500">• Shipped: general/equation-xray &amp; atmosphere</text>
+    <text x="14" y="127" fill="#BBF7D0" font-family="{FONT_SANS}" font-size="11.4" font-weight="600">• Distill pitfalls -&gt; keep local OR open PR</text>
   </g>
 
-  <!-- Iterative Stage 7 -> Stage 6 Amendment Loopback Rail -->
-  <path d="M 1020 844 L 1020 864 Q 1020 868 1016 868 L 224 868 Q 220 868 220 864 L 220 850" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="444" y="857" width="352" height="21" rx="10.5" fill="#231910" stroke="#F59E0B" stroke-opacity="0.65"/>
-  <text x="620" y="871" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">Stage 7 Amendments / Holdout Catch  --&gt;  Loop to Stage 6</text>
+  <!-- Stage 7 (STOP GATE 5) -> Stage 6 Optional Loopback Rail -->
+  <path d="M 620 844 L 620 865 Q 620 869 616 869 L 224 869 Q 220 869 220 865 L 220 848" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <rect x="256" y="857" width="332" height="21" rx="10.5" fill="#231910" stroke="#F59E0B" stroke-opacity="0.8"/>
+  <text x="422" y="871" text-anchor="middle" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10.0" font-weight="700">Issue at Gate 5? Ask Human --&gt; Loop to Stg 6</text>
+  <rect x="652" y="857" width="546" height="21" rx="10.5" fill="#1E1630" stroke="#A78BFA" stroke-opacity="0.7"/>
+  <text x="925" y="871" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.0" font-weight="700">Unified Rule: Every Jump / Rollback Asks Human First (Pass or Roll Back)</text>
 </svg>
 '''
 

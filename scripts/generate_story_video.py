@@ -1,15 +1,13 @@
-"""Render the conceptual, data-free 12-second PhysGate animated story (GIF + H.264 MP4).
+"""Render the conceptual, data-free 12-second PhysGate animated story (GIF).
 
-Strict design rules per user feedback:
+Strict design rules:
   - Strictly 'Claude' (never 'Clawd').
   - Composites official uploaded brand icons (Claude, Gemini, Codex) right onto character cards.
   - Red background + white cross [✕] vs. Green background + white checkmark [✓] everywhere (never OK/[X]).
-  - Scene 1 Left: Logical 'Ordinary AI guesses missing assumptions & writes code blindly' [✕].
-  - Scene 1 Right: Animated Q1 -> Q2 -> Q3 cards, each explicitly showing BOTH 'Technical + Plain'
-    versions so researchers immediately understand every question [✓].
-  - Purely conceptual workflow (zero case-study numbers like 3018 J/kg or dry-bulb temperature).
-  - Spells out full names for SPEC.md, QA_RAW.md, PC-01/PC-02..., and REVIEW_BOARD.md.
-  - Scene 2 explicitly shows & labels Main AI (Claude)'s Sub-Agents in isolated git worktrees.
+  - Scene 1: Task 1 surfaces hidden physics via dual Technical + Plain Q&A -> saves DESIGN.md.
+  - Scene 2: Task 2 locks SPEC.md + human-audited test_physics.py (SHA-256) BEFORE git worktree build.
+  - Scene 3: Task 3 runs decoupled Blank Examiner (+ optional Multi-Family Blind Solvers) -> AUDIT_REPORT.md.
+  - Scene 4: Stage 7 STOP GATE 5 closure, Equation X-Ray Utility & extensible Physics Domain Packs.
 """
 
 from __future__ import annotations
@@ -125,8 +123,8 @@ def base_canvas(act_idx: int, title: str, progress: float) -> tuple[Image.Image,
 
 
 def scene_1_qa(t: float) -> Image.Image:
-    """t in [0, 1]: Left [✕] Ordinary AI guesses blindly vs. Right [✓] Claude throws Q1, Q2, Q3 (Tech + Plain)."""
-    hdr = "Act 1 · Stop Guessing: Throw Dual-Version Q1, Q2, Q3..."
+    """t in [0, 1]: Left [✕] Ordinary AI guesses blindly vs. Right [✓] Task 1 throws Q1..Q3 -> DESIGN.md."""
+    hdr = "Task 1 · Surface Physics & Save DESIGN.md (CLI & Desktop)"
     img, draw = base_canvas(0, hdr, t * 0.25)
     bob = int(3 * math.sin(t * math.tau * 2))
     blink = 0.46 < (t % 0.5)
@@ -148,7 +146,7 @@ def scene_1_qa(t: float) -> Image.Image:
     b2 = ' missing boundary conditions & units myself,'
     b3 = ' and generate 500 lines of code right now!"'
     w1 = "Hidden assumptions silently invented"
-    w2 = "Unit / boundary mismatches & self-passing tests"
+    w2 = "Self-written tests rubber-stamp wrong physics"
     draw.text((58, 186), b1, fill="#FECACA", font=get_font(14, bold=True))
     draw.text((58, 214), b2, fill="#FECACA", font=get_font(14, bold=True))
     draw.text((58, 242), b3, fill="#FECACA", font=get_font(14, bold=True))
@@ -160,21 +158,21 @@ def scene_1_qa(t: float) -> Image.Image:
     draw_status_badge(img, False, 56, 392, 22)
     draw.text((86, 393), w2, fill="#FCA5A5", font=get_font(13, bold=True))
 
-    # RIGHT CARD: PhysGate Claude throwing Q1, Q2, Q3 (Green Checkmark Badge)
+    # RIGHT CARD: PhysGate Task 1 throwing Q1, Q2, Q3 -> DESIGN.md
     draw.rounded_rectangle((450, 52, 932, 460), radius=18, fill=(14, 30, 38, 255), outline="#22C55E", width=2)
     draw_status_badge(img, True, 466, 66, 26)
-    r_title = "PhysGate · Main AI (Claude): Throws Q1, Q2, Q3..."
+    r_title = "/physgate · Task 1 (Stg 1-2) -> Saves DESIGN.md"
     draw.text((500, 68), r_title, fill="#86EFAC", font=get_font(16, bold=True))
 
     # Mini Claude + Brand icon + Researcher header strip
     draw_brand_nametag(img, draw, "claude", "Claude", 468, 104, "#FDBA74")
     draw_sprite(draw, "claude", 564, 96 + bob, scale=3, blink=blink)
-    sub_note = "Each Q has Technical + Plain (0 choice menus!)"
+    sub_note = "AI surfaces ambiguities; YOU decide (Tech + Plain)"
     draw.text((622, 108), sub_note, fill="#BAE6FD", font=get_font(12, bold=True))
 
     qs = [
         ("Q1", "Tech: Steady-state closure or transient evolution?", "Plain: Instant balance, or step-by-step change over time?"),
-        ("Q2", "Tech: Boundary flux & input unit conventions?", "Plain: What enters/leaves the edges, and in what units?"),
+        ("Q2", "Tech: Boundary flux & SI unit conventions?", "Plain: What enters/leaves the edges, and in what units?"),
         ("Q3", "Tech: Which conservation laws & bounds must hold?", "Plain: Which physics restrictions must never be violated?"),
     ]
 
@@ -197,24 +195,24 @@ def scene_1_qa(t: float) -> Image.Image:
 
 
 def scene_2_worktrees(t: float) -> Image.Image:
-    """t in [0, 1]: Lock full-name contract files + Main AI (Claude) dispatches Claude Sub-Agents."""
-    hdr = "Act 2 · Lock Contract & Dispatch Claude's Sub-Agents"
+    """t in [0, 1]: Task 2 (Stages 3-4 integrated): Human locks tests BEFORE worktree solver build."""
+    hdr = "Task 2 · Lock Physics Tests First, Then Worktree Build"
     img, draw = base_canvas(1, hdr, 0.25 + t * 0.25)
     bob = int(3 * math.sin(t * math.tau * 2))
 
-    # Left Card: Frozen Contract & Full-Name Files
+    # Left Card: Stage 3 Human-Locked Contract & Tests BEFORE Any Solver Code
     draw.rounded_rectangle((28, 52, 412, 460), radius=18, fill=(16, 28, 46, 255), outline="#38BDF8", width=2)
-    c_hdr = "Frozen Before Any Code Is Written"
-    draw.text((46, 68), c_hdr, fill="#7DD3FC", font=get_font(16, bold=True))
+    c_hdr = "Stage 3: Locked BEFORE Any Solver Code"
+    draw.text((46, 68), c_hdr, fill="#7DD3FC", font=get_font(15, bold=True))
 
     draw_sprite(draw, "human", 64, 106 + bob, scale=5)
     draw_brand_nametag(img, draw, "claude", "Claude", 214, 102, "#FDBA74")
     draw_sprite(draw, "claude", 222, 134 - bob, scale=5)
 
     files = [
-        ("Sanitized Contract (SPEC.md)", "Research design & rejected alternatives"),
-        ("Private Local Log (.physgate_local/)", "Gitignored & off-provider by default"),
-        ("Physics Constraints (PC-01, PC-02...)", "Executable conservation & bound tests"),
+        ("Physics Contract (SPEC.md)", "Bounds, conservation, limits & nudge (+ Pack)"),
+        ("Human-Locked test_physics.py", "Human writes or audits line by line (GATE 3b)"),
+        ("SHA-256 Frozen + Private Holdouts", "AI forbidden to edit; optional holdouts"),
     ]
 
     for i, (ft, fsub) in enumerate(files):
@@ -224,16 +222,16 @@ def scene_2_worktrees(t: float) -> Image.Image:
         draw.text((88, fy + 10), ft, fill="#DCFCE7", font=get_font(13, bold=True))
         draw.text((88, fy + 34), fsub, fill="#94A3B8", font=get_font(12, bold=False))
 
-    # Right Card: Main AI (Claude) dispatching Sub-Agents in isolated git worktrees
+    # Right Card: Stage 4 Worktree Solver Build Passing Locked Tests
     draw.rounded_rectangle((432, 52, 932, 460), radius=18, fill=(22, 24, 42, 255), outline="#F97316", width=2)
-    draw_brand_nametag(img, draw, "claude", "Main AI: Claude", 452, 68, "#FDBA74")
-    sub_hdr = "Main AI (Claude)'s Sub-Agents in Isolated git worktrees (2-4 Slices)"
-    draw.text((452, 102), sub_hdr, fill="#FDE68A", font=get_font(13, bold=True))
+    draw_brand_nametag(img, draw, "claude", "Stage 4: Worktree Build", 452, 68, "#FDBA74")
+    sub_hdr = "2-4 Concise git worktree Slices (Flaw? Ask Human to Roll Back)"
+    draw.text((452, 102), sub_hdr, fill="#FDE68A", font=get_font(12, bold=True))
 
     lanes = [
-        ("Claude Sub-Agent 1 · worktree/slice-1", "Core Equations & Units"),
-        ("Claude Sub-Agent 2 · worktree/slice-2", "Boundary & Solver Coupling"),
-        ("Claude Sub-Agent 3 · worktree/slice-3", "Executable PC-01, PC-02... Tests"),
+        ("Worktree Slice 1 · worktree/slice-1", "Grid Operators, Metric Weights & Units"),
+        ("Worktree Slice 2 · worktree/slice-2", "Governing Equations & Boundary Fluxes"),
+        ("Worktree Slice 3 · worktree/slice-3", "Pass Locked test_physics.py (Hash Untouched)"),
     ]
 
     for idx, (lname, ldesc) in enumerate(lanes):
@@ -254,66 +252,66 @@ def scene_2_worktrees(t: float) -> Image.Image:
     # Merge footer
     draw.rounded_rectangle((450, 398, 914, 444), radius=11, fill=(10, 38, 25, 255), outline="#22C55E", width=1)
     draw_status_badge(img, True, 464, 409, 22)
-    m_txt = "Worktrees Merged · First-Pass Physics Tests Passed"
+    m_txt = "Task 2 Output: SPEC.md + Locked Tests + TICKETS + Solver"
     draw.text((496, 411), m_txt, fill="#86EFAC", font=get_font(13, bold=True))
     return img
 
 
 def scene_3_audit(t: float) -> Image.Image:
-    """t in [0, 1]: Claude excluded [✕]; Gemini + Codex run OS-jailed bug hunt; jailed Clerk quotes verbatim."""
-    hdr = "Act 3 · OS-Jailed 3-Family Adversarial Bug Hunt"
+    """t in [0, 1]: Task 3 Decoupled Breaker: Solvers never write exam; Blank Examiner writes AUDIT_REPORT.md."""
+    hdr = "Task 3 · Decoupled Breaker Audit (Solvers Never Write Exam!)"
     img, draw = base_canvas(2, hdr, 0.50 + t * 0.25)
     bob = int(3 * math.sin(t * math.tau * 2))
 
-    # Left Quarantine Box: Claude Excluded
+    # Left Quarantine Box: Main AI Never Summarizes Audit
     draw.rounded_rectangle((28, 52, 246, 460), radius=18, fill=(36, 16, 24, 255), outline="#EF4444", width=2)
     draw_status_badge(img, False, 44, 68, 24)
-    ex_t = "Main AI Excluded"
+    ex_t = "Solvers != Examiners"
     draw.text((76, 70), ex_t, fill="#FCA5A5", font=get_font(15, bold=True))
     draw_brand_nametag(img, draw, "claude", "Claude", 76, 118, "#FDBA74")
     draw_sprite(draw, "claude", 82, 164 + bob, scale=6)
-    ex_lines = ["No self-review!", "No summaries!", "Dispatches approved", "minimal files only."]
+    ex_lines = ["Solver-writers NEVER", "write exam inputs or", "summarize the audit!", "Zero self-grading."]
     for i, ln in enumerate(ex_lines):
-        draw.text((48, 276 + i * 30), ln, fill="#FECACA", font=get_font(13, bold=True))
+        draw.text((46, 276 + i * 30), ln, fill="#FECACA", font=get_font(13, bold=True))
 
-    # Center Box: Gemini + Codex OS-Jailed Adversarial Bug Hunters
+    # Center Box: Engine [2] Multi-Family + Engine [1] Default & Stage 6 Ask-Human Rule
     draw.rounded_rectangle((264, 52, 654, 460), radius=18, fill=(16, 26, 48, 255), outline="#60A5FA", width=2)
-    c_t = "OS-Jailed Blind Bug Hunters"
-    draw.text((284, 68), c_t, fill="#93C5FD", font=get_font(16, bold=True))
+    c_t = "Engine [2]: Blind External Roles"
+    draw.text((284, 68), c_t, fill="#93C5FD", font=get_font(15, bold=True))
 
     # Gemini Card
     draw.rounded_rectangle((282, 106, 450, 294), radius=14, fill=(20, 33, 61, 255), outline="#60A5FA", width=1)
     draw_brand_nametag(img, draw, "gemini", "Gemini", 312, 118, "#93C5FD")
     draw_sprite(draw, "gemini", 322, 158 - bob, scale=5)
-    g_sub = "Checks Physics & Units"
-    draw.text((296, 252), g_sub, fill="#DBEAFE", font=get_font(12, bold=True))
+    g_sub = "Blind ref_solver"
+    draw.text((308, 252), g_sub, fill="#DBEAFE", font=get_font(12, bold=True))
 
     # Codex Card
     draw.rounded_rectangle((468, 106, 636, 294), radius=14, fill=(18, 36, 46, 255), outline="#34D399", width=1)
     draw_brand_nametag(img, draw, "codex", "Codex", 502, 118, "#6EE7B7")
     draw_sprite(draw, "codex", 508, 158 + bob, scale=5)
-    c_sub = "Checks for Weak Tests"
-    draw.text((482, 252), c_sub, fill="#D1FAE5", font=get_font(12, bold=True))
+    c_sub = "Examiner / ref_2"
+    draw.text((494, 252), c_sub, fill="#D1FAE5", font=get_font(12, bold=True))
 
-    # Approved minimal manifest strip
+    # Engine [1] Default + Stage 6 Human Decision
     draw.rounded_rectangle((282, 312, 636, 442), radius=12, fill=(11, 19, 35, 255), outline="#38BDF8", width=1)
-    r_hdr = "Only Approved Staged Copies:"
+    r_hdr = "Engine [1] Default & Stage 6 Rule:"
     draw.text((298, 324), r_hdr, fill="#7DD3FC", font=get_font(13, bold=True))
-    r_items = ["Sanitized SPEC.md + Solver Code", "PC-01..N Tests (OS-jailed staging dir)"]
+    r_items = ["1. Engine [1]: Host Blank Agent (0 Setup)", "2. Stage 6 Fix -> Ask Human: Re-Audit or Pass"]
     for i, it in enumerate(r_items):
         draw_status_badge(img, True, 298, 356 + i * 38, 20)
         draw.text((326, 356 + i * 38), it, fill="#E2E8F0", font=get_font(12, bold=True))
 
-    # Right Box: Jailed Non-Voting Clerk -> REVIEW_BOARD.md
-    draw.rounded_rectangle((672, 52, 932, 460), radius=18, fill=(28, 22, 18, 255), outline="#D97757", width=2)
-    draw.text((690, 68), "Jailed Clerk (Non-Voting)", fill="#FDBA74", font=get_font(15, bold=True))
-    k_sub = "Reads Staged Board Only"
-    draw.text((690, 96), k_sub, fill="#FDE68A", font=get_font(12, bold=True))
+    # Right Box: Neutral Blank Examiner-Clerk -> Verbatim AUDIT_REPORT.md
+    draw.rounded_rectangle((672, 52, 932, 460), radius=18, fill=(24, 19, 38, 255), outline="#A78BFA", width=2)
+    draw.text((690, 68), "Blank Examiner-Clerk", fill="#DDD6FE", font=get_font(15, bold=True))
+    k_sub = "[1] Host Agent or [2] Distinct CLI"
+    draw.text((690, 96), k_sub, fill="#FDE68A", font=get_font(11, bold=True))
     draw_sprite(draw, "clerk", 756, 126 + bob, scale=5)
     draw.rounded_rectangle((690, 214, 914, 442), radius=12, fill=(15, 20, 32, 255), outline="#F59E0B", width=1)
-    rb_hdr = "Review Board\n(REVIEW_BOARD.md)"
+    rb_hdr = "Verbatim Report\n(AUDIT_REPORT.md)"
     draw.text((706, 228), rb_hdr, fill="#FDE68A", font=get_font(13, bold=True))
-    rb_pts = ["Quotes verbatim", "Tags unproven claims", "Lists residual limits"]
+    rb_pts = ["1. Mutant alarm check", "2. Tricky exam & N-way", "3. Zero Main AI filtering"]
     for i, pt in enumerate(rb_pts):
         if t >= i * 0.22:
             draw_status_badge(img, True, 706, 294 + i * 44, 20)
@@ -322,8 +320,8 @@ def scene_3_audit(t: float) -> Image.Image:
 
 
 def scene_4_delivery(t: float) -> Image.Image:
-    """t in [0, 1]: Fix + Hash-Gated Re-Audit + Researcher Reads Code & Holdouts [✓]."""
-    hdr = "Act 4 · Re-Audit, You Read Code & Private Holdouts"
+    """t in [0, 1]: Stage 7 STOP GATE 5 Human Read + Equation X-Ray + Domain Physics Packs [✓]."""
+    hdr = "Stage 7 Closure (STOP GATE 5) & [4] Domain / Topic Packs"
     img, draw = base_canvas(3, hdr, 0.75 + t * 0.25)
     hop = abs(int(6 * math.sin(t * math.tau * 2)))
 
@@ -343,11 +341,11 @@ def scene_4_delivery(t: float) -> Image.Image:
     draw.text((776, 70), "Researcher", fill="#7DD3FC", font=get_font(15, bold=True))
     draw_sprite(draw, "human", 764, cast_y, scale=6)
 
-    # Bottom 3 Green-Badge Conceptual Completion Cards (Zero case-study data!)
+    # Bottom 3 Green-Badge Conceptual Completion Cards
     cards = [
-        ("Hash-Gated Re-Audit", "Fix proven defects & re-run", "OS-jailed blind bug hunt"),
-        ("You Read the Code", "Inspect equation->line map", "& 6-col library-call table"),
-        ("Private Holdout Tests", "Run off-AI extreme cases &", "sign off in your own words"),
+        ("STOP GATE 5 (Stage 7)", "Read Eq->file:line & 6-col", "library table + holdouts"),
+        ("[4] Shipped Starter Packs", "general/equation-xray &", "atmosphere/atmospheric-physics"),
+        ("Custom Subfield Packs", "Distill pitfalls -> keep", "local OR share via PR!"),
     ]
 
     for i, (ct, l1, l2) in enumerate(cards):

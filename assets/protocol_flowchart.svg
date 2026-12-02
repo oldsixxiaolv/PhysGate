@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.5.0 End-to-End 7-Stage Protocol Flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="100%" role="img" aria-label="PhysGate v0.6.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070C18"/>
@@ -48,246 +48,219 @@
   <rect x="4" y="4" width="1232" height="892" rx="22" fill="url(#pfDots)"/>
 
   <!-- ==================== HEADER ==================== -->
-  <rect x="32" y="18" width="332" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
-  <text x="198" y="34" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11.2" font-weight="700" letter-spacing="0.4">PHYSGATE v0.5.0  ·  MANUAL ONLY (/physgate)</text>
-  <text x="32" y="70" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="800">End-to-End 7-Stage Physics-Gated Protocol</text>
+  <rect x="32" y="18" width="406" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.55"/>
+  <text x="235" y="34" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="700" letter-spacing="0.2">PHYSGATE v0.6.0  ·  CLI &amp; DESKTOP (/physgate | $physgate)</text>
+  <text x="32" y="70" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="22.5" font-weight="800">Tasks 1-3, Decoupled Breaker, Rollbacks &amp; Domain Packs</text>
 
   <!-- Header Legend Chips (2x2 clean right-aligned grid, zero overflow) -->
-  <g transform="translate(724, 17)">
-    <rect x="0" y="0" width="232" height="24" rx="12" fill="#0F1C33" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <g transform="translate(706, 17)">
+    <rect x="0" y="0" width="250" height="24" rx="12" fill="#0F1C33" stroke="#38BDF8" stroke-opacity="0.45"/>
     <circle cx="15" cy="12" r="4.5" fill="#38BDF8"/>
-    <text x="27" y="16" fill="#BAE6FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">Local &amp; Private (.physgate_local/)</text>
+    <text x="27" y="16" fill="#BAE6FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">Open (Default) or Confidential</text>
 
-    <rect x="242" y="0" width="242" height="24" rx="12" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.6"/>
-    <circle cx="257" cy="12" r="4.5" fill="#EF4444"/>
-    <text x="269" y="16" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">STOP GATE (Human Sign-Off)</text>
+    <rect x="260" y="0" width="242" height="24" rx="12" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.6"/>
+    <circle cx="275" cy="12" r="4.5" fill="#EF4444"/>
+    <text x="287" y="16" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">STOP GATE (Human Decides)</text>
 
-    <rect x="0" y="31" width="232" height="24" rx="12" fill="#1A1536" stroke="#A78BFA" stroke-opacity="0.55" stroke-dasharray="4 3"/>
+    <rect x="0" y="31" width="250" height="24" rx="12" fill="#1A1536" stroke="#A78BFA" stroke-opacity="0.55" stroke-dasharray="4 3"/>
     <circle cx="15" cy="43" r="4.5" fill="#A78BFA"/>
-    <text x="27" y="47" fill="#DDD6FE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">OS Read-Jail ($STAGE_DIR Only)</text>
+    <text x="27" y="47" fill="#DDD6FE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">Isolated Temp Scratch ($STAGE_DIR)</text>
 
-    <rect x="242" y="31" width="242" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-opacity="0.55"/>
-    <circle cx="257" cy="43" r="4.5" fill="#22C55E"/>
-    <text x="269" y="47" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">Fresh Tests + Human Code Review</text>
+    <rect x="260" y="31" width="242" height="24" rx="12" fill="#0A281A" stroke="#22C55E" stroke-opacity="0.55"/>
+    <circle cx="275" cy="43" r="4.5" fill="#22C55E"/>
+    <text x="287" y="47" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">Reusable Deliverable Files</text>
   </g>
 
   <line x1="32" y1="86" x2="1208" y2="86" stroke="url(#pfHeaderLine)" stroke-width="1.5"/>
 
   <!-- ==================== PHASE 1 BAND ==================== -->
   <rect x="24" y="100" width="1192" height="218" rx="18" fill="#0B1325" fill-opacity="0.88" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.4"/>
-  <rect x="42" y="112" width="404" height="22" rx="11" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.5"/>
-  <text x="244" y="127" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">PHASE 1 · PRIVACY TRIAGE &amp; CONTRACT FREEZE (ZERO CODE)</text>
-  <text x="1198" y="127" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">Private logs gitignored before Round 0  ·  Unclassified papers/data stay unopened</text>
+  <rect x="42" y="112" width="448" height="22" rx="11" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.5"/>
+  <text x="266" y="127" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">PRE-CODE · TASK 1 (STG 1-2) &amp; TASK 2 TEST LOCK (STG 3)</text>
+  <text x="1198" y="127" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">Step 0 (CLI &amp; Desktop): Open vs Confidential  ·  Zero solver code before tests are locked</text>
 
-  <!-- Stage 1 -->
+  <!-- Box 1: Task 1 (Stages 1-2) -->
   <g transform="translate(42, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.7"/>
-    <text x="52" y="27" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STAGE 1</text>
-    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">Local Only</text>
+    <rect x="14" y="12" width="104" height="22" rx="11" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.7"/>
+    <text x="66" y="27" text-anchor="middle" fill="#7DD3FC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 1 · 1-2</text>
+    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">DESIGN.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Privacy Triage &amp; Socratic Q&amp;A</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Classify Public / Sanitized / Restricted first</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Open Tech + Plain questions (zero menus)</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Log locally in .physgate_local/QA_RAW.md</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Socratic Alignment &amp; Design</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Surface modeling &amp; unit ambiguities</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Technical + Plain Q&amp;A (+ Domain Pack)</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Save reusable DESIGN.md on disk</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700">STOP GATE 1 — You classify &amp; answer every item</text>
+    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="700">STOP GATE 1 &amp; 2 — Approve DESIGN.md</text>
   </g>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="396" y1="224" x2="438" y2="224" stroke="#38BDF8" stroke-width="2.4" marker-end="url(#arrSky)"/>
 
-  <!-- Stage 2 -->
+  <!-- Box 2: Stage 3a Uncover Physical Conditions -->
   <g transform="translate(444, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#60A5FA" stroke-opacity="0.6" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#112449" stroke="#60A5FA" stroke-opacity="0.7"/>
-    <text x="52" y="27" text-anchor="middle" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STAGE 2</text>
-    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">Design First</text>
+    <rect x="14" y="12" width="102" height="22" rx="11" fill="#112449" stroke="#60A5FA" stroke-opacity="0.7"/>
+    <text x="65" y="27" text-anchor="middle" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 2 · 3a</text>
+    <text x="338" y="27" text-anchor="end" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">SPEC.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Initial Research Design</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Full method in Technical + Plain registers</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Explicit rejected alternatives &amp; why</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Stored privately in local QA_RAW.md</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Uncover Physical Conditions</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Bounds, conservation &amp; symmetries</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Simple special cases &amp; nudge signs</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Optional private holdouts + Domain Pack</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700">STOP GATE 2 — You approve or revise design</text>
+    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="700">STOP GATE 3a — Human rules SPEC.md</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
   <line x1="798" y1="224" x2="840" y2="224" stroke="#60A5FA" stroke-width="2.4" marker-end="url(#arrBlue)"/>
 
-  <!-- Stage 3 -->
+  <!-- Box 3: Stage 3b Lock Physics Tests First -->
   <g transform="translate(846, 144)">
     <rect x="0" y="0" width="352" height="160" rx="14" fill="#101C33" stroke="#818CF8" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#1B1D4A" stroke="#818CF8" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STAGE 3</text>
-    <text x="338" y="27" text-anchor="end" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">Sanitized Freeze</text>
+    <rect x="14" y="12" width="102" height="22" rx="11" fill="#1B1D4A" stroke="#818CF8" stroke-opacity="0.75"/>
+    <text x="65" y="27" text-anchor="middle" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 2 · 3b</text>
+    <text x="338" y="27" text-anchor="end" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">SHA-256 Lock</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Physics Restrictions &amp; SPEC.md</text>
-    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Define PC-01..N (limits, conservation, units)</text>
-    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500">• Keep 1-2 private holdouts off-AI locally</text>
-    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Freeze sanitized SPEC.md (zero secrets)</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Lock test_physics.py First</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Human writes OR audits line by line</text>
+    <text x="14" y="98" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="500">• Zero solver code written yet</text>
+    <text x="14" y="117" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Hash-locked (AI forbidden to edit)</text>
 
     <rect x="12" y="127" width="328" height="24" rx="8" fill="#2A1219" stroke="#EF4444" stroke-opacity="0.75"/>
     <circle cx="25" cy="139" r="4.5" fill="#EF4444"/>
-    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700">STOP GATE 3a / 3b — Sign &amp; freeze SPEC.md</text>
+    <text x="36" y="143" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="700">STOP GATE 3b — Rigorously lock tests</text>
   </g>
 
-  <!-- Inter-Phase Connector 1 -> 2 (Clean landing on Phase 2 top edge, zero overlap) -->
+  <!-- Inter-Phase Connector 1 -> 2 -->
   <path d="M 1022 318 L 1022 338 Q 1022 342 1018 342 L 190 342 Q 186 342 186 346 L 186 361" fill="none" stroke="#818CF8" stroke-width="2.3" marker-end="url(#arrIndigo)"/>
-  <rect x="448" y="330" width="344" height="24" rx="12" fill="#151C38" stroke="#818CF8" stroke-opacity="0.75"/>
-  <text x="620" y="346" text-anchor="middle" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">Frozen Sanitized SPEC.md  --&gt;  Enter Stage 4</text>
+  <rect x="430" y="330" width="380" height="24" rx="12" fill="#151C38" stroke="#818CF8" stroke-opacity="0.75"/>
+  <text x="620" y="346" text-anchor="middle" fill="#C7D2FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">Locked tests/test_physics.py  --&gt;  Stage 4 Build</text>
 
   <!-- ==================== PHASE 2 BAND ==================== -->
   <rect x="24" y="366" width="1192" height="244" rx="18" fill="#0B1325" fill-opacity="0.88" stroke="#A78BFA" stroke-opacity="0.38" stroke-width="1.4"/>
-  <rect x="42" y="378" width="448" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.55"/>
-  <text x="266" y="393" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">PHASE 2 · BUILD, HASH-GATE &amp; OS-JAILED ADVERSARIAL BUG HUNT</text>
-  <text x="1198" y="393" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">Core SPEC + PC-XX required &amp; sanitized  ·  Zero reviewer roleplay</text>
+  <rect x="42" y="378" width="490" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.55"/>
+  <text x="287" y="393" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">BUILD &amp; DECOUPLED BREAKER · TASK 2 (STG 4) &amp; TASK 3 (STG 5)</text>
+  <text x="1198" y="393" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="600">Solvers NEVER write or summarize the exam  ·  Blank Examiner writes AUDIT_REPORT.md verbatim</text>
 
   <!-- Stage 4 -->
   <g transform="translate(42, 410)">
-    <rect x="0" y="0" width="286" height="186" rx="14" fill="#101C33" stroke="#F97316" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#FDBA74" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STAGE 4</text>
-    <text x="272" y="27" text-anchor="end" fill="#FDBA74" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">git worktree</text>
+    <rect x="0" y="0" width="310" height="186" rx="14" fill="#101C33" stroke="#F97316" stroke-opacity="0.65" stroke-width="1.5"/>
+    <rect x="14" y="12" width="98" height="22" rx="11" fill="#331A0C" stroke="#F97316" stroke-opacity="0.75"/>
+    <text x="63" y="27" text-anchor="middle" fill="#FDBA74" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 2 · 4</text>
+    <text x="296" y="27" text-anchor="end" fill="#FDBA74" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="600">git worktree</text>
 
-    <text x="14" y="55" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.6" font-weight="800">Readable Solver &amp; Tests</text>
-    <text x="14" y="77" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• 2-4 vertical slices (TICKETS.md)</text>
-    <text x="14" y="96" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• Single concise, readable module</text>
-    <text x="14" y="115" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• Fresh PC-XX tests (no cache)</text>
-    <text x="14" y="134" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="500">• Synthetic fixtures if restricted</text>
+    <text x="14" y="55" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.6" font-weight="800">Worktree Solver Build</text>
+    <text x="14" y="77" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• 2-4 concise slices (TICKETS.md)</text>
+    <text x="14" y="96" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• Verify test SHA-256 untouched</text>
+    <text x="14" y="115" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• Fresh pytest pass against solver</text>
+    <text x="14" y="134" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.9" font-weight="600">• Flaw found? Ask human to roll back</text>
 
-    <rect x="12" y="148" width="262" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.6"/>
+    <rect x="12" y="148" width="286" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.6"/>
     <g transform="translate(20.0,152.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="45" y="165" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700">Local fresh physics tests PASS</text>
+    <text x="45" y="165" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700">SPEC + Tests + TICKETS + Solver</text>
   </g>
 
-  <!-- Arrow 4 -> GATE 4 -->
-  <line x1="330" y1="503" x2="360" y2="503" stroke="#F97316" stroke-width="2.4" marker-end="url(#arrOrange)"/>
+  <!-- Arrow 4 -> Stage 5 -->
+  <line x1="354" y1="503" x2="394" y2="503" stroke="#F97316" stroke-width="2.4" marker-end="url(#arrOrange)"/>
 
-  <!-- GATE 4 Approval Hub + Built-in Fail-Closed Breaker -->
-  <g transform="translate(366, 410)">
-    <rect x="0" y="0" width="336" height="186" rx="14" fill="#1A1322" stroke="#F59E0B" stroke-opacity="0.8" stroke-width="1.8"/>
-    <rect x="14" y="12" width="100" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
-    <text x="64" y="27" text-anchor="middle" fill="#FECACA" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STOP GATE 4</text>
-    <text x="322" y="27" text-anchor="end" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="700">Egress Approval</text>
+  <!-- Stage 5 Breaker Engine Container (Engine 1 vs Engine 2) -->
+  <g transform="translate(400, 410)">
+    <rect x="0" y="0" width="798" height="186" rx="14" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.9" stroke-width="2" stroke-dasharray="7 4"/>
+    <rect x="14" y="11" width="194" height="22" rx="11" fill="#27194A" stroke="#A78BFA" stroke-opacity="0.8"/>
+    <text x="111" y="26" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 3 · STG 5 BREAKER</text>
+    <text x="782" y="26" text-anchor="end" fill="#C4B5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.4" font-weight="600">$STAGE_DIR Scratch  ·  STOP GATE 4 SHA-256 Sandbox if Confidential</text>
 
-    <text x="14" y="55" fill="#FEF3C7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.6" font-weight="800">Hash-Gated Pre-Dispatch</text>
-    <text x="14" y="77" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="600">• Named reviewer &amp; jailed Clerk providers</text>
-    <text x="14" y="96" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="600">• Exact staged files + SHA-256 hashes</text>
-    <text x="14" y="115" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.9" font-weight="500">• Scope: Full | Limited Code | Limited Tests</text>
+    <!-- Left Engine [1]: Default Host Blank Examiner -->
+    <rect x="16" y="42" width="372" height="130" rx="11" fill="#16213A" stroke="#38BDF8" stroke-opacity="0.55"/>
+    <text x="28" y="63" fill="#7DD3FC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800">Engine [1] · Default: Host Blank Examiner</text>
+    <text x="28" y="84" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• Host 0-context sub-agent (0 CLI setup)</text>
+    <text x="28" y="103" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• 1. Inject solver mutants -&gt; test alarm check</text>
+    <text x="28" y="122" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• 2. Author tricky exam -&gt; check invariants</text>
+    <text x="28" y="156" fill="#93C5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.3" font-weight="700">Writes AUDIT_REPORT.md verbatim (0 Main AI bias)</text>
 
-    <!-- Fail-Closed Breaker Box -->
-    <rect x="12" y="128" width="312" height="46" rx="9" fill="#2D1119" stroke="#EF4444" stroke-opacity="0.85" stroke-dasharray="4 3"/>
-    <g transform="translate(20.0,141.0)"><rect width="19.0" height="19.0" rx="5.3" fill="#DC2626" stroke="#FCA5A5" stroke-width="1.0"/><path d="M5.3,5.3 L13.7,13.7 M13.7,5.3 L5.3,13.7" fill="none" stroke="#FFFFFF" stroke-width="2.47" stroke-linecap="round"/></g>
-    <text x="46" y="147" fill="#FCA5A5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="800">FAIL-CLOSED: STOP REMOTE DISPATCH IF</text>
-    <text x="46" y="164" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.1" font-weight="600">SPEC/PC unsanitizable OR OS jail unavailable</text>
+    <!-- Right Engine [2]: Multi-Family Blind Solve + Neutral Examiner -->
+    <rect x="406" y="42" width="376" height="130" rx="11" fill="#1C1A36" stroke="#F59E0B" stroke-opacity="0.6"/>
+    <text x="418" y="63" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800">Engine [2] · Multi-Family + Blank Examiner</text>
+    <text x="418" y="84" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• 5a: Blind families code ref_i ONLY (0 exam!)</text>
+    <text x="418" y="103" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• 5b: Distinct CLI / blank agent runs exam</text>
+    <text x="418" y="122" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.7">• Runs solver vs ref_i head-to-head + Mutants</text>
+    <text x="418" y="156" fill="#FDBA74" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.3" font-weight="700">Writes AUDIT_REPORT.md verbatim (0 self-grading)</text>
   </g>
 
-  <!-- Arrow GATE 4 -> Stage 5 (Generous 66px gap so "Approved" sits with crisp margin) -->
-  <text x="735" y="492" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Approved</text>
-  <line x1="705" y1="503" x2="762" y2="503" stroke="#A78BFA" stroke-width="2.4" marker-end="url(#arrPurple)"/>
-
-  <!-- Stage 5 inside OS Read-Jail Perimeter -->
-  <g transform="translate(768, 410)">
-    <rect x="0" y="0" width="430" height="186" rx="14" fill="#12162E" stroke="#A78BFA" stroke-opacity="0.9" stroke-width="2" stroke-dasharray="7 4"/>
-    <rect x="14" y="11" width="154" height="22" rx="11" fill="#27194A" stroke="#A78BFA" stroke-opacity="0.8"/>
-    <text x="91" y="26" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="800">STAGE 5 · OS READ-JAIL</text>
-    <text x="416" y="26" text-anchor="end" fill="#C4B5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="600">$STAGE_DIR (cp -L, 0 symlinks)</text>
-
-    <!-- OS Platforms Bar -->
-    <rect x="14" y="40" width="402" height="22" rx="7" fill="#1B193D" stroke="#8B5CF6" stroke-opacity="0.45"/>
-    <text x="215" y="55" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="600">macOS sandbox-exec  ·  Linux bwrap  ·  Win WSL2 / Sandbox</text>
-
-    <!-- Sub-panel Left: >=2 Distinct Reviewer Families -->
-    <rect x="14" y="70" width="210" height="72" rx="10" fill="#16213A" stroke="#60A5FA" stroke-opacity="0.5"/>
-    <text x="24" y="88" fill="#93C5FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="800">&gt;= 2 Distinct Families</text>
-    <text x="24" y="106" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5">• Adversarial bug hunt (0 hints)</text>
-    <text x="24" y="123" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5">• Tag unproven / not examined</text>
-    <text x="24" y="137" fill="#94A3B8" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.8">e.g. Gemini + Codex / Grok</text>
-
-    <!-- Sub-panel Right: Jailed Clerk -->
-    <rect x="234" y="70" width="182" height="72" rx="10" fill="#1C1A36" stroke="#FDBA74" stroke-opacity="0.5"/>
-    <text x="244" y="88" fill="#FDBA74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="800">Jailed Clerk Seat</text>
-    <text x="244" y="106" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5">• Non-voting synthesis</text>
-    <text x="244" y="123" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5">• Scrubbed board only</text>
-    <text x="244" y="137" fill="#94A3B8" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.8">Never a host sub-agent</text>
-
-    <!-- Bottom Residual Limitations Bar -->
-    <rect x="14" y="150" width="402" height="25" rx="8" fill="#1E1B2E" stroke="#F59E0B" stroke-opacity="0.65"/>
-    <text x="215" y="166.5" text-anchor="middle" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700">Must surface closed-token Residual Limitations to finish Stage 5</text>
-  </g>
-
-  <!-- Inter-Phase Connector 2 -> 3 (Clean landing on Phase 3 top edge, shifted right so Stage 6 -> GATE 4 rises cleanly at x=486) -->
+  <!-- Inter-Phase Connector 2 -> 3 (shifted right so Stage 6 -> Stage 5 return arrow rises cleanly at x=486) -->
   <path d="M 983 610 L 983 630 Q 983 634 979 634 L 224 634 Q 220 634 220 638 L 220 653" fill="none" stroke="#14B8A6" stroke-width="2.3" marker-end="url(#arrTeal)"/>
-  <rect x="546" y="622" width="410" height="24" rx="12" fill="#0F262C" stroke="#14B8A6" stroke-opacity="0.75"/>
-  <text x="751" y="638" text-anchor="middle" fill="#99F6E4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700">Proven Findings + Residual Limits  --&gt;  Stage 6 Fix</text>
+  <rect x="546" y="622" width="420" height="24" rx="12" fill="#0F262C" stroke="#14B8A6" stroke-opacity="0.75"/>
+  <text x="756" y="638" text-anchor="middle" fill="#99F6E4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="700">Verbatim AUDIT_REPORT.md  --&gt;  Stage 6 Fix &amp; Ruling</text>
 
   <!-- ==================== PHASE 3 BAND ==================== -->
-  <rect x="24" y="658" width="1192" height="226" rx="18" fill="#091620" fill-opacity="0.9" stroke="#22C55E" stroke-opacity="0.38" stroke-width="1.4"/>
-  <rect x="42" y="670" width="322" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.55"/>
-  <text x="203" y="685" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="700">PHASE 3 · REMEDIATION &amp; HUMAN CLOSURE</text>
-  <text x="1198" y="685" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.6" font-weight="600">Tests &amp; AI audits are bug hunts — never proof of correctness</text>
+  <rect x="24" y="658" width="1192" height="228" rx="18" fill="#091620" fill-opacity="0.9" stroke="#22C55E" stroke-opacity="0.38" stroke-width="1.4"/>
+  <rect x="42" y="670" width="326" height="22" rx="11" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.55"/>
+  <text x="205" y="685" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="700">TASK 3 CLOSURE (STG 6-7) &amp; DOMAIN PACKS</text>
+  <text x="1198" y="685" text-anchor="end" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="600">All rollbacks &amp; re-audits ask the human first — re-run if needed, or pass straight through</text>
 
-  <!-- Stage 6 -> STOP GATE 4 Hash-Gated Re-Audit Return Arrow (dark bridge over Teal rail) -->
+  <!-- Stage 6 -> Stage 5 Optional Re-Audit Return Arrow (dark bridge over Teal rail) -->
   <path d="M 398 722 L 416 722 Q 421 722 421 717 L 421 686 Q 421 681 426 681 L 481 681 Q 486 681 486 676 L 486 601" fill="none" stroke="#091122" stroke-width="6.5"/>
   <path d="M 398 722 L 416 722 Q 421 722 421 717 L 421 686 Q 421 681 426 681 L 481 681 Q 486 681 486 676 L 486 601" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="380" y="670" width="234" height="22" rx="11" fill="#231910" stroke="#F59E0B" stroke-opacity="0.8"/>
-  <text x="497" y="684.5" text-anchor="middle" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Byte/Provider Change -&gt; GATE 4</text>
+  <rect x="380" y="670" width="246" height="22" rx="11" fill="#231910" stroke="#F59E0B" stroke-opacity="0.85"/>
+  <text x="503" y="684.5" text-anchor="middle" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.9" font-weight="700">Ask Human: Re-Audit Stg 5? (If Yes)</text>
 
-  <!-- Stage 6 -->
+  <!-- Stage 6: Remediation & Human-Decided Re-Audit / Rollback -->
   <g transform="translate(42, 700)">
     <rect x="0" y="0" width="356" height="144" rx="14" fill="#101E2E" stroke="#14B8A6" stroke-opacity="0.65" stroke-width="1.5"/>
-    <rect x="14" y="12" width="76" height="22" rx="11" fill="#0D2E30" stroke="#14B8A6" stroke-opacity="0.75"/>
-    <text x="52" y="27" text-anchor="middle" fill="#5EEAD4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STAGE 6</text>
-    <text x="342" y="27" text-anchor="end" fill="#5EEAD4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="600">Hash Re-Audit</text>
+    <rect x="14" y="12" width="98" height="22" rx="11" fill="#0D2E30" stroke="#14B8A6" stroke-opacity="0.75"/>
+    <text x="63" y="27" text-anchor="middle" fill="#5EEAD4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="800">TASK 3 · 6</text>
+    <text x="342" y="27" text-anchor="end" fill="#5EEAD4" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="600">AUDIT_REPORT.md</text>
 
-    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.8" font-weight="800">Fix &amp; Code Walkthrough</text>
-    <text x="14" y="80" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Fix code/tests (never relax SPEC limits)</text>
-    <text x="14" y="101" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Byte/provider change re-triggers GATE 4</text>
-    <text x="14" y="122" fill="#99F6E4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="600">• Deliver Eq-&gt;file:line + 6-Col Library Table</text>
+    <text x="14" y="56" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.6" font-weight="800">Fix &amp; Ask Human: Re-Audit?</text>
+    <text x="14" y="79" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="500">• Pin gaps in test_adversarial_cases.py</text>
+    <text x="14" y="99" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="500">• Ask human: re-run Stg 5 OR pass to Stg 7</text>
+    <text x="14" y="119" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.0" font-weight="600">• Ask human if Task 2 / 1 rollback is needed</text>
   </g>
 
-  <!-- Arrow 6 -> GATE 5 -->
+  <!-- Arrow 6 -> STOP GATE 5 (Stage 7) -->
   <line x1="400" y1="772" x2="438" y2="772" stroke="#14B8A6" stroke-width="2.4" marker-end="url(#arrTeal)"/>
 
-  <!-- GATE 5: Human Ownership -->
+  <!-- STOP GATE 5 (Stage 7): Mandatory Human Code-Reading & Holdouts -->
   <g transform="translate(444, 700)">
     <rect x="0" y="0" width="352" height="144" rx="14" fill="#1A1522" stroke="#F59E0B" stroke-opacity="0.75" stroke-width="1.6"/>
-    <rect x="14" y="12" width="100" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
-    <text x="64" y="27" text-anchor="middle" fill="#FECACA" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">STOP GATE 5</text>
-    <text x="338" y="27" text-anchor="end" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="700">Human Ownership</text>
+    <rect x="14" y="12" width="116" height="22" rx="11" fill="#3A151D" stroke="#EF4444" stroke-opacity="0.85"/>
+    <text x="72" y="27" text-anchor="middle" fill="#FECACA" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="800">STOP GATE 5 · 7</text>
+    <text x="338" y="27" text-anchor="end" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700">Human Closure</text>
 
-    <text x="14" y="56" fill="#FEF3C7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.8" font-weight="800">You Read Code &amp; Holdouts</text>
-    <text x="14" y="80" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="600">• Read concise solver &amp; 6-col library table</text>
-    <text x="14" y="101" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.4" font-weight="500">• Run private .physgate_local/holdout/ off-AI</text>
-    <text x="14" y="122" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.3" font-weight="500">• Report failed invariants in words only</text>
+    <text x="14" y="56" fill="#FEF3C7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.6" font-weight="800">You Read Code &amp; Holdouts</text>
+    <text x="14" y="79" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="600">• Read Eq-&gt;file:line &amp; 6-col library table</text>
+    <text x="14" y="99" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.1" font-weight="500">• Run private .physgate_local/holdout/ off-AI</text>
+    <text x="14" y="119" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.0" font-weight="500">• "Tests passed" alone NEVER closes Task 3</text>
   </g>
 
-  <!-- Arrow GATE 5 -> Stage 7 / Done -->
+  <!-- Arrow STOP GATE 5 -> Done & Domain Packs -->
   <line x1="798" y1="772" x2="836" y2="772" stroke="#22C55E" stroke-width="2.4" marker-end="url(#arrGreen)"/>
 
-  <!-- Stage 7 & Final Human-Signed Closure -->
+  <!-- Final Signed Closure + Standalone/Pluggable [4] Domain & Topic Packs -->
   <g transform="translate(842, 700)">
     <rect x="0" y="0" width="356" height="144" rx="14" fill="#0C2119" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.8"/>
-    <rect x="14" y="12" width="120" height="22" rx="11" fill="#14532D" stroke="#22C55E" stroke-opacity="0.85"/>
-    <text x="74" y="27" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.8" font-weight="800">STAGE 7 · DONE</text>
-    <text x="342" y="27" text-anchor="end" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6" font-weight="700">Human Signed</text>
+    <rect x="14" y="12" width="166" height="22" rx="11" fill="#14532D" stroke="#22C55E" stroke-opacity="0.85"/>
+    <text x="97" y="27" text-anchor="middle" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="800">CLOSED + [4] PACKS</text>
+    <text x="342" y="27" text-anchor="end" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700">Local or PR</text>
 
-    <text x="14" y="55" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15.8" font-weight="800">Amendments or Final Closure</text>
-    <text x="14" y="77" fill="#DCFCE7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="500">• New conditions -&gt; SPEC + fresh re-audit</text>
-    <text x="14" y="96" fill="#BBF7D0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="600">• "Tests passed" alone NEVER closes task</text>
+    <rect x="12" y="42" width="332" height="26" rx="8" fill="url(#pfDoneGrad)" stroke="#22C55E" stroke-opacity="0.9"/>
+    <g transform="translate(20.0,46.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="44" y="59.5" fill="#DCFCE7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.9" font-weight="800">Task 3 Closed: Code &amp; 6-col table verified</text>
 
-    <rect x="12" y="108" width="332" height="26" rx="8" fill="url(#pfDoneGrad)" stroke="#22C55E" stroke-opacity="0.9"/>
-    <g transform="translate(20.0,112.0)"><rect width="18.0" height="18.0" rx="5.0" fill="#16A34A" stroke="#86EFAC" stroke-width="1.0"/><path d="M4.3,9.5 L7.7,13.0 L13.9,5.4" fill="none" stroke="#FFFFFF" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="45" y="125.5" fill="#DCFCE7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="800">CLOSED: You confirm reading code &amp; library table</text>
+    <text x="14" y="88" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.2" font-weight="800">[4] Domain &amp; Topic Packs (Run Anytime):</text>
+    <text x="14" y="108" fill="#DCFCE7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="500">• Shipped: general/equation-xray &amp; atmosphere</text>
+    <text x="14" y="127" fill="#BBF7D0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.4" font-weight="600">• Distill pitfalls -&gt; keep local OR open PR</text>
   </g>
 
-  <!-- Iterative Stage 7 -> Stage 6 Amendment Loopback Rail -->
-  <path d="M 1020 844 L 1020 864 Q 1020 868 1016 868 L 224 868 Q 220 868 220 864 L 220 850" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
-  <rect x="444" y="857" width="352" height="21" rx="10.5" fill="#231910" stroke="#F59E0B" stroke-opacity="0.65"/>
-  <text x="620" y="871" text-anchor="middle" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.4" font-weight="700">Stage 7 Amendments / Holdout Catch  --&gt;  Loop to Stage 6</text>
+  <!-- Stage 7 (STOP GATE 5) -> Stage 6 Optional Loopback Rail -->
+  <path d="M 620 844 L 620 865 Q 620 869 616 869 L 224 869 Q 220 869 220 865 L 220 848" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <rect x="256" y="857" width="332" height="21" rx="10.5" fill="#231910" stroke="#F59E0B" stroke-opacity="0.8"/>
+  <text x="422" y="871" text-anchor="middle" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.0" font-weight="700">Issue at Gate 5? Ask Human --&gt; Loop to Stg 6</text>
+  <rect x="652" y="857" width="546" height="21" rx="10.5" fill="#1E1630" stroke="#A78BFA" stroke-opacity="0.7"/>
+  <text x="925" y="871" text-anchor="middle" fill="#DDD6FE" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.0" font-weight="700">Unified Rule: Every Jump / Rollback Asks Human First (Pass or Roll Back)</text>
 </svg>
