@@ -137,9 +137,9 @@ def scene_1_qa(t: float) -> Image.Image:
     # RIGHT: PhysGate
     draw.rounded_rectangle(B(454, 56, 932, 456), radius=S(18), fill=(13, 29, 38, 255), outline="#22C55E", width=3)
     draw_status_badge(img, True, 474, 72, 28)
-    draw.text((S(512), S(75)), "/physgate-design -> DESIGN.md", fill="#86EFAC", font=get_font(18, bold=True))
-    draw_brand_nametag(img, draw, "claude", "Claude asks · YOU rule", 476, 118, "#FDBA74")
-    draw_sprite(draw, "claude", 790, 102 + bob, scale=3.5, blink=blink)
+    draw.text((S(512), S(75)), "/physgate-init + /physgate-design", fill="#86EFAC", font=get_font(17, bold=True))
+    draw_brand_nametag(img, draw, "claude", "physgate/<task>/ · YOU rule", 476, 118, "#FDBA74")
+    draw_sprite(draw, "claude", 844, 102 + bob, scale=3.5, blink=blink)
 
     qs = [
         ("Q1", "Steady-state or transient?", "Instant balance, or evolving in time?", 0.08),
@@ -161,7 +161,7 @@ def scene_1_qa(t: float) -> Image.Image:
     return img
 
 
-def scene_2_worktrees(t: float) -> Image.Image:
+def scene_2_lock_and_build(t: float) -> Image.Image:
     """Lock tests BEFORE coding, then build directly and verify."""
     img, draw = base_canvas(1, "2 · Lock Physics Tests BEFORE Coding (STOP GATE 3a / 3b)", 0.25 + t * 0.25)
     bob = 3 * math.sin(t * math.tau * 2)
@@ -276,7 +276,7 @@ def scene_4_delivery(t: float) -> Image.Image:
 
 def render_story(gif_path: pathlib.Path) -> None:
     counts = [48, 48, 48, 48]
-    funcs = [scene_1_qa, scene_2_worktrees, scene_3_audit, scene_4_delivery]
+    funcs = [scene_1_qa, scene_2_lock_and_build, scene_3_audit, scene_4_delivery]
     with tempfile.TemporaryDirectory() as tmp:
         tdir = pathlib.Path(tmp)
         fidx = 0

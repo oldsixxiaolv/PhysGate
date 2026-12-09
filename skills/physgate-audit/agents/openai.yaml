@@ -1,6 +1,6 @@
 interface:
   display_name: "PhysGate Audit (Task 3)"
-  short_description: "Decoupled Blank Examiner + parallel Multi-Family blind solve & Gate 5 closure -> AUDIT_REPORT.md"
+  short_description: "Decoupled Blank Examiner + optional parallel Multi-Family blind solve & Gate 5 closure -> AUDIT_REPORT.md"
   default_prompt: "Use $physgate-audit to run decoupled empirical breaker auditing, ask before Stage 5 re-audit, and complete Stage 7 STOP GATE 5 code-reading closure."
 
 policy:

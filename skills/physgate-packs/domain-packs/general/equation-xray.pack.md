@@ -3,7 +3,7 @@ topic: "general"
 slug: "equation-xray"
 kind: "utility"
 title: "Code-to-Equation Reverse X-Ray (代码逆向还原物理公式)"
-summary: "Prompt-blind source-code audit that reconstructs exact solved equations, units, silent approximations, and 6-column library behaviors into EQUATION_CHECK.md."
+summary: "Prompt-blind source-code audit that reconstructs exact solved equations, units, silent approximations, and library behaviors into EQUATION_CHECK.md."
 keywords: ["equation-xray", "reverse-engineering", "units", "library-defaults", "code-audit"]
 author: "oldsixxiaolv"
 ---
@@ -11,29 +11,35 @@ author: "oldsixxiaolv"
 # Topic Pack (General Utility): Code-to-Equation Reverse X-Ray (`EQUATION_CHECK.md`)
 
 ## 1. Scope & Typical Silent AI Bugs
-- **Applicable Systems**: Any existing scientific computing script (AI-generated solver, inherited lab code, or paper code).
-- **Typical Silent Bugs**: Comments claiming higher-order/conservative schemes while array math executes 1st-order/non-conservative stencils; dropped cylindrical/spherical weights ($r$, $r^2\sin\theta$); mismatched FFT normalization; silent `np.clip` clamps, `1e-12` floors, or periodic `np.roll` wrap-around on non-periodic domains.
+- **Applicable Systems**: Any existing scientific computing codebase (Python/NumPy/SciPy/xarray, Fortran, C++, Julia — AI-generated, inherited lab code, or paper code).
+- **Typical Silent Bugs**: Comments/docstrings claiming higher-order or conservative schemes while array math executes 1st-order/non-conservative stencils; dropped cylindrical/spherical weights ($r$, $r^2\sin\theta$); mismatched FFT normalization (`norm=None`); silent `np.clip` clamps, `1e-12` floors, `float32` downcasts, `np.gradient` edge order, xarray outer-join `NaN` alignment, periodic `np.roll` on non-periodic domains, or 1-based/column-major indexing slips in Fortran/Julia.
 
 ## 2. Prompt-Blind Execution Protocol
-1. **Ignore Comments & Chat History First**: Reconstruct equations strictly from executable array indexing, signs, metric weights, constants, and library calls—spawning a zero-context host sub-agent given **only** the target source file(s) (withholding `Target Equations`, chat history, and specs) to return raw reconstructed math first, after which Main AI compares against `Target Equations`.
-2. **Write `<project_root>/EQUATION_CHECK.md`** (redacting restricted paths if Confidential Mode is active) using this exact structure, present findings in chat (`🛑 GATE X1`), and ask the researcher whether to fix discrepancies or close:
+1. **Confidential Pre-Read Clearance & Multi-File Closure**:
+   - If Confidential Mode is active (or `.physgate_local/paper.json` has `mode: "confidential"`), confirm cleared vs. restricted paths **before** opening any target file (never copy restricted paths or unpublished numbers into `EQUATION_CHECK.md`).
+   - Identify the complete **file-closure list** (all imported local solver modules/headers/includes). Refuse an `EXACT` verdict if a core helper module was not inspected.
+2. **Executable-Only Blind Reconstruction**:
+   - Spawn a zero-context host sub-agent given **only** the executable source file(s) (withholding `Target Equations`, chat history, and `SPEC.md`). Instruct it to ignore docstrings/comments/filenames, reconstruct exact math strictly from executable expressions, indexing, constants, dtypes, and library calls, and separately record any **comment-claimed equation** that contradicts the code.
+   - Main AI compares the returned blind reconstruction against `Target Equations` (or marks `STANDALONE` when no reference equations exist). Every `EXACT` verdict must quote the executable `file:line` slice—never a comment.
+3. **Save & Gate (`🛑 GATE X1`)**:
+   - Write `<task_root>/EQUATION_CHECK.md` (`physgate/<slug>/EQUATION_CHECK.md` in initialized papers, or `<project_root>/EQUATION_CHECK.md` in standalone folders), present findings in chat, **end the turn at `🛑 GATE X1`**, and ask whether to fix discrepancies (bridging to `/physgate-build` to lock tests first) or close:
 
 ```markdown
 # EQUATION_CHECK.md — Code-to-Equation Reverse X-Ray
-- **Inspected File(s)**: `<path>` | **Target Equations**: `<source or standalone>` | **Date**: `<YYYY-MM-DD>`
+- **Inspected File Closure**: `<list of paths>` | **Target Equations**: `<source or standalone>` | **Date**: `<YYYY-MM-DD>`
 
 ## 1. Reconstructed Governing Equations (`Code -> LaTeX`)
-| `file:line` | Actual Expression Computed by Code | Intended Physical Term | Verdict (`EXACT` / `DISCREPANCY`) |
+| `file:line` | Actual Expression Computed by Code | Comment-Claimed / Intended Term | Verdict (`EXACT` / `DISCREPANCY` / `STANDALONE`) |
 | :--- | :--- | :--- | :---: |
 
 ## 2. Constants & Dimensional Homogeneity
 | Symbol / Literal (`file:line`) | Value in Code | Physical Unit | Dimensional Check |
 | :--- | :---: | :---: | :---: |
 
-## 3. Silent Approximations & Stability Assumptions
-- <Grid uniformity, floors/clamps, or unchecked CFL limits>
+## 3. Silent Approximations, Dtypes & Stability Assumptions
+- <Grid uniformity, floors/clamps, float32 downcasts, implicit solver tolerances, or unchecked CFL limits>
 
 ## 4. External Library & Built-In Behavior Table
-| Call | `file:line` | Axis / Dim | Sign / Normalization | Boundary Stencil | NaN / Extrapolation Behavior |
-| :--- | :---: | :---: | :--- | :--- | :--- |
+| Call | `file:line` | Axis / Dim | Sign / Normalization | Boundary Stencil | dtype / Method & Defaults | NaN / Extrapolation Behavior |
+| :--- | :---: | :---: | :--- | :--- | :--- | :--- |
 ```
