@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "physgate",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "source": "./",
       "description": "PhysGate — Instant /physgate-{init,design,build,audit,packs} commands for CLI & Desktop backed by gate.py: quiet paper workspaces, isolated per-task SHA-256 test locking, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and Domain Packs.",
       "category": "research",

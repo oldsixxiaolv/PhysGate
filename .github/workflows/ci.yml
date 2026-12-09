@@ -19,10 +19,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate manifests, 5 instant skills, live gate.py unit tests, packs, links & SVGs
+      - name: Install pytest for worked example verification
+        run: python3 -m pip install --quiet pytest
+
+      - name: Validate manifests, 5 instant skills, hardened gate.py tests, worked example, packs, links & SVGs
         run: |
           python3 - <<'PY'
-          import json, pathlib, re, subprocess, tempfile, xml.etree.ElementTree as ET
+          import json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, xml.etree.ElementTree as ET
 
           root = pathlib.Path(".").resolve()
           expected_skills = ["physgate-audit", "physgate-build", "physgate-design", "physgate-init", "physgate-packs"]
@@ -56,7 +59,7 @@ jobs:
                       resolved = (f.parent / rel_target).resolve()
                       assert resolved.exists() and str(resolved).startswith(str(skills_root) + "/"), f"Bad link {rel_target} in {f}"
 
-          # 3. Live unit tests for zero-dependency gate.py (packs, lock/verify tamper catch, blind isolation!)
+          # 3. Live unit tests for zero-dependency gate.py (packs, locks, worktree, stage security, state machine)
           gate = root / "skills/physgate-build/scripts/gate.py"
           assert gate.is_file()
 
@@ -67,89 +70,162 @@ jobs:
               if d.is_dir():
                   assert any(d.glob("*.pack.md")), f"Empty topic folder forbidden: {d}"
           for pack in packs:
-              r = subprocess.run(["python3", str(gate), "packs", "--validate", str(pack)], capture_output=True, text=True)
+              r = subprocess.run([sys.executable, str(gate), "packs", "--validate", str(pack)], capture_output=True, text=True)
               assert r.returncode == 0, f"gate.py pack validation failed for {pack}: {r.stdout}"
 
-          r_list = subprocess.run(["python3", str(gate), "packs", "--project", str(root)], capture_output=True, text=True, check=True)
-          assert len(json.loads(r_list.stdout)["packs"]) >= 2
+          # Pack discovery: keywords present, --topic/--query filter, and personal-path leak rejection
+          r_list = subprocess.run([sys.executable, str(gate), "packs", "--project", str(root)], capture_output=True, text=True, check=True)
+          pk_data = json.loads(r_list.stdout)["packs"]
+          assert len(pk_data) >= 2 and all(isinstance(p.get("keywords"), list) and p["keywords"] for p in pk_data)
+          r_q = subprocess.run([sys.executable, str(gate), "packs", "--project", str(root), "--topic", "atmosphere", "--query", "coriolis"], capture_output=True, text=True, check=True)
+          assert len(json.loads(r_q.stdout)["packs"]) == 1
 
-          r_probe = subprocess.run(["python3", str(gate), "probe-cli"], capture_output=True, text=True, check=True)
-          assert "clis" in json.loads(r_probe.stdout) and "sandboxes" in json.loads(r_probe.stdout)
+          with tempfile.TemporaryDirectory() as td_pk:
+              bad_dir = pathlib.Path(td_pk) / "atmosphere"
+              bad_dir.mkdir()
+              bad_pk = bad_dir / "leak.pack.md"
+              bad_pk.write_text("---\ntopic: atmosphere\nslug: leak\nkind: utility\ntitle: Leak\nsummary: s\nkeywords: [a]\nauthor: u\n---\n## 1. Scope\nSee /Users/alice/secret.nc\n## 2. Protocol\n", encoding="utf-8")
+              r_bad_pk = subprocess.run([sys.executable, str(gate), "packs", "--validate", str(bad_pk)], capture_output=True, text=True)
+              assert r_bad_pk.returncode == 1 and "personal/local absolute paths" in r_bad_pk.stdout
 
+          r_probe = subprocess.run([sys.executable, str(gate), "probe-cli"], capture_output=True, text=True, check=True)
+          pr = json.loads(r_probe.stdout)
+          assert "clis" in pr and "sandboxes" in pr and "python_env" in pr
+
+          # Standalone backward-compat & staging security (refuse symlinks, out-of-project, examiner holdout leak)
           with tempfile.TemporaryDirectory() as td:
-              proj = pathlib.Path(td)
-              (proj / "tests").mkdir()
+              proj = pathlib.Path(td) / "proj"
+              outside = pathlib.Path(td) / "secret.txt"
+              outside.write_text("TOP_SECRET\n", encoding="utf-8")
+              (proj / "tests").mkdir(parents=True)
+              (proj / ".physgate_local/holdout").mkdir(parents=True)
+              (proj / ".physgate_local/holdout/test_secret.py").write_text("assert True\n", encoding="utf-8")
               tfile = proj / "tests/test_physics.py"
               tfile.write_text("def test_ok():\n    assert 1 + 1 == 2\n", encoding="utf-8")
               (proj / "SPEC.md").write_text("# SPEC\n", encoding="utf-8")
+              (proj / "DESIGN.md").write_text("# DESIGN\n", encoding="utf-8")
               (proj / "solver.py").write_text("x = 1\n", encoding="utf-8")
+              sym = proj / "tests/test_link.py"
+              sym.symlink_to(outside)
 
-              # Standalone backward-compat: Lock -> verify OK -> mutate 1 byte -> verify MUST FAIL!
-              subprocess.run(["python3", str(gate), "lock", "tests/test_physics.py", "--project", str(proj)], check=True, capture_output=True)
-              subprocess.run(["python3", str(gate), "verify", "--project", str(proj)], check=True, capture_output=True)
+              subprocess.run([sys.executable, str(gate), "lock", "tests/test_physics.py", "--project", str(proj)], cwd=td, check=True, capture_output=True)
+              subprocess.run([sys.executable, str(gate), "verify", "--project", str(proj)], cwd=td, check=True, capture_output=True)
               tfile.write_text("def test_ok():\n    assert 1 + 1 == 3\n", encoding="utf-8")
-              r_tamper = subprocess.run(["python3", str(gate), "verify", "--project", str(proj)], capture_output=True, text=True)
-              assert r_tamper.returncode == 1 and "tampered" in r_tamper.stdout, f"Tamper not caught: {r_tamper.stdout}"
+              r_tamper = subprocess.run([sys.executable, str(gate), "verify", "--project", str(proj)], capture_output=True, text=True)
+              assert r_tamper.returncode == 1 and "tampered" in r_tamper.stdout
 
-              # Blind staging MUST mechanically reject solver.py and accept SPEC.md + tests/test_physics.py!
-              r_leak = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "solver.py"], capture_output=True, text=True)
-              assert r_leak.returncode == 1 and "Role violation" in r_leak.stdout, f"Blind role leak not blocked: {r_leak.stdout}"
-              r_ok = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "tests/test_physics.py"], check=True, capture_output=True, text=True)
+              assert subprocess.run([sys.executable, str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "solver.py"], capture_output=True, text=True).returncode == 1
+              assert subprocess.run([sys.executable, str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "tests/test_link.py"], capture_output=True, text=True).returncode == 1
+              assert subprocess.run([sys.executable, str(gate), "stage", "--for", "examiner", "--project", str(proj), "SPEC.md", str(outside)], capture_output=True, text=True).returncode == 1
+              assert subprocess.run([sys.executable, str(gate), "stage", "--for", "examiner", "--project", str(proj), "SPEC.md", ".physgate_local/holdout/test_secret.py"], capture_output=True, text=True).returncode == 1
+              assert subprocess.run([sys.executable, str(gate), "stage", "--for", "examiner", "--project", str(proj), "SPEC.md", "DESIGN.md"], capture_output=True, text=True).returncode == 1
+              r_ok = subprocess.run([sys.executable, str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "tests/test_physics.py"], check=True, capture_output=True, text=True)
               st = json.loads(r_ok.stdout)
               assert len(st["manifest"]) == 2 and pathlib.Path(st["stage_dir"]).is_dir()
+              shutil.rmtree(st["stage_dir"], ignore_errors=True)
 
-          # Paper workspace init (idempotent guardrail append), per-task progress & isolated locks!
+          # Paper workspace init (pre-git .gitignore, broken marker recovery, worktree, per-task isolation & Gate 5 confirm)
           with tempfile.TemporaryDirectory() as td2:
-              paper = pathlib.Path(td2)
-              (paper / "AGENTS.md").write_text("# Existing Paper Rules\nKeep user rule intact.\n", encoding="utf-8")
-              subprocess.run(["python3", str(gate), "init", "--lang", "zh", "--level", "beginner", "--mode", "open", "--project", str(paper)], check=True, capture_output=True)
-              # Re-run init to verify idempotent update & zero duplication of user rules
-              subprocess.run(["python3", str(gate), "init", "--lang", "en", "--level", "experienced", "--mode", "confidential", "--project", str(paper)], check=True, capture_output=True)
+              paper = pathlib.Path(td2) / "paper"
+              paper.mkdir()
+              # Side-door task new must NOT mark initialized=True
+              subprocess.run([sys.executable, str(gate), "task", "new", "pre-init", "--project", str(paper)], check=True, capture_output=True)
+              tl0 = json.loads(subprocess.run([sys.executable, str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
+              assert tl0["initialized"] is False and (paper / ".gitignore").is_file()
+
+              # Broken/orphan PHYSGATE marker must normalize cleanly without losing user rules
+              (paper / "AGENTS.md").write_text("# Keep User Rule\n<!-- PHYSGATE:START -->\nstale broken block", encoding="utf-8")
+              subprocess.run([sys.executable, str(gate), "init", "--lang", "zh", "--level", "beginner", "--mode", "open", "--project", str(paper)], cwd=td2, check=True, capture_output=True)
+              subprocess.run([sys.executable, str(gate), "init", "--lang", "en", "--level", "experienced", "--mode", "confidential", "--project", str(paper)], cwd=td2, check=True, capture_output=True)
               ag = (paper / "AGENTS.md").read_text(encoding="utf-8")
-              assert "Keep user rule intact." in ag and ag.count("<!-- PHYSGATE:START -->") == 1 and "Mode=`confidential`" in ag
-              assert (paper / "CLAUDE.md").is_file() and (paper / "GEMINI.md").is_file()
+              assert "# Keep User Rule" in ag and ag.count("<!-- PHYSGATE:START -->") == 1 and ag.count("<!-- PHYSGATE:END -->") == 1 and "Mode=`confidential`" in ag
 
-              # Create two isolated tasks inside one paper and verify progress stages + non-overlapping locks
-              subprocess.run(["python3", str(gate), "task", "new", "radiation-slab", "--project", str(paper)], check=True, capture_output=True)
-              subprocess.run(["python3", str(gate), "task", "new", "boundary-layer", "--project", str(paper)], check=True, capture_output=True)
-
+              # Two isolated tasks + cross-task mismatch + no root-lock fallback + tampered & awaiting_gate5 states
+              subprocess.run([sys.executable, str(gate), "task", "new", "radiation-slab", "--project", str(paper)], check=True, capture_output=True)
+              subprocess.run([sys.executable, str(gate), "task", "new", "boundary-layer", "--project", str(paper)], check=True, capture_output=True)
               t1 = paper / "physgate/radiation-slab"
               t2 = paper / "physgate/boundary-layer"
               (t1 / "DESIGN.md").write_text("# D1\n", encoding="utf-8")
               (t1 / "SPEC.md").write_text("# S1\n", encoding="utf-8")
               (t1 / "tests/test_physics.py").write_text("def test_r(): assert True\n", encoding="utf-8")
-              (t1 / "AUDIT_REPORT.md").write_text("# Audit\n## 5. Stage 7 (STOP GATE 5)\n", encoding="utf-8")
-              subprocess.run(["python3", str(gate), "lock", "physgate/radiation-slab/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
+              subprocess.run([sys.executable, str(gate), "lock", "physgate/radiation-slab/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
 
+              # Heading without Human-Confirmed: YES must NOT be closed!
+              (t1 / "AUDIT_REPORT.md").write_text("# Audit\n## 5. Stage 7 (STOP GATE 5)\nPending.\n", encoding="utf-8")
+              tl_wait = json.loads(subprocess.run([sys.executable, str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
+              assert {i["slug"]: i["stage"] for i in tl_wait["tasks"]}["radiation-slab"] == "awaiting_gate5"
+              (t1 / "AUDIT_REPORT.md").write_text("# Audit\n## 5. Stage 7 (STOP GATE 5)\nHuman-Confirmed: YES\n", encoding="utf-8")
+
+              # Cross-task lock mismatch must fail
+              r_cross = subprocess.run([sys.executable, str(gate), "lock", "--task", "boundary-layer", "physgate/radiation-slab/tests/test_physics.py", "--project", str(paper)], capture_output=True, text=True)
+              assert r_cross.returncode == 1 and "Cross-task mismatch" in r_cross.stdout
+
+              # Unlocked active task boundary-layer must NOT silently verify a stale root lockfile!
+              (paper / "tests").mkdir()
+              (paper / "tests/test_root.py").write_text("def test_root(): assert True\n", encoding="utf-8")
+              (paper / ".physgate_local/test_physics.sha256").write_text("deadbeef  tests/test_root.py\n", encoding="utf-8")
+              r_no_fb = subprocess.run([sys.executable, str(gate), "verify", "--project", str(paper)], capture_output=True, text=True)
+              assert r_no_fb.returncode == 1 and "Lockfile missing" in r_no_fb.stdout
+
+              # Lock boundary-layer, then tamper -> task list MUST show tampered!
               (t2 / "DESIGN.md").write_text("# D2\n", encoding="utf-8")
               (t2 / "SPEC.md").write_text("# S2\n", encoding="utf-8")
               (t2 / "tests/test_physics.py").write_text("def test_b(): assert True\n", encoding="utf-8")
-              subprocess.run(["python3", str(gate), "lock", "physgate/boundary-layer/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
-
-              tl = json.loads(subprocess.run(["python3", str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
-              stages = {item["slug"]: item["stage"] for item in tl["tasks"]}
-              assert tl["active_task"] == "boundary-layer" and stages == {"boundary-layer": "locked", "radiation-slab": "closed"}, tl
-
-              # Mutating task 2 MUST fail task 2 verify while task 1 remains intact!
+              subprocess.run([sys.executable, str(gate), "lock", "physgate/boundary-layer/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
               (t2 / "tests/test_physics.py").write_text("def test_b(): assert False\n", encoding="utf-8")
-              r_v1 = subprocess.run(["python3", str(gate), "verify", "--task", "radiation-slab", "--project", str(paper)], capture_output=True, text=True)
-              r_v2 = subprocess.run(["python3", str(gate), "verify", "--task", "boundary-layer", "--project", str(paper)], capture_output=True, text=True)
-              assert r_v1.returncode == 0 and r_v2.returncode == 1 and "tampered" in r_v2.stdout
+              tl_tmp = json.loads(subprocess.run([sys.executable, str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
+              assert {i["slug"]: i["stage"] for i in tl_tmp["tasks"]}["boundary-layer"] == "tampered"
+              assert {i["slug"]: i["stage"] for i in tl_tmp["tasks"]}["radiation-slab"] == "closed"
 
-              # Blind staging works natively with physgate/<slug>/ paths and still blocks src/solver.py
-              (paper / "src").mkdir()
-              (paper / "src/solver.py").write_text("x = 1\n", encoding="utf-8")
-              r_bl = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(paper), "physgate/radiation-slab/SPEC.md", "physgate/radiation-slab/tests/test_physics.py"], check=True, capture_output=True, text=True)
-              assert len(json.loads(r_bl.stdout)["manifest"]) == 2
-              r_bl_bad = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(paper), "physgate/radiation-slab/SPEC.md", "src/solver.py"], capture_output=True, text=True)
-              assert r_bl_bad.returncode == 1 and "Role violation" in r_bl_bad.stdout
+              # Delete task dir -> dangling_active_task reported, recreating clears stale lock
+              shutil.rmtree(t2)
+              tl_dang = json.loads(subprocess.run([sys.executable, str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
+              assert tl_dang["active_task"] is None and tl_dang["dangling_active_task"] == "boundary-layer"
+              subprocess.run([sys.executable, str(gate), "task", "new", "boundary-layer", "--project", str(paper)], check=True, capture_output=True)
+              assert not (paper / ".physgate_local/tasks/boundary-layer/test_physics.sha256").exists()
+              subprocess.run([sys.executable, str(gate), "task", "use", "radiation-slab", "--project", str(paper)], check=True, capture_output=True)
+              assert subprocess.run([sys.executable, str(gate), "task", "use", "missing-task", "--project", str(paper)], capture_output=True, text=True).returncode == 1
+              assert subprocess.run([sys.executable, str(gate), "task", "new", "../BadSlug", "--project", str(paper)], capture_output=True, text=True).returncode == 1
 
-          # 4. Top-level links, SVG regenerator & XML check, and legacy token ban
+          # Git worktree (.git is a file) + dirty .gitignore must NOT crash ensure_git_ignore
+          with tempfile.TemporaryDirectory() as td3:
+              repo = pathlib.Path(td3) / "repo"
+              wt = pathlib.Path(td3) / "wt"
+              repo.mkdir()
+              subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+              (repo / "a.txt").write_text("a\n", encoding="utf-8")
+              subprocess.run(["git", "add", "a.txt"], cwd=repo, check=True)
+              subprocess.run(["git", "-c", "user.email=ci@example.com", "-c", "user.name=CI", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+              subprocess.run(["git", "worktree", "add", "-q", str(wt), "HEAD"], cwd=repo, check=True)
+              (wt / ".gitignore").write_text("*.pyc\n", encoding="utf-8")
+              subprocess.run(["git", "add", ".gitignore"], cwd=wt, check=True)
+              (wt / ".gitignore").write_text("*.pyc\n# dirty\n", encoding="utf-8")
+              subprocess.run([sys.executable, str(gate), "init", "--project", str(wt)], check=True, capture_output=True)
+
+          # macOS sandbox-exec SBPL escaping & fail-closed syntax probe (runs on Darwin hosts)
+          if platform.system() == "Darwin" and shutil.which("sandbox-exec"):
+              with tempfile.TemporaryDirectory() as td4:
+                  tricky = pathlib.Path(td4) / r'paper\end"q'
+                  tricky.mkdir()
+                  (tricky / "SPEC.md").write_text("# SPEC\n", encoding="utf-8")
+                  r_sb = subprocess.run([sys.executable, str(gate), "stage", "--for", "blind", "--confidential", "--project", str(tricky), "SPEC.md"], capture_output=True, text=True)
+                  assert r_sb.returncode == 0, f"SBPL escaping failed: {r_sb.stdout}"
+                  sb = json.loads(r_sb.stdout)
+                  assert sb["sandbox"]["probe_verified"] is True
+                  assert not (tricky / ".physgate_local/.jail_probe").exists()
+                  shutil.rmtree(sb["stage_dir"], ignore_errors=True)
+
+          # 4. Worked example live pytest + SHA-256 verification
+          ex_root = root / "examples/grey-slab"
+          ex_env = dict(os.environ, PYTHONPATH=str(ex_root))
+          subprocess.run([sys.executable, "-m", "pytest", "-q", str(ex_root / "physgate/grey-slab/tests/test_physics.py")], env=ex_env, check=True)
+
+          # 5. Top-level links, SVG regenerator & XML check, and legacy token ban
           for md in (root / "README.md", root / "README_CN.md", root / "CONTRIBUTING.md"):
               for rel_target in link_re.findall(md.read_text(encoding="utf-8")):
                   assert (md.parent / rel_target).resolve().exists(), f"Broken link {rel_target} in {md}"
 
-          subprocess.run(["python3", "scripts/generate_readme_svgs.py"], cwd=root, check=True)
+          subprocess.run([sys.executable, "scripts/generate_readme_svgs.py"], cwd=root, check=True)
           for svg in sorted((root / "assets").glob("*.svg")):
               ET.fromstring(svg.read_text(encoding="utf-8"))
 
@@ -162,5 +238,5 @@ jobs:
               m = forbidden.search(p.read_text(encoding="utf-8"))
               assert m is None, f"Forbidden legacy token {m.group(0)!r} in {p}"
 
-          print(f"CI passed: v{ver}, 5 instant skills, gate.py unit tests (incl. init & per-task locks), {len(packs)} portable packs, SVGs & links verified.")
+          print(f"CI passed: v{ver}, 5 instant skills, hardened gate.py + worktree + SBPL + worked example + {len(packs)} packs verified.")
           PY

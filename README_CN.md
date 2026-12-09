@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.8.0](https://img.shields.io/badge/版本-v0.8.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.8.0)
+[![Release: v0.9.0](https://img.shields.io/badge/版本-v0.9.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.9.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI与桌面端: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -38,8 +38,10 @@
 ## 极速安装
 
 ```bash
-npx skills@latest add oldsixxiaolv/PhysGate -a claude-code -a antigravity -a codex -y
+npx skills@latest add oldsixxiaolv/PhysGate -g -a claude-code -a antigravity -a codex -y
 ```
+
+> 需要 **Python 3**（运行锁死物理测试需安装 `pytest`：`pip install pytest numpy`）。
 
 <details>
 <summary><b>备选安装：零 Node 依赖软链接（macOS/Linux）与 Windows PowerShell 复制</b></summary>
@@ -60,11 +62,14 @@ done
 ```
 
 ```powershell
+git clone https://github.com/oldsixxiaolv/PhysGate.git "$HOME\Developer\PhysGate"
 New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills" | Out-Null
 foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audit","physgate-packs") {
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.claude\skills\$s"
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.gemini\config\skills\$s"
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.agents\skills\$s"
+  foreach ($root in "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills") {
+    $dst = Join-Path $root $s
+    if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+    Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" $dst
+  }
 }
 ```
 
@@ -89,14 +94,15 @@ foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audi
 | **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用 | 运行 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) 或 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)，或手动把你验证过的领域坑沉淀成本地私有包 / 提 PR 共享（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | **`EQUATION_CHECK.md`** 或可移植 `.pack.md` |
 
 - **做题人绝不自己判卷**：`/physgate-audit` 默认由零聊天记录的空白子 Agent 埋雷出题；也可以开启**多家族模式**，让其他 AI 家族并发背靠背盲算（`gate.py` 禁止它们看到你的求解器），再由独立考官同卷对账。*（保密模式下调用任何外部 AI 前必停 **`STOP GATE 4`** 审批清单与沙盒。）*
-- **要不要回退全听你的**：不搞死板自动死循环——小修小补跑通 `pytest` 就直接过，需要严查就让它回退复审。
+- **要不要回退全听你的**：不搞死板自动死循环——小修小补跑通 `gate.py verify` 与 `pytest` 就直接过，需要严查就让它回退复审。
+- **30 秒看真实端到端示例**：直接查看 [`examples/grey-slab/`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md)（含完整 `DESIGN.md`、`SPEC.md`、锁死的 `tests/test_physics.py`、`src/radiative_slab.py` 以及带实替变异体 diff 与 Stage 7 结项表的 `AUDIT_REPORT.md`）。
 
 ---
 
 ## 完整协议蓝图（7 阶段 · 5 道人工确认门）
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.8.0 7 阶段与 5 道人工确认门协议蓝图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.9.0 7 阶段与 5 道人工确认门协议蓝图" />
 </p>
 
 ---
@@ -107,7 +113,7 @@ PhysGate 是写给真正懂自己物理模型、希望借助 AI 提速科学计�
 
 1. **一个论文文件夹，装下多个互不干扰的小任务**：打开你的论文目录，先跑一次 `/physgate-init` 自动静音其他无关技能的打扰，之后用 `/physgate-design` 为每个可一次读完的核心物理模块建独立的 `physgate/<task>/`——完全不打乱你论文原有的 `src/` 和 `data/`，且不同小任务之间绝不互相覆盖或串假设。
 2. **通过与 PhysGate 的长时间相处，让你的 AI 真正学会你的科研领域**：PhysGate **绝不会**背着你偷偷记录闲聊或把旧论文的单位、假设串进新课题；而随着你长期使用 PhysGate，把每次科研中亲手验证过的领域陷阱、经典极限和习惯通过 `/physgate-packs` 沉淀到本机私有库后，你的 AI 会逐步成长为真正懂你研究方向与专业领域的专属协作者——只记你亲手放行的真规律。
-3. **你自己的眼睛永远是最后一道防线**：在 `gate.py lock` 锁死 SHA-256 之前花几分钟逐行核对 `tests/test_physics.py`（顺手在 `.physgate_local/holdout/` 留 1–2 个不给 AI 看的私密算例）。千万别跳过 **`STOP GATE 5`**——亲自看一遍存盘的「方程↔`file:line` 对照」与「6 列库函数行为表」，才是真正的科研底气。
+3. **你自己的眼睛永远是最后一道防线**：在 `gate.py lock` 锁死 SHA-256 之前花几分钟逐行核对 `tests/test_physics.py`（顺手在 `.physgate_local/holdout/` 留 1–2 个不给 AI 看的私密算例）。千万别跳过 **`STOP GATE 5`**——亲自看一遍存盘的「方程↔`file:line` 对照」与「7 列库函数行为表」，才是真正的科研底气。
 4. **零额外订阅费也能开多家族盲算，欢迎共建领域包**：主 AI 之外，配合 **DeepSeek**、**MiniMax**、**Qwen**（通过 `cc-switch`）或 **OpenCode 内置免费异构模型**（`opencode/*-free`）即可零成本搭起跨家族考场；如果你的研究方向也总遇到 AI 反复踩的经典坑，欢迎随时提 PR（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）分享给同行。
 
 ---

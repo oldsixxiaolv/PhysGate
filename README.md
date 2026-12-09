@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.8.0](https://img.shields.io/badge/Release-v0.8.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.8.0)
+[![Release: v0.9.0](https://img.shields.io/badge/Release-v0.9.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.9.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI & Desktop: /physgate-*](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -38,8 +38,10 @@
 ## Quick Install
 
 ```bash
-npx skills@latest add oldsixxiaolv/PhysGate -a claude-code -a antigravity -a codex -y
+npx skills@latest add oldsixxiaolv/PhysGate -g -a claude-code -a antigravity -a codex -y
 ```
+
+> Requires **Python 3** (and `pytest` for running locked physics tests: `pip install pytest numpy`).
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
@@ -60,11 +62,14 @@ done
 ```
 
 ```powershell
+git clone https://github.com/oldsixxiaolv/PhysGate.git "$HOME\Developer\PhysGate"
 New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills" | Out-Null
 foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audit","physgate-packs") {
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.claude\skills\$s"
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.gemini\config\skills\$s"
-  Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" "$HOME\.agents\skills\$s"
+  foreach ($root in "$HOME\.claude\skills", "$HOME\.gemini\config\skills", "$HOME\.agents\skills") {
+    $dst = Join-Path $root $s
+    if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+    Copy-Item -Recurse -Force "$HOME\Developer\PhysGate\skills\$s" $dst
+  }
 }
 ```
 
@@ -89,14 +94,15 @@ Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex
 | **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Anytime | Run [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) or [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), or manually distill verified pitfalls from your work into a local or PR `.pack.md` ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | **`EQUATION_CHECK.md`** or portable `.pack.md` |
 
 - **Solvers never grade themselves**: By default (`/physgate-audit`), a blank Sub-Agent with zero chat history injects fake bugs and authors tricky test cases. Optionally, enable **Multi-Family Mode** so other AI families solve `SPEC.md` blindly in parallel (`gate.py` blocks them from seeing your solver) while a separate neutral examiner compares them head-to-head. *(Confidential Mode stops at **`STOP GATE 4`** before calling any external AI.)*
-- **You decide every rollback**: Nothing loops automatically—if a fix is simple and passes `pytest`, move straight forward; if you want a fresh re-audit or upstream edit, tell PhysGate to roll back.
+- **You decide every rollback**: Nothing loops automatically—if a fix is simple and passes `gate.py verify` + `pytest`, move straight forward; if you want a fresh re-audit or upstream edit, tell PhysGate to roll back.
+- **See a real end-to-end worked example**: Inspect [`examples/grey-slab/`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md) (`DESIGN.md`, `SPEC.md`, locked `tests/test_physics.py`, `src/radiative_slab.py`, and `AUDIT_REPORT.md` with swapped-solver mutation diffs and Stage 7 closure).
 
 ---
 
 ## Protocol Blueprint (7 Stages · 5 Stop Gates)
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.8.0 7-Stage Protocol & 5 Human Stop Gates" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.9.0 7-Stage Protocol & 5 Human Stop Gates" />
 </p>
 
 ---
@@ -107,7 +113,7 @@ PhysGate was built for researchers and students who already know their equations
 
 1. **One paper folder, many isolated small tasks**: Open your paper folder, run `/physgate-init` once to mute unrelated skills from interrupting, and use `/physgate-design` to spin up an isolated `physgate/<task>/` for each readable physics module—keeping your paper's `src/` and `data/` untouched and ensuring sibling tasks never overwrite each other or leak units/assumptions.
 2. **Grow an AI that truly learns your field over time**: PhysGate will **never** silently record casual chat or carry stale assumptions across papers. Instead, through long-term work with PhysGate, as you manually distill verified pitfalls, analytical limits, and conventions from your research into your local pack library via `/physgate-packs`, your AI genuinely learns your discipline and ongoing research direction—remembering only the real physics you personally approved.
-3. **Your own eyes are still the final gate**: Spend a few minutes auditing `tests/test_physics.py` before locking its SHA-256 (and optionally keep 1–2 unseen edge tests in `.physgate_local/holdout/`). Never skip **`STOP GATE 5`**—reading the saved Equation $\leftrightarrow$ `file:line` map and 6-column library table is what turns "tests passed" into real scientific confidence.
+3. **Your own eyes are still the final gate**: Spend a few minutes auditing `tests/test_physics.py` before locking its SHA-256 (and optionally keep 1–2 unseen edge tests in `.physgate_local/holdout/`). Never skip **`STOP GATE 5`**—reading the saved Equation $\leftrightarrow$ `file:line` map and 7-column library table is what turns "tests passed" into real scientific confidence.
 4. **No paid extra subscriptions needed for Multi-Family audits**: Pair your main assistant with **DeepSeek**, **MiniMax**, **Qwen** (via `cc-switch`), or **OpenCode's free models** (`opencode/*-free`) at zero extra cost—and if AI keeps tripping over classic traps in *your* branch of physics, feel free to open a PR ([`CONTRIBUTING.md`](./CONTRIBUTING.md)) so fellow researchers don't hit the same bug twice.
 
 ---
