@@ -327,12 +327,12 @@ def build_hero_svg() -> str:
 
 
 def build_workflow_svg() -> str:
-    """Visual 3 (How to Use Cheat Sheet): Ultra-clean 4-command cards — zero stage/jargon clutter."""
+    """Visual 3 (How to Use Cheat Sheet): Top paper-init bar + 4 core task cards — clean 5-command hierarchy."""
     connectors = "".join(
-        f'<g transform="translate({cx}, 182)"><line x1="-6" y1="0" x2="10" y2="0" stroke="{col}" stroke-width="2.2"/><circle cx="2" cy="0" r="4.5" fill="{col}" class="{cls}"/></g>'
+        f'<g transform="translate({cx}, 250)"><line x1="-6" y1="0" x2="10" y2="0" stroke="{col}" stroke-width="2.2"/><circle cx="2" cy="0" r="4.5" fill="{col}" class="{cls}"/></g>'
         for cx, col, cls in [(314, "#38BDF8", "orb-1"), (620, "#A78BFA", "orb-2"), (926, "#22C55E", "orb-3")]
     )
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 378" width="100%" role="img" aria-label="PhysGate 4 Instant Commands Cheat Sheet">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 446" width="100%" role="img" aria-label="PhysGate 5 Instant Commands Cheat Sheet">
   <defs>
     <linearGradient id="wfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#080D1A"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
     {brand_logo_defs("w")}
@@ -352,15 +352,27 @@ def build_workflow_svg() -> str:
       @keyframes hopOrb {{ 0%, 100% {{ transform: translateX(-6px); opacity: 0.35; }} 50% {{ transform: translateX(6px); opacity: 1; }} }}
     </style>
   </defs>
-  <rect x="2" y="2" width="1236" height="374" rx="22" fill="url(#wfBg)" stroke="#23324C" stroke-width="1.5"/>
+  <rect x="2" y="2" width="1236" height="442" rx="22" fill="url(#wfBg)" stroke="#23324C" stroke-width="1.5"/>
+
+  <!-- Top Bar: /physgate-init (Paper Workspace Setup) -->
+  <g transform="translate(22, 20)">
+    <rect x="0" y="0" width="1196" height="56" rx="14" fill="#0E1B30" stroke="#14B8A6" stroke-opacity="0.72" stroke-width="1.5"/>
+    <rect x="14" y="16" width="126" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.8"/>
+    <text x="77" y="32" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-init</text>
+    <text x="156" y="33" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.0" font-weight="800">Paper Workspace Init</text>
+    <text x="336" y="33" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Language + Beginner Guide · Default-mute other skills · Isolated physgate/&lt;task&gt;/</text>
+    <rect x="974" y="13" width="208" height="30" rx="9" fill="#0A2619" stroke="#14B8A6" stroke-opacity="0.55"/>
+    {render_status_badge(True, 984, 19, 18)}
+    <text x="1008" y="32" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.8" font-weight="700">1 Paper -&gt; N Tasks</text>
+  </g>
 
   <!-- Card 1: /physgate-design -->
-  <g transform="translate(22, 24)">
+  <g transform="translate(22, 92)">
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#38BDF8" stroke-opacity="0.62" stroke-width="1.5"/>
     <rect x="16" y="16" width="144" height="24" rx="12" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.72"/>
     <text x="88" y="32" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-design</text>
     <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Align Physics</text>
-    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">AI asks Tech + Plain Q&amp;A. You rule.</text>
+    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">New/resume task · Tech + Plain Q&amp;A.</text>
 
     <rect x="14" y="108" width="254" height="108" rx="12" fill="#132038" stroke="#38BDF8" stroke-opacity="0.35"/>
     {render_sprite("human", 28, 128, scale=4.4, anim_cls="wbob-1")}
@@ -378,7 +390,7 @@ def build_workflow_svg() -> str:
   {connectors}
 
   <!-- Card 2: /physgate-build -->
-  <g transform="translate(328, 24)">
+  <g transform="translate(328, 92)">
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#F97316" stroke-opacity="0.62" stroke-width="1.5"/>
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#331A0C" stroke="#F97316" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-build</text>
@@ -401,7 +413,7 @@ def build_workflow_svg() -> str:
   </g>
 
   <!-- Card 3: /physgate-audit -->
-  <g transform="translate(634, 24)">
+  <g transform="translate(634, 92)">
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#A78BFA" stroke-opacity="0.65" stroke-width="1.5"/>
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#231642" stroke="#A78BFA" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-audit</text>
@@ -420,7 +432,7 @@ def build_workflow_svg() -> str:
   </g>
 
   <!-- Card 4: /physgate-packs -->
-  <g transform="translate(940, 24)">
+  <g transform="translate(940, 92)">
     <rect x="0" y="0" width="278" height="282" rx="18" fill="#101A2E" stroke="#22C55E" stroke-opacity="0.65" stroke-width="1.5"/>
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-packs</text>
@@ -443,10 +455,10 @@ def build_workflow_svg() -> str:
   </g>
 
   <!-- Crisp 1-line trigger footer -->
-  <g transform="translate(22, 322)">
+  <g transform="translate(22, 390)">
     <rect x="0" y="0" width="1196" height="36" rx="11" fill="#0C2238" stroke="#38BDF8" stroke-opacity="0.6"/>
     {render_icon("bolt", 16, 10, "#38BDF8", 16)}
-    <text x="42" y="22.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.6" font-weight="700">Type /physgate  -&gt;  pick with ↑/↓ + Enter  (add 'c' for Confidential Mode · e.g. /physgate-build c)</text>
+    <text x="42" y="22.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.6" font-weight="700">Type /physgate  -&gt;  5 commands pop up (↑/↓ + Enter)  ·  add 'c' for Confidential Mode (or set once in /physgate-init)</text>
   </g>
 </svg>'''
 
@@ -524,7 +536,7 @@ def build_protocol_flowchart_svg() -> str:
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.7.3 End-to-End 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.8.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -538,7 +550,7 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== CLEAN HEADER ==================== -->
   <rect x="36" y="20" width="166" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
-  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.7.3</text>
+  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.8.0</text>
   <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="25.0" font-weight="800">7-Stage Protocol &amp; 5 Human Stop Gates</text>
   <g transform="translate(706, 48)">{legends}</g>
   <line x1="36" y1="94" x2="1244" y2="94" stroke="url(#pfHeaderLine)" stroke-width="1.6"/>

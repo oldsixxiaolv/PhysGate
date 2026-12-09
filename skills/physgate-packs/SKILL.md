@@ -23,7 +23,7 @@ Run `python3 ../physgate-build/scripts/gate.py packs` (relative to this skill di
    - For `kind: "utility"` (e.g., `general/equation-xray.pack.md`), `Read` and execute it directly.
    - For `kind: "constraint-pack"` (e.g., `atmosphere/atmospheric-physics.pack.md`), load it and ask whether to continue with `/physgate-design`, `/physgate-build`, or `/physgate-audit`.
 2. **`[2] Generate a New Pack From Recurring Subfield Pitfalls`**:
-   - Ask 2–4 open questions (`🛑 GATE P1`) capturing kebab-case `<topic>/<slug>`, silent AI failure modes, analytical limits, conservation laws, and library traps.
+   - Ask 2–4 open questions (`🛑 GATE P1`) capturing kebab-case `<topic>/<slug>`, silent AI failure modes, analytical limits, conservation laws, and library traps—or, **when explicitly requested by the researcher**, distill general domain-level pitfalls from an already-approved `DESIGN.md` / `AUDIT_REPORT.md` in the current paper (stripping paper-specific units, datasets, and private paths; never auto-extracted silently).
    - Draft a **100% self-contained** `.pack.md` (zero relative `../` links, zero private data/paths) and ask the researcher to audit every formula (`🛑 GATE P2`).
    - Ask where to save (`🛑 GATE P3`): **`[1]` Keep Privately** (save to `user_packs_dir` from `gate.py packs` or `.physgate_local/domain_packs/`) OR **`[2]` Save to Repo for PR** (`skills/physgate-packs/domain-packs/<topic>/<slug>.pack.md`).
    - Run `python3 ../physgate-build/scripts/gate.py packs --validate <saved_path>` and confirm `status: "ok"`.

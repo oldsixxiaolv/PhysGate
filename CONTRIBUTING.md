@@ -1,6 +1,6 @@
 # Contributing to PhysGate
 
-PhysGate pairs **four instant domain-neutral slash commands** (`/physgate-design`, `/physgate-build`, `/physgate-audit`, `/physgate-packs`) backed by [`gate.py`](./skills/physgate-build/scripts/gate.py) with a community-extensible library of **Domain & Topic Packs** ([`skills/physgate-packs/domain-packs/`](./skills/physgate-packs/SKILL.md)), currently shipping [`general/equation-xray.pack.md`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) and [`atmosphere/atmospheric-physics.pack.md`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md).
+PhysGate pairs **five instant domain-neutral slash commands** (`/physgate-init`, `/physgate-design`, `/physgate-build`, `/physgate-audit`, `/physgate-packs`) backed by [`gate.py`](./skills/physgate-build/scripts/gate.py) with a community-extensible library of **Domain & Topic Packs** ([`skills/physgate-packs/domain-packs/`](./skills/physgate-packs/SKILL.md)), currently shipping [`general/equation-xray.pack.md`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) and [`atmosphere/atmospheric-physics.pack.md`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md).
 
 ## Ways to Contribute
 

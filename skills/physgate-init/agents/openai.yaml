@@ -1,0 +1,7 @@
+interface:
+  display_name: "PhysGate Init (Paper Workspace)"
+  short_description: "Init paper workspace (lang, guide, default-mute other skills) & manage isolated tasks"
+  default_prompt: "Use $physgate-init to initialize this paper workspace with quiet-focus guardrails or manage isolated physics tasks."
+
+policy:
+  allow_implicit_invocation: false
