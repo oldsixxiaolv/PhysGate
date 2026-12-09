@@ -19,15 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate manifests, 4 instant skills, live gate.py unit tests, packs, links & SVGs
+      - name: Validate manifests, 5 instant skills, live gate.py unit tests, packs, links & SVGs
         run: |
           python3 - <<'PY'
           import json, pathlib, re, subprocess, tempfile, xml.etree.ElementTree as ET
 
           root = pathlib.Path(".").resolve()
-          expected_skills = ["physgate-audit", "physgate-build", "physgate-design", "physgate-packs"]
+          expected_skills = ["physgate-audit", "physgate-build", "physgate-design", "physgate-init", "physgate-packs"]
 
-          # 1. Manifest JSON validity, 4-skill registration & version parity
+          # 1. Manifest JSON validity, 5-skill registration & version parity
           cl = json.loads((root / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
           mk = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
           cx = json.loads((root / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
@@ -39,7 +39,7 @@ jobs:
           for rel in ("README.md", "README_CN.md", "assets/protocol_flowchart.svg"):
               assert f"v{ver}" in (root / rel).read_text(encoding="utf-8"), f"Missing v{ver} in {rel}"
 
-          # 2. Manual-only guardrails & sibling link integrity across all 4 skills
+          # 2. Manual-only guardrails & sibling link integrity across all 5 skills
           link_re = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
           skills_root = (root / "skills").resolve()
           for s in expected_skills:
@@ -84,7 +84,7 @@ jobs:
               (proj / "SPEC.md").write_text("# SPEC\n", encoding="utf-8")
               (proj / "solver.py").write_text("x = 1\n", encoding="utf-8")
 
-              # Lock -> verify OK -> mutate 1 byte -> verify MUST FAIL!
+              # Standalone backward-compat: Lock -> verify OK -> mutate 1 byte -> verify MUST FAIL!
               subprocess.run(["python3", str(gate), "lock", "tests/test_physics.py", "--project", str(proj)], check=True, capture_output=True)
               subprocess.run(["python3", str(gate), "verify", "--project", str(proj)], check=True, capture_output=True)
               tfile.write_text("def test_ok():\n    assert 1 + 1 == 3\n", encoding="utf-8")
@@ -97,6 +97,52 @@ jobs:
               r_ok = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(proj), "SPEC.md", "tests/test_physics.py"], check=True, capture_output=True, text=True)
               st = json.loads(r_ok.stdout)
               assert len(st["manifest"]) == 2 and pathlib.Path(st["stage_dir"]).is_dir()
+
+          # Paper workspace init (idempotent guardrail append), per-task progress & isolated locks!
+          with tempfile.TemporaryDirectory() as td2:
+              paper = pathlib.Path(td2)
+              (paper / "AGENTS.md").write_text("# Existing Paper Rules\nKeep user rule intact.\n", encoding="utf-8")
+              subprocess.run(["python3", str(gate), "init", "--lang", "zh", "--level", "beginner", "--mode", "open", "--project", str(paper)], check=True, capture_output=True)
+              # Re-run init to verify idempotent update & zero duplication of user rules
+              subprocess.run(["python3", str(gate), "init", "--lang", "en", "--level", "experienced", "--mode", "confidential", "--project", str(paper)], check=True, capture_output=True)
+              ag = (paper / "AGENTS.md").read_text(encoding="utf-8")
+              assert "Keep user rule intact." in ag and ag.count("<!-- PHYSGATE:START -->") == 1 and "Mode=`confidential`" in ag
+              assert (paper / "CLAUDE.md").is_file() and (paper / "GEMINI.md").is_file()
+
+              # Create two isolated tasks inside one paper and verify progress stages + non-overlapping locks
+              subprocess.run(["python3", str(gate), "task", "new", "radiation-slab", "--project", str(paper)], check=True, capture_output=True)
+              subprocess.run(["python3", str(gate), "task", "new", "boundary-layer", "--project", str(paper)], check=True, capture_output=True)
+
+              t1 = paper / "physgate/radiation-slab"
+              t2 = paper / "physgate/boundary-layer"
+              (t1 / "DESIGN.md").write_text("# D1\n", encoding="utf-8")
+              (t1 / "SPEC.md").write_text("# S1\n", encoding="utf-8")
+              (t1 / "tests/test_physics.py").write_text("def test_r(): assert True\n", encoding="utf-8")
+              (t1 / "AUDIT_REPORT.md").write_text("# Audit\n## 5. Stage 7 (STOP GATE 5)\n", encoding="utf-8")
+              subprocess.run(["python3", str(gate), "lock", "physgate/radiation-slab/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
+
+              (t2 / "DESIGN.md").write_text("# D2\n", encoding="utf-8")
+              (t2 / "SPEC.md").write_text("# S2\n", encoding="utf-8")
+              (t2 / "tests/test_physics.py").write_text("def test_b(): assert True\n", encoding="utf-8")
+              subprocess.run(["python3", str(gate), "lock", "physgate/boundary-layer/tests/test_physics.py", "--project", str(paper)], check=True, capture_output=True)
+
+              tl = json.loads(subprocess.run(["python3", str(gate), "task", "list", "--project", str(paper)], check=True, capture_output=True, text=True).stdout)
+              stages = {item["slug"]: item["stage"] for item in tl["tasks"]}
+              assert tl["active_task"] == "boundary-layer" and stages == {"boundary-layer": "locked", "radiation-slab": "closed"}, tl
+
+              # Mutating task 2 MUST fail task 2 verify while task 1 remains intact!
+              (t2 / "tests/test_physics.py").write_text("def test_b(): assert False\n", encoding="utf-8")
+              r_v1 = subprocess.run(["python3", str(gate), "verify", "--task", "radiation-slab", "--project", str(paper)], capture_output=True, text=True)
+              r_v2 = subprocess.run(["python3", str(gate), "verify", "--task", "boundary-layer", "--project", str(paper)], capture_output=True, text=True)
+              assert r_v1.returncode == 0 and r_v2.returncode == 1 and "tampered" in r_v2.stdout
+
+              # Blind staging works natively with physgate/<slug>/ paths and still blocks src/solver.py
+              (paper / "src").mkdir()
+              (paper / "src/solver.py").write_text("x = 1\n", encoding="utf-8")
+              r_bl = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(paper), "physgate/radiation-slab/SPEC.md", "physgate/radiation-slab/tests/test_physics.py"], check=True, capture_output=True, text=True)
+              assert len(json.loads(r_bl.stdout)["manifest"]) == 2
+              r_bl_bad = subprocess.run(["python3", str(gate), "stage", "--for", "blind", "--project", str(paper), "physgate/radiation-slab/SPEC.md", "src/solver.py"], capture_output=True, text=True)
+              assert r_bl_bad.returncode == 1 and "Role violation" in r_bl_bad.stdout
 
           # 4. Top-level links, SVG regenerator & XML check, and legacy token ban
           for md in (root / "README.md", root / "README_CN.md", root / "CONTRIBUTING.md"):
@@ -116,5 +162,5 @@ jobs:
               m = forbidden.search(p.read_text(encoding="utf-8"))
               assert m is None, f"Forbidden legacy token {m.group(0)!r} in {p}"
 
-          print(f"CI passed: v{ver}, 4 instant skills, gate.py unit tests, {len(packs)} portable packs, SVGs & links verified.")
+          print(f"CI passed: v{ver}, 5 instant skills, gate.py unit tests (incl. init & per-task locks), {len(packs)} portable packs, SVGs & links verified.")
           PY

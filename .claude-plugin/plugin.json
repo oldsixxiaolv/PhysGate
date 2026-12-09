@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "physgate",
-  "version": "0.7.3",
-  "description": "PhysGate — 4 instant prefix commands (/physgate-design, /physgate-build, /physgate-audit, /physgate-packs) backed by zero-dependency gate.py: human-locked physics tests before coding, decoupled parallel multi-family audit, Stage 7 closure, and portable Domain Packs.",
+  "version": "0.8.0",
+  "description": "PhysGate — 5 instant prefix commands (/physgate-init, /physgate-design, /physgate-build, /physgate-audit, /physgate-packs) backed by zero-dependency gate.py: quiet paper workspaces, isolated per-task SHA-256 test locking, decoupled parallel multi-family audit, Stage 7 closure, and portable Domain Packs.",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
@@ -20,6 +20,7 @@
     "skills"
   ],
   "skills": [
+    "./skills/physgate-init",
     "./skills/physgate-design",
     "./skills/physgate-build",
     "./skills/physgate-audit",

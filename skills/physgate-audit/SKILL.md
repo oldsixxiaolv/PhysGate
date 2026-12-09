@@ -9,7 +9,8 @@ argument-hint: "[optional: c|confidential] [engine1|engine2] [target solver]"
 
 **Goal**: Audit `<solver_module>` + physics tests via **strictly decoupled empirical experiments** (**solvers never write or grade the exam**; a **Neutral Blank Examiner-Clerk** writes Sections `1–3` of `AUDIT_REPORT.md` verbatim), ask the researcher whether Stage 6 fixes need a re-audit, and close at **Stage 7 (`🛑 STOP GATE 5`)** only after human code-reading & private holdout verification.
 
-- **Confidentiality**: Default is Open Research. If `c`/`confidential` or restricted data is active, `Read` [`./references/confidential-mode.md`](./references/confidential-mode.md) first and pass `--confidential` to `gate.py stage`.
+- **Task Scope**: Run `python3 ../physgate-build/scripts/gate.py task list` (relative to this skill directory). In an initialized paper workspace, honor `language` and `mode` (`confidential` auto-applies), automatically continue `active_task` (or let the researcher switch from the progress-annotated list), and scope `SPEC.md`, `AUDIT_REPORT.md`, and `tests/test_*.py` to `<task_root>` = `physgate/<slug>/` while keeping `gate.py stage --project <paper_root>` pointed at the **entire paper root** so Confidential sandboxing blocks the whole paper folder. In standalone folders (`initialized: false`), `<task_root>` = `<project_root>`.
+- **Confidentiality**: Default is Open Research (or `paper.json`'s `mode`). If `c`/`confidential` or restricted data is active, `Read` [`./references/confidential-mode.md`](./references/confidential-mode.md) first and pass `--confidential` to `gate.py stage`.
 - **UI Rule**: Never run blocking shell TTY prompts (`read`, `select`, `fzf`); use clickable choice cards (`ask_question` / `AskUserQuestion`) or numbered Markdown options.
 
 ## 1. Breaker Engine Selection & Mechanical Staging
@@ -20,14 +21,14 @@ argument-hint: "[optional: c|confidential] [engine1|engine2] [target solver]"
 
 ## 2. Stage 5: Strictly Decoupled Empirical Execution
 - **In Engine `[1]`**:
-  - Run `python3 ../physgate-build/scripts/gate.py stage --for examiner SPEC.md <solver_module> tests/test_physics.py [tests/test_adversarial_cases.py]` to build isolated `$STAGE_DIR`.
+  - Run `python3 ../physgate-build/scripts/gate.py stage --for examiner <task_root>/SPEC.md <solver_module> <task_root>/tests/test_physics.py [<task_root>/tests/test_adversarial_cases.py]` to build isolated `$STAGE_DIR`.
   - The host zero-context Sub-Agent executes Steps `5.1`–`5.3` in one pass inside `$STAGE_DIR`.
 - **In Engine `[2]`**:
-  - **Phase 5a (Parallel Blind Solvers Only)**: For each distinct-family external model `i`, run `gate.py stage --for blind [--confidential] SPEC.md tests/test_physics.py [tests/test_adversarial_cases.py]` (`gate.py` mechanically blocks `<solver_module>` from blind staging!). Enforce **`🛑 GATE 4`** if Confidential, then dispatch all Blind Solvers **concurrently in parallel** to output `ref_solver_<i>.py` (**zero exam authoring**).
-  - **Phase 5b (Neutral Blank Examiner-Clerk)**: Stage `<solver_module>` + `ref_solver_1..K.py` + `SPEC.md` + staged tests via `gate.py stage --for examiner [--confidential]` (`🛑 GATE 4` if Confidential + external CLI). Run on a **separate distinct-family stateless CLI** when $\ge 2$ external families exist—or on the **host zero-context Sub-Agent** when only 1 external family exists (or when `<solver_module>` is restricted from external CLIs)—executing:
+  - **Phase 5a (Parallel Blind Solvers Only)**: For each distinct-family external model `i`, run `gate.py stage --for blind [--confidential] <task_root>/SPEC.md <task_root>/tests/test_physics.py [<task_root>/tests/test_adversarial_cases.py]` (`gate.py` mechanically blocks `<solver_module>` from blind staging!). Enforce **`🛑 GATE 4`** if Confidential, then dispatch all Blind Solvers **concurrently in parallel** to output `ref_solver_<i>.py` (**zero exam authoring**).
+  - **Phase 5b (Neutral Blank Examiner-Clerk)**: Stage `<solver_module>` + `ref_solver_1..K.py` + `<task_root>/SPEC.md` + staged tests via `gate.py stage --for examiner [--confidential]` (`🛑 GATE 4` if Confidential + external CLI). Run on a **separate distinct-family stateless CLI** when $\ge 2$ external families exist—or on the **host zero-context Sub-Agent** when only 1 external family exists (or when `<solver_module>` is restricted from external CLIs)—executing:
     1. **Step 5.1 — Mutation Alarm Check**: Inject 3–5 realistic physics bugs into `$STAGE_DIR/mutants/` copies of `<solver_module>` (sign flip, dropped coordinate weight, $2\times$ prefactor, broken BC flux) and run `pytest` (`FAILED` = **Killed** ✅; `PASSED` = **Survived** ❌ exposing a missing test).
     2. **Step 5.2 — Tricky Exam & Cross-Solver Check**: Author `exam_tricky_cases.py` (3–5 demanding legal regimes: near-zero bounds, $\lambda \to 0$, $10^6:1$ stiffness, non-uniform grids, sharp pulses), measure invariants, and in Engine `[2]` run `<solver_module>` head-to-head against `ref_solver_1..K.py` (`max |y_main - y_ref_i|`).
-    3. **Step 5.3 — Verbatim `AUDIT_REPORT.md`**: Examiner writes Sections `1–3` to `$STAGE_DIR/AUDIT_REPORT.md`, copied **verbatim** to `<project_root>/AUDIT_REPORT.md` (zero Main AI filtering):
+    3. **Step 5.3 — Verbatim `AUDIT_REPORT.md`**: Examiner writes Sections `1–3` to `$STAGE_DIR/AUDIT_REPORT.md`, copied **verbatim** to `<task_root>/AUDIT_REPORT.md` (zero Main AI filtering):
 
 ```markdown
 # Empirical Breaker Audit Report (`AUDIT_REPORT.md`)

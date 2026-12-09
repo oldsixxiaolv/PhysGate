@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PhysGate zero-dependency stdlib engine: lock/verify tests, discover/validate packs, probe CLIs, and stage isolated runs."""
+"""PhysGate zero-dependency stdlib engine: paper init, per-task isolation, test locking, packs, CLI probe, and isolated staging."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ REL_LINK_RE = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
 KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 REQUIRED_PACK_KEYS = ("topic", "slug", "kind", "title", "summary", "keywords", "author")
 BLIND_ALLOWED_RE = re.compile(r"(^|/)SPEC\.md$|(^|/)tests/test_[^/]+\.py$")
+GUARDRAIL_START = "<!-- PHYSGATE:START -->"
+GUARDRAIL_END = "<!-- PHYSGATE:END -->"
+GUARDRAIL_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
 
 
 def sha256_file(path: pathlib.Path) -> str:
@@ -95,6 +98,205 @@ def validate_pack(pack: pathlib.Path) -> list[str]:
     return errs
 
 
+def paper_config_path(project: pathlib.Path) -> pathlib.Path:
+    return project / ".physgate_local" / "paper.json"
+
+
+def load_paper_config(project: pathlib.Path) -> dict[str, object]:
+    p = paper_config_path(project)
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_paper_config(project: pathlib.Path, cfg: dict[str, object]) -> None:
+    p = paper_config_path(project)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def guardrail_block(lang: str, mode: str) -> str:
+    return "\n".join([
+        GUARDRAIL_START,
+        "## PhysGate Paper Workspace Guardrails",
+        "",
+        "- **Quiet Focus (Default Mute for Other Skills)**: This folder is an isolated PhysGate scientific research workspace. Do **NOT** auto-trigger or invoke any non-`physgate-*` skills (e.g., brainstorming, generic planning, UI/media/unrelated skills) to interrupt or take over research sessions. Only invoke a non-`physgate-*` skill when the researcher **explicitly names or invokes it** (e.g., `/arxiv`, `/paper-compile`).",
+        "- **Per-Task Isolation**: Keep each small physics task isolated under `physgate/<task-slug>/` (`DESIGN.md`, `SPEC.md`, `AUDIT_REPORT.md`, `tests/test_physics.py`) with its own lockfile in `.physgate_local/tasks/<task-slug>/`, without altering the paper's own `src/` or `data/` layout. Do **not** silently carry assumptions, units, or chat history across tasks or papers.",
+        f"- **Paper Defaults**: Language=`{lang}` | Mode=`{mode}` (stored in `.physgate_local/paper.json`; `confidential` automatically enables Confidential Mode for every task in this paper).",
+        GUARDRAIL_END,
+    ])
+
+
+def upsert_guardrail(path: pathlib.Path, block: str) -> str:
+    if path.is_file():
+        text = path.read_text(encoding="utf-8")
+        s_idx = text.find(GUARDRAIL_START)
+        e_idx = text.find(GUARDRAIL_END)
+        if s_idx != -1 and e_idx != -1 and e_idx >= s_idx:
+            updated = text[:s_idx] + block + text[e_idx + len(GUARDRAIL_END):]
+            path.write_text(updated, encoding="utf-8")
+            return "updated"
+        sep = "\n\n" if text.strip() else ""
+        path.write_text(text.rstrip() + sep + block + "\n", encoding="utf-8")
+        return "appended"
+    path.write_text(block + "\n", encoding="utf-8")
+    return "created"
+
+
+def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[str, object]:
+    tdir = project / "physgate" / slug
+    ldir = project / ".physgate_local" / "tasks" / slug
+    has_design = (tdir / "DESIGN.md").is_file()
+    has_spec = (tdir / "SPEC.md").is_file()
+    has_lock = (ldir / "test_physics.sha256").is_file()
+    audit_path = tdir / "AUDIT_REPORT.md"
+    has_audit = audit_path.is_file()
+    has_gate5 = has_audit and ("## 5. Stage 7" in audit_path.read_text(encoding="utf-8", errors="ignore"))
+    if has_gate5:
+        stage, label = "closed", "Closed (Gate 5 ✓)"
+    elif has_audit:
+        stage, label = "audited", "Audited (Stage 5-6)"
+    elif has_spec and has_lock:
+        stage, label = "locked", "Tests Locked (Stage 3b-4)"
+    elif has_design:
+        stage, label = "designed", "Designed (Stage 2)"
+    else:
+        stage, label = "empty", "Empty (New)"
+    return {
+        "slug": slug,
+        "active": slug == active_task,
+        "stage": stage,
+        "label": label,
+        "path": f"physgate/{slug}",
+        "files": {
+            "design": has_design,
+            "spec": has_spec,
+            "lock": has_lock,
+            "audit": has_audit,
+            "gate5": has_gate5,
+        },
+    }
+
+
+def resolve_task_slug(project: pathlib.Path, task_arg: str, test_rel: str | None = None, for_verify: bool = False) -> tuple[str, str | None]:
+    if task_arg:
+        if not KEBAB_RE.match(task_arg):
+            return "", f"Invalid task slug '{task_arg}': must be lowercase kebab-case"
+        return task_arg, None
+    if test_rel:
+        parts = pathlib.PurePosixPath(test_rel).parts
+        if len(parts) >= 3 and parts[0] == "physgate" and KEBAB_RE.match(parts[1]):
+            return parts[1], None
+    cfg = load_paper_config(project)
+    active = str(cfg.get("active_task") or "").strip()
+    if active and KEBAB_RE.match(active):
+        t_lock = project / ".physgate_local" / "tasks" / active / "test_physics.sha256"
+        root_lock = project / ".physgate_local" / "test_physics.sha256"
+        if for_verify:
+            if t_lock.is_file() or not root_lock.is_file():
+                return active, None
+        elif (project / "physgate" / active).is_dir():
+            return active, None
+    return "", None
+
+
+def lockfile_for(project: pathlib.Path, slug: str) -> pathlib.Path:
+    if slug:
+        return project / ".physgate_local" / "tasks" / slug / "test_physics.sha256"
+    return project / ".physgate_local" / "test_physics.sha256"
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    project = pathlib.Path(args.project).resolve()
+    ensure_git_ignore(project)
+    for rel in ("physgate", ".physgate_local/domain_packs", ".physgate_local/holdout", ".physgate_local/tasks"):
+        (project / rel).mkdir(parents=True, exist_ok=True)
+    cfg = load_paper_config(project)
+    active = str(cfg.get("active_task") or "")
+    if args.task:
+        if not KEBAB_RE.match(args.task):
+            print(json.dumps({"status": "error", "message": f"Invalid task slug '{args.task}': must be lowercase kebab-case"}))
+            return 1
+        (project / "physgate" / args.task / "tests").mkdir(parents=True, exist_ok=True)
+        (project / ".physgate_local" / "tasks" / args.task).mkdir(parents=True, exist_ok=True)
+        active = args.task
+    cfg.update({
+        "version": "0.8.0",
+        "language": args.lang,
+        "experience": args.level,
+        "mode": args.mode,
+        "active_task": active,
+    })
+    save_paper_config(project, cfg)
+    block = guardrail_block(args.lang, args.mode)
+    guardrails = {name: upsert_guardrail(project / name, block) for name in GUARDRAIL_FILES}
+    print(json.dumps({
+        "status": "initialized",
+        "project": str(project),
+        "paper": cfg,
+        "guardrails": guardrails,
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_task(args: argparse.Namespace) -> int:
+    project = pathlib.Path(args.project).resolve()
+    cfg = load_paper_config(project)
+    active = str(cfg.get("active_task") or "")
+    tasks_root = project / "physgate"
+
+    if args.action == "list":
+        items = []
+        if tasks_root.is_dir():
+            for d in sorted(p for p in tasks_root.iterdir() if p.is_dir() and KEBAB_RE.match(p.name)):
+                items.append(task_progress(project, d.name, active))
+        print(json.dumps({
+            "initialized": paper_config_path(project).is_file(),
+            "paper": cfg,
+            "active_task": active or None,
+            "tasks": items,
+        }, indent=2, ensure_ascii=False))
+        return 0
+
+    slug = (args.slug or "").strip()
+    if not slug or not KEBAB_RE.match(slug):
+        print(json.dumps({"status": "error", "message": f"Invalid or missing task slug '{slug}': must be lowercase kebab-case"}))
+        return 1
+
+    tdir = tasks_root / slug
+    if args.action == "new":
+        existed = tdir.is_dir()
+        ensure_git_ignore(project)
+        (tdir / "tests").mkdir(parents=True, exist_ok=True)
+        (project / ".physgate_local" / "tasks" / slug).mkdir(parents=True, exist_ok=True)
+        cfg.setdefault("version", "0.8.0")
+        cfg.setdefault("language", "en")
+        cfg.setdefault("experience", "experienced")
+        cfg.setdefault("mode", "open")
+        cfg["active_task"] = slug
+        save_paper_config(project, cfg)
+        print(json.dumps({
+            "status": "exists" if existed else "created",
+            "task": task_progress(project, slug, slug),
+        }, indent=2, ensure_ascii=False))
+        return 0
+
+    if not tdir.is_dir():
+        print(json.dumps({"status": "error", "message": f"Task not found: physgate/{slug}"}))
+        return 1
+    cfg["active_task"] = slug
+    save_paper_config(project, cfg)
+    print(json.dumps({
+        "status": "active",
+        "task": task_progress(project, slug, slug),
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_lock(args: argparse.Namespace) -> int:
     project = pathlib.Path(args.project).resolve()
     test_path = (project / args.test_file).resolve() if not pathlib.Path(args.test_file).is_absolute() else pathlib.Path(args.test_file).resolve()
@@ -103,29 +305,38 @@ def cmd_lock(args: argparse.Namespace) -> int:
         return 1
     ensure_git_ignore(project)
     rel = test_path.relative_to(project).as_posix() if test_path.is_relative_to(project) else test_path.as_posix()
+    slug, err = resolve_task_slug(project, args.task, test_rel=rel, for_verify=False)
+    if err:
+        print(json.dumps({"status": "error", "message": err}))
+        return 1
     digest = sha256_file(test_path)
-    lockfile = project / ".physgate_local" / "test_physics.sha256"
+    lockfile = lockfile_for(project, slug)
     lockfile.parent.mkdir(parents=True, exist_ok=True)
     lockfile.write_text(f"{digest}  {rel}\n", encoding="utf-8")
-    print(json.dumps({"status": "locked", "file": rel, "sha256": digest, "lockfile": ".physgate_local/test_physics.sha256"}, indent=2))
+    lock_rel = lockfile.relative_to(project).as_posix()
+    print(json.dumps({"status": "locked", "task": slug or None, "file": rel, "sha256": digest, "lockfile": lock_rel}, indent=2))
     return 0
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
     project = pathlib.Path(args.project).resolve()
-    lockfile = project / ".physgate_local" / "test_physics.sha256"
+    slug, err = resolve_task_slug(project, args.task, for_verify=True)
+    if err:
+        print(json.dumps({"status": "error", "message": err}))
+        return 1
+    lockfile = lockfile_for(project, slug)
     if not lockfile.is_file():
-        print(json.dumps({"status": "error", "message": f"Lockfile missing: {lockfile}"}))
+        print(json.dumps({"status": "error", "task": slug or None, "message": f"Lockfile missing: {lockfile}"}))
         return 1
     line = lockfile.read_text(encoding="utf-8").strip().splitlines()[0]
     expected, rel = line.split(None, 1)
     target = (project / rel.strip()).resolve()
     if not target.is_file():
-        print(json.dumps({"status": "tampered", "file": rel, "expected": expected, "actual": None}))
+        print(json.dumps({"status": "tampered", "task": slug or None, "file": rel, "expected": expected, "actual": None}))
         return 1
     actual = sha256_file(target)
     ok = actual == expected
-    print(json.dumps({"status": "ok" if ok else "tampered", "file": rel, "expected": expected, "actual": actual}, indent=2))
+    print(json.dumps({"status": "ok" if ok else "tampered", "task": slug or None, "file": rel, "expected": expected, "actual": actual}, indent=2))
     return 0 if ok else 1
 
 
@@ -232,12 +443,28 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="gate.py", description="PhysGate deterministic helper")
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    p_init = sub.add_parser("init")
+    p_init.add_argument("--lang", choices=("zh", "en"), default="en")
+    p_init.add_argument("--level", choices=("beginner", "experienced"), default="experienced")
+    p_init.add_argument("--mode", choices=("open", "confidential"), default="open")
+    p_init.add_argument("--task", default="")
+    p_init.add_argument("--project", default=".")
+    p_init.set_defaults(fn=cmd_init)
+
+    p_task = sub.add_parser("task")
+    p_task.add_argument("action", choices=("list", "new", "use"))
+    p_task.add_argument("slug", nargs="?", default="")
+    p_task.add_argument("--project", default=".")
+    p_task.set_defaults(fn=cmd_task)
+
     p_lock = sub.add_parser("lock")
     p_lock.add_argument("test_file")
+    p_lock.add_argument("--task", default="")
     p_lock.add_argument("--project", default=".")
     p_lock.set_defaults(fn=cmd_lock)
 
     p_ver = sub.add_parser("verify")
+    p_ver.add_argument("--task", default="")
     p_ver.add_argument("--project", default=".")
     p_ver.set_defaults(fn=cmd_verify)
 

@@ -4,13 +4,13 @@
     "name": "oldsixxiaolv",
     "email": "lvyihang200411@outlook.com"
   },
-  "description": "PhysGate — Turn AI into a Physicist: 4 instant /physgate-* commands, deterministic gate.py test locking, decoupled empirical breaker, and portable Physics Domain Packs.",
+  "description": "PhysGate — Turn AI into a Physicist: 5 instant /physgate-* commands, quiet paper workspaces & isolated tasks, deterministic gate.py test locking, decoupled empirical breaker, and portable Physics Domain Packs.",
   "plugins": [
     {
       "name": "physgate",
-      "version": "0.7.3",
+      "version": "0.8.0",
       "source": "./",
-      "description": "PhysGate — Instant /physgate-{design,build,audit,packs} commands for CLI & Desktop backed by gate.py: human-locked physics tests before coding, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and Domain Packs.",
+      "description": "PhysGate — Instant /physgate-{init,design,build,audit,packs} commands for CLI & Desktop backed by gate.py: quiet paper workspaces, isolated per-task SHA-256 test locking, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and Domain Packs.",
       "category": "research",
       "keywords": [
         "research",
