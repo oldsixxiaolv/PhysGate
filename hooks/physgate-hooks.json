@@ -1,0 +1,28 @@
+{
+  "description": "PhysGate runtime PreToolUse & Stop guardrails: block edits to SHA-256 locked physics tests, block reading .physgate_local/holdout/ and withheld confidential files, block direct Human-Confirmed: YES edits, block close-gate5/bypass flags, and verify workspace integrity on Stop.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob|Bash|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/physgate_hook.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/physgate_hook.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

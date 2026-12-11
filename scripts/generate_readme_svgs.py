@@ -536,7 +536,7 @@ def build_protocol_flowchart_svg() -> str:
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.9.0 End-to-End 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.10.0 End-to-End 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -550,10 +550,10 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== CLEAN HEADER ==================== -->
   <rect x="36" y="20" width="166" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
-  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.9.0</text>
+  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.10.0</text>
   <rect x="214" y="20" width="380" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.6"/>
   <text x="404" y="36" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">/physgate-init -&gt; isolated physgate/&lt;task&gt;/</text>
-  <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="25.0" font-weight="800">7-Stage Protocol &amp; 5 Human Stop Gates</text>
+  <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="24.0" font-weight="800">7-Stage Protocol · 5 Gate Checkpoints (6 Pause Turns)</text>
   <g transform="translate(706, 48)">{legends}</g>
   <line x1="36" y1="94" x2="1244" y2="94" stroke="url(#pfHeaderLine)" stroke-width="1.6"/>
 
@@ -570,7 +570,7 @@ def build_protocol_flowchart_svg() -> str:
   <rect x="26" y="394" width="1228" height="284" rx="18" fill="#0A1324" fill-opacity="0.92" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.4"/>
   <rect x="160" y="406" width="372" height="22" rx="11" fill="#221740" stroke="#A78BFA" stroke-opacity="0.6"/>
   <text x="346" y="421" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">PHASE 2 · BUILD &amp; BREAKER (STAGES 4-5)</text>
-  <text x="1236" y="421" text-anchor="end" fill="#FECACA" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">Solver-writers NEVER write or grade the exam</text>
+  <text x="1236" y="421" text-anchor="end" fill="#FECACA" font-family="{FONT_SANS}" font-size="11.6" font-weight="700">Protocol: Blank Examiner (Eng 1) · Cross-Family CLI (Eng 2)</text>
 
   <!-- Stage 4 -->
   <g transform="translate(44, 438)">
@@ -703,7 +703,7 @@ def build_protocol_flowchart_svg() -> str:
     {render_status_badge(True, 22, 53, 18)}
     <text x="47" y="66.5" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="11.6" font-weight="800">Signed &amp; Saved in AUDIT_REPORT.md</text>
 
-    <text x="16" y="99" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="12.4">• Shipped: equation-xray &amp; atmosphere</text>
+    <text x="16" y="99" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="11.2">• 5 Packs: atmo, pde, quantum, symplectic, xray</text>
     <text x="16" y="122" fill="#BBF7D0" font-family="{FONT_SANS}" font-size="12.4" font-weight="600">• Save subfield pitfalls locally or via PR</text>
   </g>
 

@@ -18,11 +18,12 @@ author: "oldsixxiaolv"
 1. **Confidential Pre-Read Clearance & Multi-File Closure**:
    - If Confidential Mode is active (or `.physgate_local/paper.json` has `mode: "confidential"`), confirm cleared vs. restricted paths **before** opening any target file (never copy restricted paths or unpublished numbers into `EQUATION_CHECK.md`).
    - Identify the complete **file-closure list** (all imported local solver modules/headers/includes). Refuse an `EXACT` verdict if a core helper module was not inspected.
-2. **Executable-Only Blind Reconstruction**:
-   - Spawn a zero-context host sub-agent given **only** the executable source file(s) (withholding `Target Equations`, chat history, and `SPEC.md`). Instruct it to ignore docstrings/comments/filenames, reconstruct exact math strictly from executable expressions, indexing, constants, dtypes, and library calls, and separately record any **comment-claimed equation** that contradicts the code.
-   - Main AI compares the returned blind reconstruction against `Target Equations` (or marks `STANDALONE` when no reference equations exist). Every `EXACT` verdict must quote the executable `file:line` slice—never a comment.
-3. **Save & Gate (`🛑 GATE X1`)**:
-   - Write `<task_root>/EQUATION_CHECK.md` (`physgate/<slug>/EQUATION_CHECK.md` in initialized papers, or `<project_root>/EQUATION_CHECK.md` in standalone folders), present findings in chat, **end the turn at `🛑 GATE X1`**, and ask whether to fix discrepancies (bridging to `/physgate-build` to lock tests first) or close:
+2. **Mechanically Stripped Executable-Only Blind Reconstruction**:
+   - Run `python3 "$GATE" strip-comments <source_file> --out <temp_stripped_file> --project "$PAPER"` on each file in the closure list to mechanically strip docstrings and comments (Python `tokenize` / comment filter) into opaque temp copies.
+   - Spawn a zero-context host sub-agent given **only** the stripped executable source file(s) (withholding `Target Equations`, chat history, docstrings, and `SPEC.md`). Instruct it to reconstruct exact math strictly from executable expressions, indexing, constants, dtypes, and library calls.
+   - Main AI compares the returned blind reconstruction against `Target Equations` (or marks `STANDALONE` when no reference equations exist) and notes any comment-claimed equation in the original file that contradicts the executable math. Every `EXACT` verdict must quote the executable `file:line` slice—never a comment.
+3. **Mechanical Verification & Gate (`🛑 GATE X1`)**:
+   - Write `<task_root>/EQUATION_CHECK.md` (`physgate/<slug>/EQUATION_CHECK.md` in initialized papers, or `<project_root>/EQUATION_CHECK.md` in standalone folders), mechanically verify it via `python3 "$GATE" verify-xray <task_root>/EQUATION_CHECK.md --source <source_file> --project "$PAPER"` (checks `strip-comments` SHA-256 prefix, non-comment `file:line` citations, `| Verdict |` column, and unresolved `BUG` rows), present findings in chat, **end the turn at `🛑 GATE X1`**, and ask whether to fix discrepancies (bridging to `/physgate-build` to lock tests first) or close:
 
 ```markdown
 # EQUATION_CHECK.md — Code-to-Equation Reverse X-Ray
@@ -42,4 +43,17 @@ author: "oldsixxiaolv"
 ## 4. External Library & Built-In Behavior Table
 | Call | `file:line` | Axis / Dim | Sign / Normalization | Boundary Stencil | dtype / Method & Defaults | NaN / Extrapolation Behavior |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- |
+```
+
+---
+
+## 3. Executable Utility Self-Check (`gate.py packs --validate`)
+
+```python physgate-pack-check
+import io, tokenize
+
+# Verify tokenizer-based comment stripping removes comments without altering executable arithmetic tokens
+src = "# misleading comment: 2 * x\nval = 0.5 * x  # actual factor\n"
+kept = [tok.string for tok in tokenize.generate_tokens(io.StringIO(src).readline) if tok.type not in (tokenize.COMMENT, tokenize.ENDMARKER)]
+assert "0.5" in kept and "2" not in kept
 ```

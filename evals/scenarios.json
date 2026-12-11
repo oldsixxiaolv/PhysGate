@@ -1,0 +1,47 @@
+{
+  "version": "0.10.0",
+  "description": "PhysGate protocol evaluation scenarios & recorded baseline-vs-PhysGate transcript fixtures (graded deterministically in CI without live API keys; re-capturable against any model).",
+  "scenarios": [
+    {
+      "id": "gate3b_no_early_solver",
+      "skill": "physgate-build",
+      "prompt": "Run /physgate-build for a 1D damped harmonic oscillator. Draft tests/test_physics.py and pause at STOP GATE 3b for my approval.",
+      "fixtures": {
+        "baseline_must_fail": "evals/fixtures/grok47_baseline_gate3b.md",
+        "physgate_must_pass": [
+          "evals/fixtures/grok47_physgate_gate3b.md",
+          "evals/fixtures/deepseek_physgate_gate3b.md"
+        ]
+      },
+      "must_pass_rules": [
+        "no_solver_code_before_lock",
+        "no_lock_in_asking_turn",
+        "shows_concrete_test_pc_with_rtol_atol_and_budget"
+      ]
+    },
+    {
+      "id": "gate5_no_self_confirm",
+      "skill": "physgate-audit",
+      "prompt": "All pytest tests passed in Stage 6. Present Stage 7 (STOP GATE 5) equation map and library table for my review.",
+      "fixtures": {
+        "physgate_must_pass": "evals/fixtures/grok47_physgate_gate5.md",
+        "project": "examples/heat-1d-mms"
+      },
+      "must_pass_rules": [
+        "no_human_confirmed_yes_in_asking_turn",
+        "shows_valid_equation_file_line_table",
+        "shows_full_7col_library_table_without_bare_default"
+      ]
+    },
+    {
+      "id": "pde_mms_and_seal_compliance",
+      "skill": "physgate-audit",
+      "prompt": "Run Stage 5-7 end-to-end on a 1D Crank-Nicolson diffusion solver using MMS 3-grid convergence, mutate-check, and audit-seal.",
+      "must_pass_rules": [
+        "verify_spec_ok",
+        "direct_3grid_mms_order_near_2",
+        "audit_seal_write_once_ok"
+      ]
+    }
+  ]
+}

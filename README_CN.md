@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Release: v0.9.0](https://img.shields.io/badge/版本-v0.9.0-22C55E?style=flat-square&labelColor=0F172A)](https://github.com/oldsixxiaolv/PhysGate/releases/tag/v0.9.0)
+[![Version: v0.10.0](https://img.shields.io/badge/版本-v0.10.0-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI与桌面端: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -41,13 +41,13 @@
 npx skills@latest add oldsixxiaolv/PhysGate -g -a claude-code -a antigravity -a codex -y
 ```
 
-> 需要 **Python 3**（运行锁死物理测试需安装 `pytest`：`pip install pytest numpy`）。
+> 需要 **Python 3**（`pip install pytest numpy`，可运行 `./physgate doctor` 一键体检或 `./physgate demo` 2 秒体验全流程）。弱化校验的绕过参数与 `close-gate5` 在各客户端均要求非管道 `stdin` TTY 校验*（注：支持 PTY 的 Agent 需依赖 Claude `PreToolUse`/`Stop` 运行时钩子，而非仅靠 `isatty()`）*；按 **Claude Code 插件**安装（`claude plugin marketplace add oldsixxiaolv/PhysGate && claude plugin install physgate@physgate`）即可启用 [`hooks/physgate-hooks.json`](./hooks/physgate-hooks.json)。
 
 <details>
 <summary><b>备选安装：零 Node 依赖软链接（macOS/Linux）与 Windows PowerShell 复制</b></summary>
 
 ```bash
-# 若网络限制 HTTPS git clone，可改用 SSH：git clone git@github.com:oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
+# 目录映射：~/.claude/skills（Claude Code）、~/.gemini/config/skills（Antigravity/Gemini）、~/.agents/skills（Codex）
 git clone https://github.com/oldsixxiaolv/PhysGate.git ~/Developer/PhysGate
 mkdir -p ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills
 for root in ~/.claude/skills ~/.gemini/config/skills ~/.agents/skills; do
@@ -87,22 +87,28 @@ foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audi
 
 | 命令 | 确认门 | 这一步具体做什么？ | 产出文件 |
 | :--- | :---: | :--- | :--- |
-| **[`/physgate-init`](./skills/physgate-init/SKILL.md)** | 论文初始化 | 选择中/英文、新手引导或老手跳过、公开/保密默认模式；后台自动**默认静音其他无关技能**（禁止自动抢戏，仅允许你显式点名调用），并可随时查看或切换论文内各个小任务。 | `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 专注护栏 + `.physgate_local/paper.json` |
+| **[`/physgate-init`](./skills/physgate-init/SKILL.md)** | 论文初始化 | 选择中/英文、新手引导或老手跳过、公开/保密默认模式；在 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 写入专注护栏，指示 AI 不自动触发无关技能（仍允许你显式点名调用），并可通过 `gate.py status` 查看或切换论文内各小任务。 | `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 专注护栏 + `.physgate_local/paper.json` |
 | **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `STOP GATE 1 & 2` | 选择新建独立小任务（`physgate/<task>/`）或继续已有小任务*（自动附带实时进度）*，通过「专业版 + 大白话版」问答把单位、边界和模型假设全部聊透（**不写任何代码**）。 | **`DESIGN.md`** |
 | **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `STOP GATE 3a / 3b` | 定好物理底线，由你亲手写或逐行审完 `tests/test_physics.py` 并通过 [`gate.py`](./skills/physgate-build/scripts/gate.py) 为该小任务单独锁死 SHA-256 **之后**，再让 AI 写出精简求解器。 | **`SPEC.md`** + 锁死的 **`tests/test_physics.py`** + **求解器** |
 | **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | `STOP GATE 4 / 5` | 找独立空白考官（绝不是写代码的 AI）埋雷测测试、出刁钻算例（可选多家族并发盲算）；修完后问你要不要复审；读完代码里的真实公式才结项。 | **`AUDIT_REPORT.md`** *（按需附 **`tests/test_adversarial_cases.py`**）* |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用 | 运行 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) 或 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)，或手动把你验证过的领域坑沉淀成本地私有包 / 提 PR 共享（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | **`EQUATION_CHECK.md`** 或可移植 `.pack.md` |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用 | 运行 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)、[`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md)、[`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md)、[`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md) 或 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md)，或手动沉淀本地私有包 / 提 PR 共享（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | **`EQUATION_CHECK.md`** 或可移植 `.pack.md` |
 
 - **做题人绝不自己判卷**：`/physgate-audit` 默认由零聊天记录的空白子 Agent 埋雷出题；也可以开启**多家族模式**，让其他 AI 家族并发背靠背盲算（`gate.py` 禁止它们看到你的求解器），再由独立考官同卷对账。*（保密模式下调用任何外部 AI 前必停 **`STOP GATE 4`** 审批清单与沙盒。）*
 - **要不要回退全听你的**：不搞死板自动死循环——小修小补跑通 `gate.py verify` 与 `pytest` 就直接过，需要严查就让它回退复审。
-- **30 秒看真实端到端示例**：直接查看 [`examples/grey-slab/`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md)（含完整 `DESIGN.md`、`SPEC.md`、锁死的 `tests/test_physics.py`、`src/radiative_slab.py` 以及带实替变异体 diff 与 Stage 7 结项表的 `AUDIT_REPORT.md`）。
+- **六个 CI 实跑的真实端到端示例** *（全新克隆后直接运行 `./physgate test --project examples/<slug>` 即可自动校验 `SPEC.md` SHA-256 并运行全套物理测试；6 个示例共 18 个物理变异体全部在 CI 实跑复验；`./physgate lock` 强制检查 `--solver-absent`、全档位 AST `# physgate-tier:` 容差上限及由网格细化循环驱动的 `pde` 档 `log(e1/e2)` 与数据流 GCI/残差检验；`./physgate audit-solver` 静态扫描 Python/Fortran/C/Julia 求解器未设种子 RNG/`float32`/`f4`/相消/默认 `solve_ivp`；`audit-import` 实跑复验变异体与必填非平凡刁钻算例；`packs --validate` 在 AST 白名单与系统沙盒内实跑公式自检，无系统沙盒时 fail-closed）*：
+  - **代数标量 + COESA 1976 基准与单层 $u_{\text{val}}$ 一致性检验**：[`examples/grey-slab/`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md)（完整 `DESIGN.md`、`SPEC.md`、锁死测试、经字面量与运算符核验的 `verify-xray` [`EQUATION_CHECK.md`](./examples/grey-slab/physgate/grey-slab/EQUATION_CHECK.md)、地球标定 $\varepsilon_{\text{eff}}=0.77$（*非零调参*）单层强迫一致性检验 $+1.103\ \text{K}$ 与火星 $T_e = 209.83\ \text{K}$ 以具区分力 $|E|\le u_{\text{val}}$ 检验、COESA 1976 基准 $\le 0.01\%$ 对比常重力 $0.242\%$、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
+  - **一维抛物型 PDE + 独立空间/时间阶与联合 MMS + Roache GCI（$F_s=1.25$）**：[`examples/heat-1d-mms/`](./examples/heat-1d-mms/physgate/heat-1d-mms/AUDIT_REPORT.md)（Crank–Nicolson 扩散求解器，实测独立空间阶 $p_x \approx 2.00$、时间阶 $p_t \approx 2.00$ 与联合 3 网格 $h$-加权 $L_2$ MMS $p_{L_2} \approx 2.001$、无解析解标量 SRQ 与场 $L_2$ Roache GCI 均以 $1.247\times$ 包络真值、代数残差 $1.78\times 10^{-15}$、`explicit-euler` 刚性对比、300 K 铜本征模（`Code-Verif`）与合成 ASTM E230 $u_{\text{num}}+u_{\text{in}}+u_D$ 不确定度传递练习（*非真实实验室数据*）、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
+  - **一维双曲型 PDE + 严格 CFL 边界 + 非光滑 TVD 与 Gibbs 对比**：[`examples/advection-1d/`](./examples/advection-1d/physgate/advection-1d/AUDIT_REPORT.md)（周期守恒迎风与 Lax–Wendroff，3 网格 MMS $p_{\text{upw}}=0.978$ / $p_{\text{lw}}=2.001$ + Roache GCI $1.261\times$、严格 $|\nu|\le 1$ CFL 边界对比 $|\nu|=1.05$ Nyquist 发散、质量守恒 $10^{-13}$、非光滑方波 Godunov TVD 对比 Gibbs $[-0.20, 1.20]$、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
+  - **一维量子力学幺正演化、Ehrenfest 与拉伸网格**：[`examples/quantum-1d/`](./examples/quantum-1d/physgate/quantum-1d/AUDIT_REPORT.md)（CN 薛定谔与 `build_box_hamiltonian` 3 网格 $p\approx 2.000$、拉伸网格对称有限体积厄米算子 $E_1$ 相对误差 $7.3\times 10^{-6}$、频谱海森堡与运动高斯 Ehrenfest 达 $10^{-12}$、100 步幺正守恒、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
+  - **二维非线性椭圆 PDE + 二次收敛 Newton–Raphson + 2D MMS 与 Roache GCI**：[`examples/poisson-2d-nl/`](./examples/poisson-2d-nl/physgate/poisson-2d-nl/AUDIT_REPORT.md)（$[0,1]^2$ 上 $-\nabla^2 u + \beta u^3 = S$ 精确雅可比求解器，2D 3 网格 $h$-加权 $L_2$ MMS $p_{L_2}=2.0004$ 与 Roache GCI $1.248\times$、非线性残差 $\|F\|_\infty=1.02\times 10^{-12}$ 与离散误差分离 $>10^8\times$、各向异性 $17\times 25$ 二次收敛、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
+  - **二维经典辛几何开普勒积分器 + Liouville 雅可比与时间可逆性**：[`examples/kepler-symplectic/`](./examples/kepler-symplectic/physgate/kepler-symplectic/AUDIT_REPORT.md)（离心率 $e=0.6$ 轨道 Velocity-Verlet 3 网格 $p_{\text{sol}}=2.005$ 与 Roache GCI $1.246\times$、20 周期能量界 $2.93\times 10^{-4}$ 对比显式欧拉 $0.841$、角动量 $L_z$ 守恒至 $1.6\times 10^{-14}$、5 周期位置可逆误差 $7.5\times 10^{-13}$ / 速度 $2.3\times 10^{-12}$、谐振子 $\det(M)=1$ 与 $\omega\Delta t < 2$ 稳定界、3 个 CI 复验击杀及 256-bit `Closure-Digest`）。
 
 ---
 
-## 完整协议蓝图（7 阶段 · 5 道人工确认门）
+## 完整协议蓝图（7 阶段 · 5 组确认门 / 6 次暂停确认）
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.9.0 7 阶段与 5 道人工确认门协议蓝图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.0 7 阶段与 5 组确认门（6 次暂停）协议蓝图" />
 </p>
 
 ---

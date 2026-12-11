@@ -65,16 +65,16 @@ author: "oldsixxiaolv"
 ```python
 import numpy as np
 
-# Example solver-invoking test template (replace `my_atmosphere` with your live solver module):
+# Live solver-invoking test template (matches `examples/grey-slab/src/atmosphere_column.py`):
 # Constants provenance: dry air Rd=287.05, cv=717.6, cp=Rd+cv=1004.65 J/(kg*K); g=9.80665 m/s^2; sigma=5.670374419e-8 W/(m^2*K^4) (CODATA 2018).
 def test_hydrostatic_column_energy_and_grey_slab_limits():
-    from my_atmosphere import hydrostatic_column_energies, grey_slab_surface_temp
+    from src.atmosphere_column import hydrostatic_column_energies, grey_slab_surface_temp
 
     Rd, cv, cp, g = 287.05, 717.6, 1004.65, 9.80665
     p0, T0 = 101325.0, 280.0
     H = Rd * T0 / g
-    # Truncation tail at z_top = 14*H is exp(-14) ~ 8.3e-7; O(dz^2) trapezoid error at N=20000 is < 1e-7 -> budget rtol=5e-6.
-    z = np.linspace(0.0, 14.0 * H, 20000)
+    # PE truncation tail at z_top = 18*H is (1 + 18)*exp(-18) ~ 2.9e-7; O(dz^2) trapezoid error at N=20000 is ~1e-7 -> budget rtol=5e-6.
+    z = np.linspace(0.0, 18.0 * H, 20000)
     pe_col, ie_col = hydrostatic_column_energies(z, p0=p0, T0=T0)
     assert np.isclose(pe_col / ie_col, Rd / cv, rtol=5e-6, atol=0.0)
     assert np.isclose(pe_col + ie_col, cp * T0 * (p0 / g), rtol=5e-6, atol=0.0)
@@ -112,3 +112,56 @@ def test_hydrostatic_column_energy_and_grey_slab_limits():
 | `(1 - Gamma * z / T0) ** (g / (Rd * Gamma))` | Catastrophic cancellation near $\Gamma \lesssim 10^{-13}\ \text{K/m}$ and domain failure for $\Gamma z \ge T_0$ | Use `np.exp((g / (Rd * Gamma)) * np.log1p(-Gamma * z / T0))` with an explicit $\Gamma = 0$ branch |
 | Forward Euler vs. RK4 Coriolis step | Forward Euler amplifies energy as $1 + (f\Delta t)^2$ per step; RK4 **damps** for $|f\Delta t| \lesssim 2.8$ and blows up beyond $\approx 2.8$ | Use semi-implicit Crank–Nicolson / Boris rotation or verify $|\mathbf{u}|^2$ conservation & stability bound |
 | `metpy.calc` / psychrometric helpers | Strict unit expectations (`degC` vs. `K`, `hPa` vs. `Pa`, mixing ratio $r_v$ vs. specific humidity $q$) | Audit units, $T_v$ formula, and $r_v \leftrightarrow q$ definitions at every function call |
+
+---
+
+## 6. Executable Physics Equation Self-Check (`gate.py packs --validate`)
+
+```python physgate-pack-check
+import math
+
+# 1. Leaky greenhouse: Ts = (2 / (2 - eps))^(1/4) * Te
+sigma = 5.670374419e-8
+te = (1361.0 * (1.0 - 0.30) / (4.0 * sigma)) ** 0.25
+ts_eps0 = ((2.0 / (2.0 - 0.0)) ** 0.25) * te
+ts_eps1 = ((2.0 / (2.0 - 1.0)) ** 0.25) * te
+assert math.isclose(ts_eps0, te, rel_tol=1e-12, abs_tol=1e-12)
+assert math.isclose(ts_eps1, (2.0 ** 0.25) * te, rel_tol=1e-12, abs_tol=1e-12)
+
+# 2. Cancellation-safe hydrostatic lapse limit gamma -> 0 matches isothermal exp(-g z / (Rd T0))
+g, rd, t0, z = 9.80665, 287.05, 288.15, 5000.0
+p_iso = 101325.0 * math.exp(-g * z / (rd * t0))
+gamma_tiny = 1e-12
+p_safe = 101325.0 * math.exp((g / (rd * gamma_tiny)) * math.log1p(-gamma_tiny * z / t0))
+assert math.isclose(p_safe, p_iso, rel_tol=1e-11, abs_tol=1e-11)
+
+# 3. Crank-Nicolson Coriolis Cayley angle & zero work (dv/dt = -2 Omega x v)
+dt, om = 0.2, 1.0
+a = om * dt  # 0.5 * (2 * om) * dt
+u_new, v_new = (1.0 - a * a) / (1.0 + a * a), (-2.0 * a) / (1.0 + a * a)
+assert math.isclose(u_new * u_new + v_new * v_new, 1.0, rel_tol=1e-14, abs_tol=1e-14)
+assert math.isclose(math.atan2(v_new, u_new), -2.0 * math.atan(om * dt), rel_tol=1e-12, abs_tol=1e-12)
+
+# 4. Exact humidity q = rv / (1 + rv) & moist virtual temperature Tv > T for rv > 0
+rv = 0.02
+assert math.isclose(rv / (1.0 + rv), 0.02 / 1.02, rel_tol=1e-14, abs_tol=1e-14)
+assert 300.0 * (1.0 + rv / 0.62198) / (1.0 + rv) > 300.0
+
+# 5. Isothermal hydrostatic column PE / IE == Rd / cv (analytical integral identity)
+cv = 717.6
+h_scale = rd * t0 / g
+pe_exact = (101325.0 / (rd * t0)) * g * (h_scale ** 2)
+ie_exact = (101325.0 / (rd * t0)) * cv * t0 * h_scale
+assert math.isclose(pe_exact / ie_exact, rd / cv, rel_tol=1e-13, abs_tol=1e-13)
+
+# 6. Saturation vapor pressure: ice < liquid below 273.15 K & Clausius-Clapeyron latent-heat slopes at 273.15 K
+es_liq = lambda tc: 611.21 * math.exp((17.67 * tc) / (tc + 243.5))
+es_ice = lambda tc: 611.21 * math.exp((22.587 * tc) / (tc + 273.86))
+assert 0.0 < es_ice(-13.15) < es_liq(-13.15)
+rv_gas, t_tr, lv_0, ls_0 = 461.5, 273.15, 2.501e6, 2.834e6
+dln_liq = (math.log(es_liq(1e-3)) - math.log(es_liq(-1e-3))) / 2e-3
+dln_ice = (math.log(es_ice(1e-3)) - math.log(es_ice(-1e-3))) / 2e-3
+assert math.isclose(dln_liq, lv_0 / (rv_gas * t_tr * t_tr), rel_tol=0.01, abs_tol=1e-6)
+assert math.isclose(dln_ice, ls_0 / (rv_gas * t_tr * t_tr), rel_tol=0.01, abs_tol=1e-6)
+assert math.isclose(dln_ice / dln_liq, ls_0 / lv_0, rel_tol=0.01, abs_tol=1e-6)
+```

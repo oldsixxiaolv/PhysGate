@@ -23,9 +23,9 @@ On the next turn after the researcher answers:
 1. Run `python3 "$GATE" init --lang <zh|en> --level <beginner|experienced> --mode <open|confidential> --project "$PAPER"` synchronously and inspect its JSON output.
    - Note clearly that it creates/updates delimited `<!-- PHYSGATE:START --> ... <!-- PHYSGATE:END -->` quiet-focus guardrails in `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` (preserving existing rules), ensures `.gitignore` excludes `.physgate_local/` and `.worktrees/`, and writes `.physgate_local/paper.json`.
    - If `probe-cli`'s `python_env` shows `pytest` or `numpy` missing, display a 1-line install tip (`pip install pytest numpy`).
-2. **If Beginner (`beginner`)**, display a **1-screen quick-start guide** in the chosen language covering:
+2. **If Beginner (`beginner`)**, run `python3 "$GATE" guide --lang <zh|en>` (also runnable anytime via `./physgate guide --lang <zh|en>`) and display its **1-screen quick-start guide** covering:
    - **Layout & Imports**: Your code stays in `src/` (or paper root); each small task lives in `physgate/<task>/` (`DESIGN.md`, `SPEC.md`, `AUDIT_REPORT.md`, `tests/test_physics.py`) with its own SHA-256 lock, run via `PYTHONPATH="$PAPER" python3 -m pytest -v physgate/<task>/tests/test_physics.py`.
-   - **Core Loop (5 Commands · 5 Stop Gates)**: `/physgate-design` (`GATE 1 & 2`) → `/physgate-build` (`GATE 3a / 3b`: lock SHA-256 tests BEFORE coding) → `/physgate-audit` (`GATE 4 / 5`: independent Blank Examiner + human code reading) → `/physgate-packs` (manual distillation of verified pitfalls).
+   - **Core Loop (5 Commands · 5 Gate Checkpoints / 6 Pause Turns)**: `/physgate-design` (`GATE 1 & 2`) → `/physgate-build` (`GATE 3a / 3b`: lock SHA-256 tests BEFORE coding) → `/physgate-audit` (`GATE 4 / 5`: independent Blank Examiner + human code reading) → `/physgate-packs` (manual distillation of verified pitfalls).
    - **Quiet Focus Active**: Unrelated skills will not auto-interrupt here unless you explicitly invoke them (e.g., `/arxiv`, `/paper-compile`).
 3. **If Experienced (`experienced`)**, skip the tutorial and print a 2-line confirmation (`Paper initialized · Quiet focus active · Mode: <mode>`).
 4. Invite the researcher to run `/physgate-design` (or optionally name Task 1 now via `python3 "$GATE" task new <slug> --project "$PAPER"`).
