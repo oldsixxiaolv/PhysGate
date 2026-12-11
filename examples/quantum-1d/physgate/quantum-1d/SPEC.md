@@ -9,7 +9,7 @@
 - `A-03`: Spectral operators $\hat{T}\psi = \mathcal{F}^{-1}\!\left(\frac{1}{2}k^2\mathcal{F}\psi\right)$ and $\hat{p}\psi = \mathcal{F}^{-1}\!\left(k\mathcal{F}\psi\right)$ with angular wavenumber $k = 2\pi\,\text{fftfreq}(N, \Delta x)$.
 - `A-04`: Free-particle unitary propagator $\psi(t) = \mathcal{F}^{-1}\!\left(e^{-i\frac{1}{2}k^2 t}\mathcal{F}\psi(0)\right)$ obeying Ehrenfest's theorem $\langle x(t)\rangle = x_0 + k_0 t$.
 
-## 2. Approved Physical Conditions (`PC-01..05`)
+## 2. Approved Physical Conditions (`PC-01..07`)
 | ID | Class / Axis | Physical Meaning (Tech + Plain) | Exact Criterion & Setup | Tolerance (`rtol`/`atol` + Budget) | Test Function |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `PC-01` | `Code-Verif` / Hermiticity & Spectrum | $\hat{H}=\hat{H}^\dagger$, harmonic levels $E_0=0.5, E_1=1.5$, continuum norm $=1$ | $x\in[-6,6], N=257, \omega=1$; invalid domain raises `ValueError` | `rtol=1e-3, atol=1e-4` ($O(\Delta x^2)$); norm `1e-12` | `test_pc01_hermiticity_ground_state_and_continuum_norm` |
@@ -18,3 +18,4 @@
 | `PC-04` | `Code-Verif` / 3-Grid Order | Dedicated `build_box_hamiltonian` infinite square well $E_1 = \pi^2/2$ converges at $O(\Delta x^2)$ | $N \in \{33, 65, 129\}, L=1$ | $p_{\text{obs}} \in [1.98, 2.02]$ | `test_pc04_three_grid_box_eigenvalue_order` |
 | `PC-05` | `Code-Verif` / Ehrenfest Group Velocity | Moving free Gaussian wavepacket ($x_0=-4, k_0=2.5, T=2$) obeys $\langle x(T)\rangle = +1.0$ & $\langle p(T)\rangle = 2.5$ | $L=40, N=512, \Delta t=0.05, n_{\text{steps}}=40$ | Norm, $\langle x\rangle$, $\langle p\rangle$ `rtol=1e-12, atol=1e-12` | `test_pc05_moving_gaussian_ehrenfest_group_velocity` |
 | `PC-06` | `Code-Verif` / Stretched-Grid Hermiticity | Similarity-transformed finite-volume kinetic operator on non-uniform cosine-stretched grid ($N=129$) is Hermitian and matches $E_1 = \pi^2/2$ | $x_j = \frac{1}{2}(1-\cos(\pi\xi_j))$ on $[0, 1]$ | $\|H - H^T\|_\infty \le 10^{-13}\|H\|_\infty$; $E_1$ `rtol=1e-3, atol=1e-4` (measured $7.3\times 10^{-6}$) | `test_pc06_stretched_grid_hermitian_box_eigenvalue` |
+| `PC-07` | `Code-Verif` / Curvilinear Coordinate Jacobians | Spherical $r^2\sin\theta$ normalization of Hydrogen $1s$ ($\psi_{1s}=\pi^{-1/2}e^{-r}$) and cylindrical $r$ normalization of 2D Gaussian | Trapezoid quadrature on $r\in[0,25], \theta\in[0,\pi]$; dropping Jacobian fails | `rtol=1e-6, atol=1e-6` with Jacobian; unweighted integral fails | `test_pc07_spherical_and_cylindrical_coordinate_jacobians` |

@@ -9,8 +9,10 @@
 - `A-03`: `integrate_kepler(pos0, vel0, dt, n_steps, mu=1.0, method="verlet")` advances Velocity-Verlet (or Explicit Euler contrast) for `n_steps` and returns `(pos, vel, energies, lzs)`.
 - `A-04`: `harmonic_verlet_step_matrix(omega, dt)` builds the $2\times 2$ symplectic phase-space transfer matrix and raises `ValueError` for $\omega\Delta t \ge 2.0$.
 
-## 2. Locked Physical Acceptance Conditions (`CM-01..05`)
-- `PC-01` (`Code-Verif` + `Soln-Verif`, `pde`): 3-grid refinement ($N_{\text{steps}} \in \{400, 800, 1600\}$) over 1 eccentric orbit ($e = 0.6, T = 2\pi$) yields $p_{\text{obs}} \in [1.95, 2.08]$ and exact-solution-free Roache GCI ($F_s=1.25$) calibrated at $1.15\text{–}1.35\times$ true error.
-- `PC-02` (`Code-Verif`, `pde`): Over 20 orbits ($20{,}000$ steps), Velocity-Verlet bounds $|\Delta H / H_0| \le 5\times 10^{-4}$ ($> 100\times$ tighter than Explicit Euler) and conserves $L_z$ to $\le 10^{-12}$.
-- `PC-03` (`Code-Verif`, `pde`): 5-orbit forward-then-backward integration recovers $(\mathbf{r}_0, \mathbf{v}_0)$ to $\le 10^{-11}$.
-- `PC-04` (`Code-Verif`, `analytical`): Harmonic transfer matrix satisfies $\det(M) = 1$ and $|\lambda_i| = 1$ to $10^{-12}$ for $\omega\Delta t < 2$, raising `ValueError` for $\omega\Delta t \ge 2.0$.
+## 2. Approved Physical Conditions (`PC-01..04`, `CM-01..05`)
+| ID | Class / Axis | Physical Meaning (Tech + Plain) | Exact Criterion & Setup | Tolerance (`rtol`/`atol` + Budget) | Test Function |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `PC-01` | `Code-Verif` + `Soln-Verif` / 3-Grid Order & GCI | 3-grid refinement ($N_{\text{steps}} \in \{400, 800, 1600\}$) over 1 eccentric orbit ($e = 0.6, T = 2\pi$) + Roache GCI ($F_s=1.25$) | Observed $p_1, p_2, p_{\text{sol}} \in [1.95, 2.08]$; GCI/true $\in [1.15, 1.35]$ | Measured $p_{\text{sol}}=2.005$, GCI $1.246\times$ | `test_pc01_kepler_second_order_convergence_and_gci` |
+| `PC-02` | `Code-Verif` / Symplectic Energy & $L_z$ | Over 20 eccentric orbits ($20{,}000$ steps), Velocity-Verlet bounds $|\Delta H/H_0|$ ($>100\times$ tighter than Euler) and conserves $L_z$ | $e = 0.6$, $\Delta t = 2\pi/1000$, Verlet vs. Explicit Euler | $|\Delta H/H_0| \le 5\times 10^{-4}$ (measured $2.93\times 10^{-4}$ vs. $0.841$); $|\Delta L_z| \le 10^{-12}$ | `test_pc02_symplectic_energy_bound_vs_euler_secular_drift` |
+| `PC-03` | `Code-Verif` / Time-Reversibility | Integrating 5 eccentric orbits forward ($+\Delta t$) then backward ($-\Delta t$) recovers $(\mathbf{r}_0, \mathbf{v}_0)$ | $e = 0.6$, $3000$ forward + $3000$ backward steps | $\|\Delta\mathbf{r}\|, \|\Delta\mathbf{v}\| \le 10^{-11}$ (measured $7.5\times 10^{-13}$ / $2.3\times 10^{-12}$) | `test_pc03_forward_backward_time_reversibility` |
+| `PC-04` | `Code-Verif` / Liouville Jacobian & Barrier | Harmonic transfer matrix satisfies $\det(M)=1$ and $|\lambda_i|=1$; $\omega\Delta t \ge 2$ raises `ValueError` | $(\omega,\Delta t) \in \{(1,0.1),(2.5,0.5),(1,1.95)\}$; rejects $2.0, 2.05$ | `rtol=1e-12, atol=1e-12` + exact `ValueError` | `test_pc04_liouville_jacobian_and_stability_barrier` |

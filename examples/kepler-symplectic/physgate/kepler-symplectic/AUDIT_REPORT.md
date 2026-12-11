@@ -53,4 +53,4 @@
 ### 5.3 Residual Limitations & Human Confirmation
 - Fixed-step planar 2D Kepler & 1D harmonic Jacobian only; same-family audit (no external cross-family oracle in ledger).
 - **Sealed-Solvers**: `src/kepler_symplectic.py` (62c652940afa7c17b68c20e5d1b5e04e0b5860b16160133c739228dc49d34612)
-- **Human-Confirmed: YES** *(Challenge: PG5-6A4F2C8E1D30 · Closure-Digest: PG5SHA256-de99ac73a9548f2c2d20b2cb43d45a23428a9e77f9b7e15f95196dbf20771dd5 · Reviewed Kepler symplectic integrator, equation map, and library table; closed `kepler-symplectic`.)*
+- **Human-Confirmed: YES** *(Challenge: PG5-6A4F2C8E1D30 · Closure-Digest: PG5SHA256-0b71b31bba16e3c6292728088769e715dc7b67480f7feb6cddac8436cc2bae8a · Reviewed Kepler symplectic integrator, equation map, and library table; closed `kepler-symplectic`.)*

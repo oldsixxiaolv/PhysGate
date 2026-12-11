@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
-import json
-import math
 import os
 import pathlib
-import platform
 import re
-import shutil
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
-
-import numpy as np
-import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GATE = ROOT / "skills/physgate-build/scripts/gate.py"

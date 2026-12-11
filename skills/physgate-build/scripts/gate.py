@@ -25,7 +25,7 @@ import sys
 import tempfile
 import tokenize
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 REL_LINK_RE = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
 LEAKED_PATH_RE = re.compile(r"(?:^|[\s(`\"'])(?:/Users/[^\s`\"')]+|/home/[^\s`\"')]+|[A-Za-z]:\\Users\\[^\s`\"')]+)")
 KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")

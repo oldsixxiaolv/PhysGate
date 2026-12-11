@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Version: v0.10.0](https://img.shields.io/badge/版本-v0.10.0-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
+[![Version: v0.10.1](https://img.shields.io/badge/版本-v0.10.1-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI与桌面端: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -108,7 +108,7 @@ foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audi
 ## 完整协议蓝图（7 阶段 · 5 组确认门 / 6 次暂停确认）
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.0 7 阶段与 5 组确认门（6 次暂停）协议蓝图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.1 7 阶段与 5 组确认门（6 次暂停）协议蓝图" />
 </p>
 
 ---

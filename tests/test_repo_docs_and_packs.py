@@ -5,20 +5,17 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
-import os
 import pathlib
-import platform
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
 
-from helpers import EXPECTED_SKILLS, GATE, LINK_RE, ROOT, run_gate, run_gate_tty
+from helpers import EXPECTED_SKILLS, LINK_RE, ROOT, run_gate
 
 
 def test_manifests_cross_client_adapters_links_and_svgs():

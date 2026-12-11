@@ -24,10 +24,6 @@ env/
 .worktrees/
 .physgate_local/
 
-# Local ARIS review-loop traces & state
-.aris/
-review-stage/
-
 # Local environment secrets
 .env
 .env.*

@@ -55,4 +55,4 @@
 ### 5.3 Residual Limitations & Human Confirmation
 - Uniform 1D grid with Dirichlet BCs only; non-uniform stretched meshes and Robin/Neumann fluxes are out of scope (`DESIGN.md`).
 - **Sealed-Solvers**: `src/diffusion_1d.py` (a4c2f6c2a3cf1948aae3b3d4ce751412450fd9ad07ca798d556f1397611b919e)
-- **Human-Confirmed: YES** *(Challenge: PG5-4E7B1D3C8A92 · Closure-Digest: PG5SHA256-a119c5e3b844348fd7a989bfdac813c25290d571b84376699ffd9342dec4edc5 · Reviewed MMS order + GCI table, equation map, and library behavior table; closed `heat-1d-mms`.)*
+- **Human-Confirmed: YES** *(Challenge: PG5-4E7B1D3C8A92 · Closure-Digest: PG5SHA256-5db07f223cc2b8794db934b3455a5fe58f2a1ab9cc92d28a4f63f13d90bf6d6f · Reviewed MMS order + GCI table, equation map, and library behavior table; closed `heat-1d-mms`.)*

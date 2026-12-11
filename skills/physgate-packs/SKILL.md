@@ -1,6 +1,6 @@
 ---
 name: physgate-packs
-description: "Domain & Topic Packs: run Equation X-Ray / Atmosphere or create local/PR physics packs. Manual command only."
+description: "Domain & Topic Packs: run 5 built-in packs (Atmosphere, PDE, Quantum, Symplectic, Equation X-Ray) or create local/PR physics packs. Manual command only."
 disable-model-invocation: true
 argument-hint: "[optional: run|create] [pack name or target file]"
 ---
