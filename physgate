@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Cross-platform executable CLI entry point for PhysGate (delegates to skills/physgate-build/scripts/gate.py)."""
+
+import pathlib
+import subprocess
+import sys
+
+GATE = pathlib.Path(__file__).resolve().parent / "skills" / "physgate-build" / "scripts" / "gate.py"
+raise SystemExit(subprocess.run([sys.executable, str(GATE), *sys.argv[1:]]).returncode)
