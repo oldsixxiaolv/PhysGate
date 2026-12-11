@@ -54,4 +54,4 @@
 ### 5.3 Residual Limitations & Human Confirmation
 - Uniform 1D grid with Dirichlet (FD) or periodic (FFT) BCs only; 3D/CAP/spin-orbit terms are out of scope (`DESIGN.md`).
 - **Sealed-Solvers**: `src/schrodinger_1d.py` (57da89a709147a18e9132d90a62d4a34bce74c41faa431438b3a688ff2376ca3)
-- **Human-Confirmed: YES** *(Challenge: PG5-7C2E9F10B4A6 · Closure-Digest: PG5SHA256-f718dfcb9a29100392b7fd9bf0b0fac2a92e2657273f9666f5dac8a8505f5e31 · Reviewed equation map and 7-column library table; closed `quantum-1d`.)*
+- **Human-Confirmed: YES** *(Challenge: PG5-7C2E9F10B4A6 · Closure-Digest: PG5SHA256-5cbba38a821ed59cb9ea9b69a083d6e6aa56c2d3ba9655779aeffaffdf5a0e6e · Reviewed equation map and 7-column library table; closed `quantum-1d`.)*

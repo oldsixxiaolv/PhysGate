@@ -2,22 +2,14 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import math
-import os
 import pathlib
 import platform
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 
-import numpy as np
-import pytest
-
-from helpers import GATE, ROOT, run_gate, run_gate_tty
+from helpers import ROOT, run_gate
 
 
 def test_worked_examples_cold_start_gate_test_and_live_mutate_check():
@@ -39,6 +31,11 @@ def test_worked_examples_cold_start_gate_test_and_live_mutate_check():
         assert "### 1.1 Machine-Verified Mutation Re-Execution Receipt" in audit_txt, f"{slug}: missing 1.1 receipt"
         assert "### 2.1 Machine-Verified Tricky Exam Receipt" in audit_txt, f"{slug}: missing 2.1 receipt"
         assert f"`{m_pass.group(1)} passed`" in audit_txt, f"{slug}: stale pytest count in AUDIT_REPORT.md (live={m_pass.group(1)} passed)"
+        # Every test_* function in test_physics.py MUST be explicitly documented in SPEC.md (zero SPEC-to-test drift!)
+        spec_txt = (ex / f"physgate/{slug}/SPEC.md").read_text(encoding="utf-8")
+        test_src = (ex / f"physgate/{slug}/tests/test_physics.py").read_text(encoding="utf-8")
+        for fn_name in re.findall(r"^def (test_[A-Za-z0-9_]+)\(", test_src, re.MULTILINE):
+            assert fn_name in spec_txt, f"{slug}: test function '{fn_name}' missing from SPEC.md"
         r_st_human = run_gate("status", "--project", str(ex))
         assert r_st_human.returncode == 0 and "Closed (SPEC SHA-256" in r_st_human.stdout
 
@@ -71,7 +68,7 @@ def test_worked_examples_cold_start_gate_test_and_live_mutate_check():
     r_demo = run_gate("demo")
     assert r_demo.returncode == 0 and "mutant verdict=killed" in r_demo.stdout
 
-    # 2. Live gate.py mutate-check replay across ALL 5 worked examples (15 real physics kills + crash + timeout)!
+    # 2. Live gate.py mutate-check replay across ALL 6 worked examples (18 real physics kills + crash + timeout)!
     ex2 = ROOT / "examples/heat-1d-mms"
     r_st = run_gate(
         "stage", "--for", "examiner", "--project", str(ex2),
@@ -184,7 +181,7 @@ def test_worked_examples_cold_start_gate_test_and_live_mutate_check():
     finally:
         run_gate("unstage", str(sd4))
 
-    # Replay poisson-2d-nl's 3 nonlinear 2D physics mutants live in CI (15 total live CI-replayed physics mutants across 5 examples!)
+    # Replay poisson-2d-nl's 3 nonlinear 2D physics mutants live in CI (15/18 mutants so far)
     ex5 = ROOT / "examples/poisson-2d-nl"
     r_st5 = run_gate(
         "stage", "--for", "examiner", "--project", str(ex5),

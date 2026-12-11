@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import math
 import os
 import pathlib
-import platform
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
-
-import numpy as np
-import pytest
 
 from helpers import GATE, ROOT, run_gate, run_gate_tty
 

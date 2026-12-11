@@ -56,4 +56,4 @@
 ### 5.3 Residual Limitations & Human Confirmation
 - Single isothermal SW-transparent layer only; multi-band scattering and lapse-rate vertical structure are out of scope (`DESIGN.md`).
 - **Sealed-Solvers**: `src/radiative_slab.py` (d2f8d4ea984f0ce702204f22237b924f1f47d6130562b3d5fa5b88f8e23b1713)
-- **Human-Confirmed: YES** *(Challenge: PG5-9A4C7E2B10F8 · Closure-Digest: PG5SHA256-22292251397ada9d5efa6300edf699616d4cd78e0e27842481377b622c7e348d · Reviewed equation map and library behavior table; closed `grey-slab`.)*
+- **Human-Confirmed: YES** *(Challenge: PG5-9A4C7E2B10F8 · Closure-Digest: PG5SHA256-9104021af002961bc16fa0a3e2dc0570163dec01f2a9d1f900812ab5038225fa · Reviewed equation map and library behavior table; closed `grey-slab`.)*

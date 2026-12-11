@@ -1,5 +1,5 @@
 {
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "PhysGate protocol evaluation scenarios & recorded baseline-vs-PhysGate transcript fixtures (graded deterministically in CI without live API keys; re-capturable against any model).",
   "scenarios": [
     {

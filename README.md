@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Version: v0.10.0](https://img.shields.io/badge/Version-v0.10.0-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
+[![Version: v0.10.1](https://img.shields.io/badge/Version-v0.10.1-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI & Desktop: /physgate-*](https://img.shields.io/badge/CLI%20%26%20Desktop-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -108,7 +108,7 @@ Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex
 ## Protocol Blueprint (7 Stages · 5 Gate Checkpoints / 6 Pause Turns)
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.0 7-Stage Protocol & 5 Gate Checkpoints (6 Pause Turns)" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.1 7-Stage Protocol & 5 Gate Checkpoints (6 Pause Turns)" />
 </p>
 
 ---
