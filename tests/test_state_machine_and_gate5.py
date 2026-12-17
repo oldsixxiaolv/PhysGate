@@ -29,8 +29,14 @@ def test_multitask_state_machine_corrupt_json_and_gate5_challenge(tmp_path: path
     assert tl0["initialized"] is False and (paper / ".gitignore").is_file()
 
     (paper / "AGENTS.md").write_text("# Keep User Rule\n<!-- PHYSGATE:START -->\nstale broken", encoding="utf-8")
-    assert run_gate("init", "--lang", "zh", "--level", "beginner", "--mode", "open", "--project", str(paper), cwd=tmp_path).returncode == 0
-    assert run_gate("init", "--lang", "en", "--level", "experienced", "--mode", "confidential", "--project", str(paper), cwd=tmp_path).returncode == 0
+    (paper / "CLAUDE.md").write_text("# Existing Claude Rule\n", encoding="utf-8")
+    r_init1 = run_gate("init", "--lang", "zh", "--level", "beginner", "--mode", "open", "--project", str(paper), cwd=tmp_path)
+    assert r_init1.returncode == 0
+    g_map = json.loads(r_init1.stdout)["guardrails"]
+    # Default init creates/updates AGENTS.md and updates pre-existing CLAUDE.md, without cluttering with absent GEMINI.md!
+    assert g_map["AGENTS.md"] == "updated" and g_map["CLAUDE.md"] == "appended" and g_map["GEMINI.md"] == "skipped_absent"
+    assert not (paper / "GEMINI.md").exists()
+    assert run_gate("init", "--lang", "en", "--level", "experienced", "--mode", "confidential", "--all-clients", "--project", str(paper), cwd=tmp_path).returncode == 0
     for gf in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
         assert (paper / gf).is_file()
     ag = (paper / "AGENTS.md").read_text(encoding="utf-8")
@@ -367,9 +373,14 @@ def test_fresh_clone_closure_digest_anti_spoof_and_claude_pretooluse_hook(tmp_pa
 
 
 def test_gate_py_security_meta_mutations(tmp_path: pathlib.Path):
-    """Meta-mutation check on gate.py itself: mutating 3 core security invariants in a temp copy of gate.py
+    """Meta-mutation check on gate.py + ast_audits.py: mutating 3 core security invariants in a temp copy of scripts/
     causes the corresponding negative security probes to flip (proving our security tests have real teeth)."""
-    gate_src = GATE.read_text(encoding="utf-8")
+    tmp_scripts = tmp_path / "scripts_mut"
+    shutil.copytree(GATE.parent, tmp_scripts)
+    gate_mut = tmp_scripts / "gate.py"
+    ast_mut = tmp_scripts / "ast_audits.py"
+    gate_src = gate_mut.read_text(encoding="utf-8")
+    ast_src = ast_mut.read_text(encoding="utf-8")
     ex_copy = tmp_path / "grey-clone"
     shutil.copytree(ROOT / "examples/grey-slab", ex_copy)
     audit_p = ex_copy / "physgate/grey-slab/AUDIT_REPORT.md"
@@ -377,25 +388,24 @@ def test_gate_py_security_meta_mutations(tmp_path: pathlib.Path):
 
     # Meta-mutant 1: disabling Closure-Digest comparison lets fake 64-hex spoof pass (real gate.py blocks it!)
     assert json.loads(run_gate("task", "list", "--project", str(ex_copy)).stdout)["tasks"][0]["stage"] == "awaiting_gate5"
-    g_mut1 = tmp_path / "gate_mut1.py"
-    g_mut1.write_text(gate_src.replace("if m_cd.group(1) != expected_cd:", "if False:"), encoding="utf-8")
-    r_m1 = subprocess.run([sys.executable, str(g_mut1), "task", "list", "--project", str(ex_copy)], capture_output=True, text=True, check=True)
+    gate_mut.write_text(gate_src.replace("if m_cd.group(1) != expected_cd:", "if False:"), encoding="utf-8")
+    r_m1 = subprocess.run([sys.executable, str(gate_mut), "task", "list", "--project", str(ex_copy)], capture_output=True, text=True, check=True)
     assert json.loads(r_m1.stdout)["tasks"][0]["stage"] == "closed_spec_verified"
+    gate_mut.write_text(gate_src, encoding="utf-8")
 
-    # Meta-mutant 2: disabling raw abs/norm AST ceiling lets loose 'abs(1.0 - 2.5) <= 1.5' pass (real gate.py blocks it!)
+    # Meta-mutant 2: disabling raw abs/norm AST ceiling in ast_audits.py lets loose 'abs(1.0 - 2.5) <= 1.5' pass (real gate.py blocks it!)
     bad_t = tmp_path / "test_bad.py"
     bad_t.write_text("# physgate-tier: analytical\ndef test_x():\n    assert abs(1.0 - 2.5) <= 1.5\n", encoding="utf-8")
     assert run_gate("audit-tolerances", "test_bad.py", "--project", str(tmp_path)).returncode == 1
-    g_mut2 = tmp_path / "gate_mut2.py"
-    g_mut2.write_text(gate_src.replace("elif rhs_val > max(ceil_r, ceil_a):", "elif False:"), encoding="utf-8")
-    r_m2 = subprocess.run([sys.executable, str(g_mut2), "audit-tolerances", "test_bad.py", "--project", str(tmp_path)], capture_output=True, text=True)
+    ast_mut.write_text(ast_src.replace("elif rhs_val > max(ceil_r, ceil_a):", "elif False:"), encoding="utf-8")
+    r_m2 = subprocess.run([sys.executable, str(gate_mut), "audit-tolerances", "test_bad.py", "--project", str(tmp_path)], capture_output=True, text=True)
     assert r_m2.returncode == 0
+    ast_mut.write_text(ast_src, encoding="utf-8")
 
     # Meta-mutant 3: disabling data-flow AST PDE multi-grid check lets decorative for-loop + hardcoded errs lock!
     fake_pde = tmp_path / "test_fake_pde.py"
     fake_pde.write_text("# physgate-tier: pde\nimport math\ndef test_p():\n    for n in (16, 32, 64): pass\n    errs = [0.04, 0.01, 0.0025]\n    p = math.log(errs[1] / errs[2], 2)\n    assert 1.95 <= p <= 2.05\n", encoding="utf-8")
     assert run_gate("lock", "test_fake_pde.py", "--solver-absent", "missing.py", "--project", str(tmp_path)).returncode == 1
-    g_mut3 = tmp_path / "gate_mut3.py"
-    g_mut3.write_text(gate_src.replace("if not audit_pde_multigrid_ast(py_test_paths):", "if False:"), encoding="utf-8")
-    r_m3 = subprocess.run([sys.executable, str(g_mut3), "lock", "test_fake_pde.py", "--solver-absent", "missing.py", "--project", str(tmp_path)], capture_output=True, text=True)
+    gate_mut.write_text(gate_src.replace("if not audit_pde_multigrid_ast(py_test_paths):", "if False:"), encoding="utf-8")
+    r_m3 = subprocess.run([sys.executable, str(gate_mut), "lock", "test_fake_pde.py", "--solver-absent", "missing.py", "--project", str(tmp_path)], capture_output=True, text=True)
     assert r_m3.returncode == 0

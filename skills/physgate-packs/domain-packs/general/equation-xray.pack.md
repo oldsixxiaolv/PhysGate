@@ -27,11 +27,12 @@ author: "oldsixxiaolv"
 
 ```markdown
 # EQUATION_CHECK.md — Code-to-Equation Reverse X-Ray
-- **Inspected File Closure**: `<list of paths>` | **Target Equations**: `<source or standalone>` | **Date**: `<YYYY-MM-DD>`
+- **Inspected File Closure**: `<list of paths>` | **Stripped Source SHA-256**: `<16-hex from strip-comments>` | **Target Equations**: `<source or standalone>` | **Date**: `<YYYY-MM-DD>`
 
 ## 1. Reconstructed Governing Equations (`Code -> LaTeX`)
-| `file:line` | Actual Expression Computed by Code | Comment-Claimed / Intended Term | Verdict (`EXACT` / `DISCREPANCY` / `STANDALONE`) |
+| `file:line` | Actual Expression Computed by Code | Comment-Claimed / Intended Term | Verdict |
 | :--- | :--- | :--- | :---: |
+<!-- Verdict values: **EXACT**, **DISCREPANCY**, **STANDALONE**, or **BUG** -->
 
 ## 2. Constants & Dimensional Homogeneity
 | Symbol / Literal (`file:line`) | Value in Code | Physical Unit | Dimensional Check |

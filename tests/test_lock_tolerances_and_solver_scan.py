@@ -6,8 +6,15 @@ import json
 import os
 import pathlib
 import platform
+import sys
 
-from helpers import run_gate, run_gate_tty
+from helpers import ROOT, run_gate, run_gate_tty
+
+_SCRIPTS_DIR = str(ROOT / "skills/physgate-build/scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from ast_audits import audit_pde_multigrid_ast, audit_test_tolerances
 
 
 def test_standalone_lock_multifile_conftest_and_staging_security(tmp_path: pathlib.Path):
@@ -64,9 +71,14 @@ def test_standalone_lock_multifile_conftest_and_staging_security(tmp_path: pathl
     ]:
         fp = proj / "tests" / fname
         fp.write_text(body, encoding="utf-8")
-        assert run_gate("audit-tolerances", f"tests/{fname}", "--project", str(proj)).returncode == 1, f"Should reject {fname}"
-        assert run_gate("lock", f"tests/{fname}", "--solver-absent", "missing_solver.py", "--project", str(proj)).returncode == 1, f"lock should reject {fname}"
+        assert audit_test_tolerances(fp), f"audit_test_tolerances should reject {fname}"
         fp.unlink()
+    # End-to-end CLI wiring check on one representative loose-tolerance case
+    cli_bad = proj / "tests/test_cli_bad_tol.py"
+    cli_bad.write_text("# physgate-tier: analytical\ndef test_raw():\n    assert abs(1.0 - 1.01) <= 0.05\n", encoding="utf-8")
+    assert run_gate("audit-tolerances", "tests/test_cli_bad_tol.py", "--project", str(proj)).returncode == 1
+    assert run_gate("lock", "tests/test_cli_bad_tol.py", "--solver-absent", "missing_solver.py", "--project", str(proj)).returncode == 1
+    cli_bad.unlink()
 
     # conftest.py is ALSO audited for loose tolerances (no silent escape via helper functions!)
     orig_cf = cfile.read_text(encoding="utf-8")
@@ -85,9 +97,14 @@ def test_standalone_lock_multifile_conftest_and_staging_security(tmp_path: pathl
     ]:
         pde_fp = proj / "tests" / pde_name
         pde_fp.write_text(pde_body, encoding="utf-8")
-        r_pde_rej = run_gate("lock", f"tests/{pde_name}", "--solver-absent", "missing_solver.py", "--project", str(proj))
-        assert r_pde_rej.returncode == 1 and "AST-verified multi-grid" in r_pde_rej.stdout
+        assert not audit_pde_multigrid_ast([pde_fp]), f"audit_pde_multigrid_ast should reject {pde_name}"
         pde_fp.unlink()
+    # End-to-end CLI wiring check on one representative PDE multi-grid rejection
+    pde_cli = proj / "tests/test_pde_cli_rej.py"
+    pde_cli.write_text("# physgate-tier: pde\nimport math\ndef test_noloop():\n    p = math.log(0.4 / 0.1, 2)\n    assert 1.95 <= p <= 2.05\n", encoding="utf-8")
+    r_pde_rej = run_gate("lock", "tests/test_pde_cli_rej.py", "--solver-absent", "missing_solver.py", "--project", str(proj))
+    assert r_pde_rej.returncode == 1 and "AST-verified multi-grid" in r_pde_rej.stdout
+    pde_cli.unlink()
     pde_single = proj / "tests/test_pde_single.py"
     pde_single.write_text("# physgate-tier: pde\nimport numpy as np\ndef test_single():\n    assert np.allclose([1.0], [1.0], rtol=1e-4, atol=1e-4)\n", encoding="utf-8")
     # Client-agnostic TTY guard: non-TTY agent subprocess CANNOT use --allow-single-grid-pde or --allow-existing-solver!

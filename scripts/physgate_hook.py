@@ -10,7 +10,6 @@ Mechanically enforces PhysGate invariants at the host tool boundary inside any i
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import pathlib
@@ -18,8 +17,14 @@ import re
 import subprocess
 import sys
 
+_SCRIPTS_DIR = str(pathlib.Path(__file__).resolve().parents[1] / "skills" / "physgate-build" / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from common import verify_lockfile
+
 HUMAN_CONFIRMED_RE = re.compile(r"Human-Confirmed:\s*YES\b", re.IGNORECASE)
-GATE_SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "skills" / "physgate-build" / "scripts" / "gate.py"
+GATE_SCRIPT = pathlib.Path(_SCRIPTS_DIR) / "gate.py"
 
 
 def _deny(reason: str) -> int:
@@ -223,19 +228,17 @@ def evaluate_stop_hook(payload: dict[str, object]) -> str | None:
     local = project / ".physgate_local"
     for lf in local.rglob("test_physics.sha256"):
         try:
-            for ln in lf.read_text(encoding="utf-8").splitlines():
-                parts = ln.strip().split(None, 1)
-                if len(parts) != 2:
-                    continue
-                exp_sha, rel = parts[0].lower(), parts[1].strip()
-                fp = (project / rel).resolve()
-                if not fp.is_file():
-                    return f"PhysGate Stop Guard: locked test file '{rel}' is missing."
-                act_sha = hashlib.sha256(fp.read_bytes()).hexdigest().lower()
-                if act_sha != exp_sha:
-                    return f"PhysGate Stop Guard: SHA-256 locked test file '{rel}' was tampered; restore it before stopping."
+            status, entries = verify_lockfile(project, lf)
         except OSError:
             continue
+        if status in ("tampered", "invalid"):
+            for entry in entries:
+                if entry.get("status") == "tampered":
+                    rel = str(entry.get("file") or "")
+                    if entry.get("actual") is None:
+                        return f"PhysGate Stop Guard: locked test file '{rel}' is missing."
+                    return f"PhysGate Stop Guard: SHA-256 locked test file '{rel}' was tampered; restore it before stopping."
+            return f"PhysGate Stop Guard: lockfile '{lf.name}' is invalid or tampered; restore it before stopping."
     for audit_p in sorted(project.glob("physgate/*/AUDIT_REPORT.md")):
         try:
             txt = audit_p.read_text(encoding="utf-8", errors="ignore")

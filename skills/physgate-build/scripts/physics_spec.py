@@ -10,16 +10,18 @@ import ast
 import json
 import pathlib
 import re
+import sys
 from typing import Any
+
+_SCRIPTS_DIR = str(pathlib.Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from common import TOLERANCE_TIER_CEILINGS
 
 REQUIRED_SECTIONS = ("quantities", "conventions", "validity", "invariants", "limits", "numerics")
 REQUIRED_META = ("schema_version", "name", "domain", "target")
-TOLERANCE_CEILINGS = {
-    "analytical": 1e-12,
-    "quadrature": 1e-6,
-    "pde": 1e-3,
-    "validation": 1e-1,
-}
+TOLERANCE_CEILINGS = {tier: pair[0] for tier, pair in TOLERANCE_TIER_CEILINGS.items()}
 BARE_PLACEHOLDER_RE = re.compile(r"^\s*(?:tbd|todo|default|defaults|待核|placeholder)\s*$", re.IGNORECASE)
 DISALLOWED_EXPR_NAMES = frozenset({"__import__", "eval", "exec", "compile", "open", "os", "sys", "subprocess", "pathlib", "shutil"})
 
@@ -342,6 +344,13 @@ def validate_physics_spec(spec: dict[str, Any]) -> list[str]:
                     _check_safe_python_snippet(str(item.get(fld, "")), f"{sec_name}[{cid}].{fld}", errs)
                 if item.get("direction") not in ("increasing", "decreasing"):
                     errs.append(f"{sec_name}[{cid}]: monotonicity requires direction 'increasing' or 'decreasing'")
+            elif kind == "convergence":
+                grids = item.get("grids")
+                if not isinstance(grids, list) or len(grids) < 3:
+                    errs.append(f"{sec_name}[{cid}]: convergence requires 'grids' list with >= 3 mesh sizes")
+                _check_safe_python_snippet(str(item.get("error_expr", "")), f"{sec_name}[{cid}].error_expr", errs)
+                if "expected_order" not in item:
+                    errs.append(f"{sec_name}[{cid}]: convergence requires numeric 'expected_order'")
             else:
                 _check_safe_python_snippet(str(item.get("expr", "")), f"{sec_name}[{cid}].expr", errs)
                 if "max_abs" not in item and "assert_true" not in item:
@@ -372,8 +381,41 @@ def _safe_test_ident(raw: str) -> str:
     return cleaned or "check"
 
 
+_BUILTIN_AND_STD = frozenset({
+    "math", "np", "abs", "float", "int", "len", "min", "max", "sum", "all", "any",
+    "bool", "range", "list", "tuple", "dict", "set", "zip", "enumerate", "round", "pow",
+    "True", "False", "None", "n",
+})
+
+
+def _collect_target_imports(spec: dict[str, Any]) -> list[str]:
+    """Collect free symbol names referenced in spec snippets so compiled tests emit explicit clean imports (zero eval/exec)."""
+    snippets: list[str] = []
+    for r in (spec.get("validity") or {}).get("boundary_rejects") or []:
+        snippets.append(str(r.get("call") or ""))
+    for sec in ("invariants", "limits"):
+        for item in spec.get(sec) or []:
+            for fld in ("setup", "expr", "expr_low", "expr_high", "error_expr"):
+                if item.get(fld):
+                    snippets.append(str(item[fld]))
+    referenced: set[str] = set()
+    assigned: set[str] = set()
+    for code in snippets:
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                if isinstance(node.ctx, ast.Store):
+                    assigned.add(node.id)
+                elif isinstance(node.ctx, ast.Load):
+                    referenced.add(node.id)
+    return sorted(referenced - assigned - _BUILTIN_AND_STD)
+
+
 def compile_physics_spec(spec: dict[str, Any]) -> str:
-    """Compile a validated Physics Spec v1 dict into a standalone, `# physgate-tier:` annotated pytest suite."""
+    """Compile a validated Physics Spec v1 dict into transparent, AST-auditable, `# physgate-tier:` annotated pytest tests."""
     errs = validate_physics_spec(spec)
     if errs:
         raise ValueError("Cannot compile invalid physics spec:\n- " + "\n- ".join(errs))
@@ -381,36 +423,24 @@ def compile_physics_spec(spec: dict[str, Any]) -> str:
     mod_name = str(spec["target"]["module"])
     spec_name = str(spec["name"])
     domain = str(spec["domain"])
+    target_syms = _collect_target_imports(spec)
 
     lines: list[str] = [
         f'"""Auto-compiled executable redline test suite from Physics Spec v1: {spec_name} ({domain})."""',
         "",
         "from __future__ import annotations",
         "",
-        "import importlib",
         "import math",
         "",
         "import numpy as np",
         "import pytest",
         "",
-        f'_TARGET_MOD = importlib.import_module("{mod_name}")',
-        "_NS = {k: getattr(_TARGET_MOD, k) for k in dir(_TARGET_MOD) if not k.startswith('_')}",
-        '_NS.update({"math": math, "np": np, "abs": abs, "float": float, "int": int, "len": len, "min": min, "max": max, "sum": sum, "all": all, "any": any})',
-        "",
-        "",
-        "def _eval_snippet(code: str, extra: dict | None = None):",
-        "    ns = dict(_NS)",
-        "    if extra:",
-        "        ns.update(extra)",
-        "    return eval(code, {'__builtins__': {}}, ns)",
-        "",
-        "",
-        "def _exec_setup(code: str) -> dict:",
-        "    ns = dict(_NS)",
-        "    exec(code, {'__builtins__': {}}, ns)",
-        "    return ns",
-        "",
     ]
+    if target_syms:
+        lines.append(f"from {mod_name} import {', '.join(target_syms)}")
+    else:
+        lines.append(f"import {mod_name}  # noqa: F401")
+    lines.append("")
 
     # Boundary rejection tests (Section 3: Validity)
     for r in spec["validity"]["boundary_rejects"]:
@@ -418,13 +448,13 @@ def compile_physics_spec(spec: dict[str, Any]) -> str:
         fn_name = f"test_{_safe_test_ident(rid)}_boundary_reject"
         exc_name = str(r.get("raises") or "ValueError")
         desc = str(r.get("description") or rid).replace('"""', "'''")
-        call_src = repr(str(r["call"]))
+        call_src = str(r["call"]).strip()
         lines.extend([
             "# physgate-tier: analytical",
             f"def {fn_name}():",
             f'    """{rid}: {desc}"""',
             f"    with pytest.raises({exc_name}):",
-            f"        _eval_snippet({call_src})",
+            f"        {call_src}",
             "",
         ])
 
@@ -435,28 +465,40 @@ def compile_physics_spec(spec: dict[str, Any]) -> str:
             tier = str(item.get("tier") or "quadrature").lower()
             fn_name = f"test_{_safe_test_ident(cid)}_{sec_label}"
             desc = str(item.get("description") or cid).replace('"""', "'''")
-            setup_code = str(item.get("setup") or "")
+            setup_code = str(item.get("setup") or "").strip()
             kind = str(item.get("kind") or "")
             lines.append(f"# physgate-tier: {tier}")
             lines.append(f"def {fn_name}():")
             lines.append(f'    """{cid}: {desc}"""')
             if setup_code:
-                lines.append(f"    ctx = _exec_setup({setup_code!r})")
-            else:
-                lines.append("    ctx = {}")
+                for sln in setup_code.splitlines():
+                    lines.append(f"    {sln}")
             if kind == "monotonicity":
-                lines.append(f"    low_val = float(_eval_snippet({str(item['expr_low'])!r}, ctx))")
-                lines.append(f"    high_val = float(_eval_snippet({str(item['expr_high'])!r}, ctx))")
+                lines.append(f"    low_val = float({str(item['expr_low']).strip()})")
+                lines.append(f"    high_val = float({str(item['expr_high']).strip()})")
                 lines.append("    assert math.isfinite(low_val) and math.isfinite(high_val)")
                 if item["direction"] == "increasing":
                     lines.append("    assert high_val > low_val, f'Expected strictly increasing: {high_val} <= {low_val}'")
                 else:
                     lines.append("    assert high_val < low_val, f'Expected strictly decreasing: {high_val} >= {low_val}'")
+            elif kind == "convergence":
+                grids = tuple(int(g) for g in item["grids"])
+                exp_p = float(item["expected_order"])
+                order_tol = float(item.get("order_tol", 0.15))
+                err_expr = str(item["error_expr"]).strip()
+                gci_ceil = float(item.get("max_fine_err", TOLERANCE_CEILINGS.get(tier, 1e-3)))
+                lines.append("    errs = []")
+                lines.append(f"    for n in {grids!r}:")
+                lines.append(f"        errs.append(float({err_expr}))")
+                lines.append("    p_obs = math.log(errs[-2] / errs[-1], 2)")
+                lines.append(f"    assert {exp_p - order_tol!r} <= p_obs <= {exp_p + order_tol!r}")
+                lines.append("    gci_fine = 1.25 * abs(errs[-1] - errs[-2]) / ((2.0 ** p_obs) - 1.0)")
+                lines.append(f"    assert gci_fine <= {gci_ceil!r}")
             elif item.get("assert_true"):
-                lines.append(f"    assert bool(_eval_snippet({str(item['expr'])!r}, ctx))")
+                lines.append(f"    assert bool({str(item['expr']).strip()})")
             else:
                 tol = float(item["max_abs"])
-                lines.append(f"    err = float(_eval_snippet({str(item['expr'])!r}, ctx))")
+                lines.append(f"    err = float({str(item['expr']).strip()})")
                 lines.append("    assert math.isfinite(err)")
                 lines.append(f"    assert abs(err) <= {tol!r}, f'{cid} failed: |err|={{abs(err):.3e}} > {tol!r}'")
             lines.append("")
