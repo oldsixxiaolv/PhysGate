@@ -72,6 +72,7 @@ def test_manifests_cross_client_adapters_links_and_svgs():
     expected_svgs = {
         "hero_banner.svg": gen_svgs.build_hero_svg(),
         "mascot_workflow.svg": gen_svgs.build_workflow_svg(),
+        "examples_showcase.svg": gen_svgs.build_examples_showcase_svg(),
         "protocol_flowchart.svg": gen_svgs.build_protocol_flowchart_svg(),
     }
     for fname, expected_content in expected_svgs.items():
@@ -102,9 +103,40 @@ def test_manifests_cross_client_adapters_links_and_svgs():
     contrib_txt = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "tests/test_gate_and_repo.py" not in contrib_txt
     assert "pytest -v tests/" in contrib_txt and "6 examples, 18 live mutant replays" in contrib_txt
-    # Protocol flowchart SVG MUST reflect all 5 bundled packs (including symplectic)
+    # Protocol flowchart SVG MUST reflect all 6 bundled packs (including geo-data & symplectic)
     pf_svg = (ROOT / "assets/protocol_flowchart.svg").read_text(encoding="utf-8")
-    assert "5 Packs:" in pf_svg and "symplectic" in pf_svg
+    assert "6 Packs:" in pf_svg and "geo-data" in pf_svg and "symplectic" in pf_svg
+
+    # Enforce core agent-facing prose byte budget (prevents dead-prose bloat) and absence of retired confidential-mode.md!
+    assert not (ROOT / "skills/physgate-audit/references/confidential-mode.md").exists(), "Retired confidential-mode.md must stay deleted"
+    core_prose_bytes = sum(
+        p.stat().st_size
+        for p in [ROOT / "CONTRIBUTING.md", *(ROOT / "skills" / s / "SKILL.md" for s in EXPECTED_SKILLS)]
+    )
+    assert core_prose_bytes <= 14_000, f"Core skill/contributing prose exceeded 14 KB budget: {core_prose_bytes} B"
+
+    # Enforce bilingual README line parity, domain-neutral core skills, and 0 unused imports across all repo Python files!
+    assert len(readme_en.splitlines()) == len(readme_cn.splitlines()), "README.md and README_CN.md line count diverged"
+    domain_leak_re = re.compile(r"\b(?:SIGMA_SB|BOLTON|COESA|CORIOLIS|KEPLER|SCHRODINGER)\b", re.IGNORECASE)
+    for core_sk in ("physgate-init", "physgate-design", "physgate-build", "physgate-audit"):
+        core_txt = (ROOT / "skills" / core_sk / "SKILL.md").read_text(encoding="utf-8")
+        assert domain_leak_re.search(core_txt) is None, f"Domain-specific constant leaked into core skill {core_sk}"
+    import ast as _ast
+    for pyf in sorted(ROOT.rglob("*.py")):
+        if any(part in {".git", "__pycache__", ".pytest_cache"} for part in pyf.parts):
+            continue
+        tree = _ast.parse(pyf.read_text(encoding="utf-8"), filename=str(pyf))
+        imp_names = {}
+        for node in tree.body:
+            if isinstance(node, _ast.Import):
+                for a in node.names:
+                    imp_names[a.asname or a.name.split(".")[0]] = node.lineno
+            elif isinstance(node, _ast.ImportFrom) and node.module != "__future__":
+                for a in node.names:
+                    imp_names[a.asname or a.name] = node.lineno
+        used_names = {n.id for n in _ast.walk(tree) if isinstance(n, _ast.Name)}
+        unused = [k for k in imp_names if k not in used_names]
+        assert not unused, f"Unused import(s) {unused} in {pyf.relative_to(ROOT)}"
 
 
 def test_packs_validation_filtering_and_live_domain_solvers(tmp_path: pathlib.Path):
@@ -134,7 +166,13 @@ def test_packs_validation_filtering_and_live_domain_solvers(tmp_path: pathlib.Pa
     pk_data = json.loads(r_list.stdout)["packs"]
     assert len(pk_data) >= 5 and all(isinstance(p.get("keywords"), list) and p["keywords"] for p in pk_data)
 
-    for topic, query in [("atmosphere", "coriolis"), ("pde-numerics", "mms"), ("quantum-mechanics", "hermitian"), ("classical-mechanics", "symplectic")]:
+    for topic, query in [
+        ("atmosphere", "coriolis"),
+        ("geoscience-data", "calendar"),
+        ("pde-numerics", "mms"),
+        ("quantum-mechanics", "hermitian"),
+        ("classical-mechanics", "symplectic"),
+    ]:
         r_q = run_gate("packs", "--project", str(ROOT), "--topic", topic, "--query", query)
         assert r_q.returncode == 0 and len(json.loads(r_q.stdout)["packs"]) == 1
 
@@ -243,19 +281,27 @@ def test_packs_validation_filtering_and_live_domain_solvers(tmp_path: pathlib.Pa
         # Exact angle oracle: for Omega=(0,0,1), v0=(1,0,0), dt=0.2 -> theta = -2 * arctan(|Omega|*dt)
         v_rot = coriolis_3d_cayley_step(np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0]), dt=0.2)
         assert math.isclose(math.atan2(float(v_rot[1]), float(v_rot[0])), -2.0 * math.atan(0.2), rel_tol=1e-12, abs_tol=1e-12)
-        # Executable pack validation MUST reject a constraint-pack whose embedded physics self-check fails OR attempts disallowed imports/calls!
+        # Executable pack validation MUST reject a constraint-pack with non-semantic headings, failing self-check, OR disallowed imports/calls!
+        bad_hdr_pack = tmp_path / "atmosphere" / "bad-hdr.pack.md"
+        bad_hdr_pack.parent.mkdir(parents=True, exist_ok=True)
+        bad_hdr_pack.write_text(
+            "---\ntopic: atmosphere\nslug: bad-hdr\nkind: constraint-pack\ntitle: BadHdr\nsummary: BadHdr\nkeywords: [a]\nauthor: t\n---\n"
+            "## 1. Intro\n## 2. Equations\n## 3. Code\n## 4. Results\n## 5. Misc\n```python physgate-pack-check\nassert 1 == 1\n```\n",
+            encoding="utf-8",
+        )
+        r_hdr = run_gate("packs", "--validate", str(bad_hdr_pack))
+        assert r_hdr.returncode == 1 and "does not match required constraint-pack stage topic" in r_hdr.stdout
         bad_eq_pack = tmp_path / "atmosphere" / "bad-eq.pack.md"
-        bad_eq_pack.parent.mkdir(parents=True, exist_ok=True)
         bad_eq_pack.write_text(
             "---\ntopic: atmosphere\nslug: bad-eq\nkind: constraint-pack\ntitle: Bad\nsummary: Bad\nkeywords: [a]\nauthor: t\n---\n"
-            "## 1. A\n## 2. B\n## 3. C\n## 4. D\n## 5. E\n```python physgate-pack-check\nassert 1 == 2\n```\n",
+            "## 1. Scope\n## 2. Socratic Design\n## 3. Physical Conditions\n## 4. Audit Mutations\n## 5. Library Gotchas\n```python physgate-pack-check\nassert 1 == 2\n```\n",
             encoding="utf-8",
         )
         assert run_gate("packs", "--validate", str(bad_eq_pack)).returncode == 1
         malicious_pack = tmp_path / "atmosphere" / "evil.pack.md"
         malicious_pack.write_text(
             "---\ntopic: atmosphere\nslug: evil\nkind: constraint-pack\ntitle: Evil\nsummary: Evil\nkeywords: [a]\nauthor: t\n---\n"
-            "## 1. A\n## 2. B\n## 3. C\n## 4. D\n## 5. E\n```python physgate-pack-check\nimport os\nassert os.getcwd()\n```\n",
+            "## 1. Scope\n## 2. Socratic Design\n## 3. Physical Conditions\n## 4. Audit Mutations\n## 5. Library Gotchas\n```python physgate-pack-check\nimport os\nassert os.getcwd()\n```\n",
             encoding="utf-8",
         )
         r_evil = run_gate("packs", "--validate", str(malicious_pack))
@@ -263,10 +309,21 @@ def test_packs_validation_filtering_and_live_domain_solvers(tmp_path: pathlib.Pa
         ctypes_pack = tmp_path / "atmosphere" / "ctypes_evil.pack.md"
         ctypes_pack.write_text(
             "---\ntopic: atmosphere\nslug: ctypes-evil\nkind: constraint-pack\ntitle: Evil2\nsummary: Evil2\nkeywords: [a]\nauthor: t\n---\n"
-            "## 1. A\n## 2. B\n## 3. C\n## 4. D\n## 5. E\n```python physgate-pack-check\nimport numpy as np\nassert hasattr(np, 'ctypeslib') and np.ctypeslib.load_library('x', '.')\n```\n",
+            "## 1. Scope\n## 2. Socratic Design\n## 3. Physical Conditions\n## 4. Audit Mutations\n## 5. Library Gotchas\n```python physgate-pack-check\nimport numpy as np\nassert hasattr(np, 'ctypeslib') and np.ctypeslib.load_library('x', '.')\n```\n",
             encoding="utf-8",
         )
         assert run_gate("packs", "--validate", str(ctypes_pack)).returncode == 1
+
+        # Lock provenance persistence check: lock --solver-absent writes auditable lock_provenance.json alongside test_physics.sha256
+        prov_proj = tmp_path / "prov_proj"
+        (prov_proj / "tests").mkdir(parents=True)
+        (prov_proj / "tests/test_physics.py").write_text("# physgate-tier: analytical\ndef test_ok():\n    assert abs(1.0 - 1.0) <= 1e-12\n", encoding="utf-8")
+        r_plk = run_gate("lock", "tests/test_physics.py", "--solver-absent", "src/solver.py", "--project", str(prov_proj))
+        assert r_plk.returncode == 0, r_plk.stdout
+        prov_file = prov_proj / ".physgate_local/lock_provenance.json"
+        assert prov_file.is_file()
+        prov_data = json.loads(prov_file.read_text(encoding="utf-8"))
+        assert prov_data["solver_absent_checked"] is True and prov_data["solvers_verified_absent"] == ["src/solver.py"]
     finally:
         sys.path.remove(str(ex1))
 
@@ -446,5 +503,92 @@ def test_probe_cli_strip_comments_and_cross_check(tmp_path: pathlib.Path):
 
     r_nan = run_gate("cross-check", "--project", str(proj), "--tier", "quadrature", "--main", "nan.txt", "--ref", "nan.txt", "--rtol", "1e-6", "--atol", "1e-8")
     assert r_nan.returncode == 1 and json.loads(r_nan.stdout)["verdict"] == "FAIL"
+
+
+def test_physics_spec_v1_canary_replay_and_benchmark(tmp_path: pathlib.Path):
+    # 1. Physics Spec v1: spec-init, spec-validate, spec-compile & live pytest execution on real examples
+    for tpl in ("physics", "geoscience-data"):
+        out_name = f"tpl_{tpl}.yaml"
+        assert run_gate("spec-init", out_name, "--template", tpl, "--project", str(tmp_path)).returncode == 0
+        assert run_gate("spec-validate", out_name, "--project", str(tmp_path)).returncode == 0
+
+    for ex_slug in ("kepler-symplectic", "grey-slab"):
+        ex_dir = ROOT / "examples" / ex_slug
+        assert run_gate("spec-validate", "physics.yaml", "--project", str(ex_dir)).returncode == 0
+        # Compile into a temp copy of the example and run pytest against the live solver
+        ex_copy = tmp_path / f"copy_{ex_slug}"
+        shutil.copytree(ex_dir, ex_copy)
+        r_cmp = run_gate("spec-compile", "physics.yaml", "--out", "compiled_test_contract.py", "--project", str(ex_copy))
+        assert r_cmp.returncode == 0, r_cmp.stdout
+        r_run = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(ex_copy / "compiled_test_contract.py")],
+            cwd=ex_copy,
+            env={"PATH": "", "PYTHONPATH": str(ex_copy), "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True,
+            text=True,
+        )
+        assert r_run.returncode == 0, r_run.stdout + r_run.stderr
+
+    # Invalid physics.yaml (loose tolerance exceeding analytical ceiling + placeholder units) MUST fail validation
+    bad_spec = tmp_path / "bad_physics.yaml"
+    bad_spec.write_text(
+        'schema_version: "1.0"\nname: bad\ndomain: test\ntarget: {module: src.s, solver_file: src/s.py}\n'
+        'quantities: [{name: x, units: tbd}]\nconventions: {coordinate_system: default, sign_conventions: "+x"}\n'
+        'validity: {boundary_rejects: [{id: VR-1, call: "f(-1)"}]}\n'
+        'invariants: [{id: INV-1, tier: analytical, expr: "f(1)", max_abs: 0.1}]\n'
+        'limits: [{id: LIM-1, tier: analytical, expr: "f(0)", max_abs: 1e-12}]\n'
+        'numerics: {tolerance_tier: analytical}\n',
+        encoding="utf-8",
+    )
+    r_bad_spec = run_gate("spec-validate", "bad_physics.yaml", "--project", str(tmp_path))
+    assert r_bad_spec.returncode == 1 and "exceeds analytical-tier ceiling" in r_bad_spec.stdout
+
+    # 2. Anti-stale-cache Canary Check: MUST pass when tests call live solver, MUST FAIL when tests read stale disk cache!
+    live_proj = tmp_path / "live_proj"
+    (live_proj / "src").mkdir(parents=True)
+    (live_proj / "tests").mkdir(parents=True)
+    (live_proj / "tests/test_physics.py").write_text(
+        "# physgate-tier: analytical\nfrom src.model import compute\ndef test_live():\n    assert abs(compute(3.0) - 9.0) <= 1e-12\n",
+        encoding="utf-8",
+    )
+    assert run_gate("lock", "tests/test_physics.py", "--solver-absent", "src/model.py", "--project", str(live_proj)).returncode == 0
+    (live_proj / "src/model.py").write_text("def compute(x: float) -> float:\n    return x * x\n", encoding="utf-8")
+    r_live_can = run_gate("test", "--canary", "src/model.py", "--project", str(live_proj))
+    assert r_live_can.returncode == 0 and '"canary": "killed"' in r_live_can.stdout
+
+    stale_proj = tmp_path / "stale_proj"
+    (stale_proj / "src").mkdir(parents=True)
+    (stale_proj / "tests").mkdir(parents=True)
+    (stale_proj / "cached_result.txt").write_text("9.0\n", encoding="utf-8")
+    (stale_proj / "tests/test_physics.py").write_text(
+        "# physgate-tier: analytical\nimport pathlib\ndef test_stale():\n    val = float((pathlib.Path(__file__).parents[1] / 'cached_result.txt').read_text())\n    assert abs(val - 9.0) <= 1e-12\n",
+        encoding="utf-8",
+    )
+    assert run_gate("lock", "tests/test_physics.py", "--solver-absent", "src/model.py", "--project", str(stale_proj)).returncode == 0
+    (stale_proj / "src/model.py").write_text("def compute(x: float) -> float:\n    return x * x\n", encoding="utf-8")
+    r_stale_can = run_gate("test", "--canary", "src/model.py", "--project", str(stale_proj))
+    assert r_stale_can.returncode == 1 and '"canary": "survived"' in r_stale_can.stdout
+
+    # 3. Self-contained Audit Bundle & Offline Replay (verifies SHA-256 manifest, tests, canary, and archived mutant kills)
+    mut_file = live_proj / "mut_sign.py"
+    mut_file.write_text("def compute(x: float) -> float:\n    return -x * x\n", encoding="utf-8")
+    r_bd = run_gate(
+        "bundle", "--solver", "src/model.py", "--test-file", "tests/test_physics.py",
+        "--mutant", "mut_sign.py", "--out", "audit_bundle", "--project", str(live_proj),
+    )
+    assert r_bd.returncode == 0, r_bd.stdout
+    r_rp = run_gate("replay", str(live_proj / "audit_bundle"))
+    assert r_rp.returncode == 0, r_rp.stdout
+    rp_json = json.loads(r_rp.stdout)
+    assert rp_json["status"] == "verified" and rp_json["canary_killed"] is True and rp_json["mutants_killed"] == 1
+    # Tampering a bundled file MUST cause replay to fail closed!
+    (live_proj / "audit_bundle/src/model.py").write_text("def compute(x: float) -> float:\n    return x * x + 1\n", encoding="utf-8")
+    assert run_gate("replay", str(live_proj / "audit_bundle")).returncode == 1
+
+    # 4. 24-case Cross-Disciplinary Silent-Physics-Bug Benchmark MUST catch 24/24 with 0 false positives
+    r_bm = subprocess.run([sys.executable, "-B", str(ROOT / "evals/physics_benchmark.py"), "--json"], capture_output=True, text=True)
+    assert r_bm.returncode == 0, r_bm.stdout + r_bm.stderr
+    bm = json.loads(r_bm.stdout)
+    assert bm["total_cases"] == 24 and bm["silent_bugs_caught"] == 24 and bm["false_positives"] == 0
 
 

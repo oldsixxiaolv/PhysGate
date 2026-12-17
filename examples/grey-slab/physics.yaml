@@ -1,0 +1,77 @@
+schema_version: "1.0"
+name: "grey-slab"
+domain: "atmosphere"
+target:
+  module: "src.atmosphere_column"
+  solver_file: "src/atmosphere_column.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "S0"
+    units: "W/m^2"
+    bounds: {strict_min: 0.0}
+  - name: "alpha"
+    units: "1 (dimensionless albedo)"
+    bounds: {min: 0.0, max: 1.0}
+  - name: "eps_a"
+    units: "1 (IR emissivity)"
+    bounds: {min: 0.0, max: 1.0}
+  - name: "Ts"
+    units: "K"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "1D vertical altitude z (m), upward positive"
+  sign_conventions: "Upward w > 0 implies pressure velocity omega = -rho*g*w < 0"
+  integration_direction: "Hydrostatic pressure decreases upward (dp/dz = -rho*g < 0)"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Radiative equilibrium single grey slab; dry/moist hydrostatic column in SI units"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Log-wind profile below roughness length z <= z0 + d must raise ValueError"
+      call: "neutral_log_wind(np.array([0.05, 1.0]), u_star=0.3, z0=0.1, d=0.0)"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Ice saturation vapor pressure above triple point T > 273.15 K must raise ValueError"
+      call: "saturation_vapor_pressure(290.0, phase='ice')"
+      raises: "ValueError"
+
+# 4. Invariants (Monotonicity & Conservation)
+invariants:
+  - id: "INV-01"
+    kind: "monotonicity"
+    description: "Increasing greenhouse IR emissivity eps_a strictly raises surface temperature Ts"
+    tier: "analytical"
+    expr_low: "grey_slab_surface_temp(1361.0, 0.30, 0.0)"
+    expr_high: "grey_slab_surface_temp(1361.0, 0.30, 0.77)"
+    direction: "increasing"
+  - id: "INV-02"
+    kind: "conservation"
+    description: "Crank-Nicolson Coriolis rotation preserves kinetic energy u^2 + v^2 exactly"
+    tier: "analytical"
+    setup: "u1, v1 = coriolis_step_cn(10.0, 0.0, 1.0e-4, 1000.0)"
+    expr: "(u1*u1 + v1*v1) - 100.0"
+    max_abs: 1.0e-12
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Zero lapse rate gamma -> 0 matches isothermal exponential barometric formula without 0/0 cancellation"
+    tier: "quadrature"
+    expr: "(barometric_pressure_lapse(5000.0, 101325.0, 280.0, 1.0e-13) - barometric_pressure_lapse(5000.0, 101325.0, 280.0, 0.0)) / 101325.0"
+    max_abs: 1.0e-6
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  stability_bounds: "Use CN/Cayley for Coriolis (Euler amplifies by 1 + (f*dt)^2)"
+  library_traps:
+    - "Never confuse specific humidity q = rv/(1+rv) with mixing ratio rv"
+    - "Never flip sign of pressure velocity omega = -rho*g*w"

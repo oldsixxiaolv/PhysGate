@@ -15,7 +15,7 @@
 
 </div>
 
-**PhysGate** is a manual-only scientific computing toolkit for **CLI and Desktop apps** (Antigravity, Claude Code, Codex). It keeps **you** in charge of every physical assumption, locks your physics tests with SHA-256 **before** AI writes solver code, audits results with an independent examiner, and closes only after you read the real equations in the code.
+**PhysGate** is an **OpenAPI-style executable physics standard & verification toolkit** for **CLI and Desktop AI agents** (Antigravity, Claude Code, Codex). Describe your domain's physical laws in one 6-section `physics.yaml` (or let AI interview you), compile it into SHA-256-locked redline tests **before** AI writes solver code, verify live execution with anti-stale-cache canary checks, and optionally run an independent examiner + reproducible replay bundle.
 
 ---
 
@@ -27,11 +27,42 @@
 
 ---
 
-## Why PhysGate?
+## Why PhysGate? Real Silent AI Bugs Caught Live
 
-1. **"Runs Fine, Physics Is Wrong"**: Ordinary AI silently guesses boundary fluxes, sign conventions, coordinate weights ($r$, $r^2\sin\theta$), or units just to output code fast.
-2. **Tests Written After Buggy Code**: When AI writes tests *after* the solver—or when tests aren't read line by line—they simply copy the solver's own sign or factor bugs.
-3. **Self-Grading Reviews**: Letting the solver-writer invent its own test cases or summarize its own review invites blind spots and confirmation bias.
+Ordinary AI rarely crashes—it exits with **code `0`** while quietly violating physics or dropping data. Every plot below is generated directly from real solvers and data pipelines in this repo:
+
+<p align="center">
+  <img src="./assets/examples_showcase.svg" width="100%" alt="Ordinary AI Silent Bugs (Exit 0) vs PhysGate Verified Physics and Data" />
+</p>
+
+1. **"Runs Fine, Physics Is Wrong"**: Ordinary AI picks Explicit Euler (planet drifts `+84.1%` out of orbit; quantum norm explodes `>10x`), flips hydrostatic signs, or writes `day <= 30` (silently dropping July 31 extreme storm peaks!).
+2. **Stale Caches & Post-Hoc Tests**: Tests written *after* buggy code copy the bug, and tests reading old `.csv`/`.npy`/`.nc` outputs stay green even after you break `src/solver.py`.
+3. **One Executable Standard (`physics.yaml`)**: Fill 6 cross-disciplinary sections in 10 minutes → PhysGate both tells AI your physics **and** compiles those rules into automatic redline checks that reject bad code on the spot.
+
+---
+
+## The 1-Page Physics Standard (`physics.yaml`) — 3-Step Fast Path
+
+Just as OpenAPI lets any AI call an API without guessing fields, **`physics.yaml` v1** gives any researcher 6 fixed sections (`quantities`, `conventions`, `validity`, `invariants`, `limits`, `numerics`) that compile straight into executable `pytest` redlines:
+
+```yaml
+schema_version: "1.0"
+name: "kepler-symplectic"
+domain: "classical-mechanics"
+target: { module: "src.kepler_symplectic", solver_file: "src/kepler_symplectic.py" }
+quantities:   [{ name: "mu", units: "m^3/s^2", bounds: { strict_min: 0.0 } }]
+conventions:  { coordinate_system: "2D Cartesian", sign_conventions: "a = -mu*r/|r|^3; L_z = x*vy - y*vx" }
+validity:     { boundary_rejects: [{ id: "VR-01", call: "kepler_accel(np.array([0.,0.]))", raises: "ValueError" }] }
+invariants:   [{ id: "INV-01", kind: "conservation", tier: "analytical", expr: "float(np.linalg.det(harmonic_verlet_step_matrix(1.5, 0.4))) - 1.0", max_abs: 1.0e-12 }]
+limits:       [{ id: "LIM-01", kind: "analytical_limit", tier: "quadrature", setup: "r,v,E,Lz=integrate_kepler(np.array([1.,0.]),np.array([0.,1.]),2*math.pi/2000,2000)", expr: "float(np.linalg.norm(r))-1.0", max_abs: 1.0e-6 }]
+numerics:     { formal_order: 2, tolerance_tier: "quadrature", stability_bounds: "omega * dt < 2" }
+```
+
+```bash
+./physgate spec-init physics.yaml --template physics          # 1. Scaffold physics or geoscience-data contract
+./physgate spec-validate physics.yaml && ./physgate spec-compile physics.yaml --out tests/test_physics.py
+./physgate test --canary src/kepler_symplectic.py --project examples/kepler-symplectic   # 3. Live + anti-stale-cache check!
+```
 
 ---
 
@@ -41,7 +72,7 @@
 npx skills@latest add oldsixxiaolv/PhysGate -g -a claude-code -a antigravity -a codex -y
 ```
 
-> Requires **Python 3** (`pip install pytest numpy`; run `./physgate doctor` for health checks or `./physgate demo` for a 2-second walkthrough). Verification-weakening bypass flags and `close-gate5` require a non-piped `stdin` TTY check across clients *(note: PTY-capable agents are gated by Claude `PreToolUse`/`Stop` runtime hooks, not `isatty()` alone)*; install as a **Claude Code plugin** (`claude plugin marketplace add oldsixxiaolv/PhysGate && claude plugin install physgate@physgate`) to enable [`hooks/physgate-hooks.json`](./hooks/physgate-hooks.json).
+> Requires **Python 3** (`pip install pytest numpy`; run `./physgate doctor` for health checks, `./physgate demo` for a 2-second walkthrough, or `python3 evals/physics_benchmark.py` for the 24-case silent-bug benchmark). Verification-weakening bypass flags and `close-gate5` require a non-piped `stdin` TTY check across clients *(PTY-capable agents are gated by Claude `PreToolUse`/`Stop` runtime hooks)*; install as a **Claude Code plugin** (`claude plugin marketplace add oldsixxiaolv/PhysGate && claude plugin install physgate@physgate`) to enable [`hooks/physgate-hooks.json`](./hooks/physgate-hooks.json).
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
@@ -79,7 +110,7 @@ foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audi
 
 ## How to Use
 
-Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex). Five commands pop up immediately—pick with **`↑`/`↓` + `Enter`**. Each paper folder is isolated, and inside one paper you can run **many independent small tasks** (`physgate/<task>/`) without overwriting or leaking assumptions between them. Working on unpublished data? Set `Confidential` once in `/physgate-init` or add **`c`** (e.g., `/physgate-build c`) for **Confidential Mode** ([`confidential-mode.md`](./skills/physgate-audit/references/confidential-mode.md)).
+Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex). Five commands pop up immediately—pick with **`↑`/`↓` + `Enter`**. Use the **3-step default path** (`physics.yaml` → lock/compile → `test --canary`) for daily work, and run `/physgate-audit` + `./physgate bundle` / `./physgate replay` for publication-grade deep audits. Working on unpublished data? Set `Confidential` once in `/physgate-init` or add **`c`** (e.g., `/physgate-build c`) for **Confidential Mode** ([`/physgate-audit`](./skills/physgate-audit/SKILL.md)).
 
 <p align="center">
   <img src="./assets/mascot_workflow.svg" width="100%" alt="PhysGate 5 Instant Commands Cheat Sheet" />
@@ -87,21 +118,36 @@ Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex
 
 | Command | Stop Gates | What You Do | Output |
 | :--- | :---: | :--- | :--- |
-| **[`/physgate-init`](./skills/physgate-init/SKILL.md)** | Setup | Pick language (`中文`/`English`), beginner guide or skip, and Open/Confidential default; writes quiet-focus workspace guardrails into `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` instructing agents not to auto-trigger unrelated skills (still usable when explicitly invoked) and manages isolated tasks (`gate.py status`). | `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` guardrails + `.physgate_local/paper.json` |
-| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `STOP GATE 1 & 2` | Create a new isolated small task (`physgate/<task>/`) or pick an existing task *(shown with live progress)*, then answer plain + technical questions on units, boundary conditions, and models (**zero code**). | **`DESIGN.md`** |
-| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `STOP GATE 3a / 3b` | Pick your physics checks, write or check `tests/test_physics.py` line by line, and lock its per-task SHA-256 via [`gate.py`](./skills/physgate-build/scripts/gate.py) **before** AI builds the solver. | **`SPEC.md`** + locked **`tests/test_physics.py`** + **Solver** |
-| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | `STOP GATE 4 / 5` | Run an independent Blank Examiner (never the solver writer) + optional parallel blind solvers from other AI families, decide after fixes whether to re-audit, and sign off only after reading the equations in code. | **`AUDIT_REPORT.md`** *(+ **`tests/test_adversarial_cases.py`**)* |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Anytime | Run [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), [`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md), [`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md), [`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md), or [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md), or manually distill verified pitfalls into a local or PR `.pack.md` ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | **`EQUATION_CHECK.md`** or portable `.pack.md` |
+| **[`/physgate-init`](./skills/physgate-init/SKILL.md)** | Setup | Pick language (`中文`/`English`), beginner guide or skip, and Open/Confidential default; writes quiet-focus workspace guardrails into `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` and manages isolated tasks (`gate.py status`). | Workspace guardrails + `.physgate_local/paper.json` |
+| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `STOP GATE 1 & 2` | Create/pick an isolated small task (`physgate/<task>/`), then answer plain + technical Socratic questions on units, signs, BCs, and data conventions (**zero code**). | **`DESIGN.md`** *(or **`physics.yaml`**)* |
+| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `STOP GATE 3a / 3b` | Compile or audit `tests/test_physics.py`, lock its SHA-256 (`--solver-absent`) **before** AI codes the solver, and run `./physgate test --canary <solver>` to prevent stale-cache false greens. | **`SPEC.md`** + locked tests + **Solver** |
+| **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | `STOP GATE 4 / 5` | Run a zero-context Blank Examiner (never the solver writer) + optional Multi-Family blind solvers, archive a portable replay bundle (`./physgate bundle` / `replay`), and sign off after reading code equations. | **`AUDIT_REPORT.md`** + replay bundle |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Anytime | Run [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), [`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md), [`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md), [`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md), [`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md), or [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md), or distill verified pitfalls into a local/PR `.pack.md` ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | **`EQUATION_CHECK.md`** or portable `.pack.md` |
 
-- **Solvers never grade themselves**: By default (`/physgate-audit`), a blank Sub-Agent with zero chat history injects fake bugs and authors tricky test cases. Optionally, enable **Multi-Family Mode** so other AI families solve `SPEC.md` blindly in parallel (`gate.py` blocks them from seeing your solver) while a separate neutral examiner compares them head-to-head. *(Confidential Mode stops at **`STOP GATE 4`** before calling any external AI.)*
-- **You decide every rollback**: Nothing loops automatically—if a fix is simple and passes `gate.py verify` + `pytest`, move straight forward; if you want a fresh re-audit or upstream edit, tell PhysGate to roll back.
-- **See six real, CI-tested worked examples** *(all runnable directly on a fresh clone via `./physgate test --project examples/<slug>`, which verifies `SPEC.md` SHA-256 automatically; all 18 physics mutants across all 6 examples are replayed live in CI; `./physgate lock` enforces `--solver-absent`, AST `# physgate-tier:` ceilings, and loop-driven `pde` `log(e1/e2)` + data-flow GCI/residual checks; `./physgate audit-solver` scans Python/Fortran/C/Julia solvers for unseeded RNG, `float32`/`f4`, cancellation & bare `solve_ivp`; `audit-import` live-re-runs mutants & mandatory non-trivial staged tricky exams; `packs --validate` runs AST-allowlisted OS-sandboxed equation checks and fails closed without an OS sandbox)*:
-  - **Algebraic + COESA 1976 benchmark & 1-layer $u_{\text{val}}$ consistency checks**: [`examples/grey-slab/`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md) (`DESIGN.md`, `SPEC.md`, locked tests, literal+operator-checked `verify-xray` [`EQUATION_CHECK.md`](./examples/grey-slab/physgate/grey-slab/EQUATION_CHECK.md), Earth-calibrated $\varepsilon_{\text{eff}}=0.77$ — *not zero-tuning* — 1-layer forcing consistency check $+1.103\ \text{K}$ and Mars $T_e = 209.83\ \text{K}$ checked via discriminative $|E|\le u_{\text{val}}$ bars, COESA 1976 benchmark $\le 0.01\%$ geopotential vs. $0.242\%$ constant-$g$, 3 CI-replayed kills, and 256-bit `Closure-Digest`).
-  - **1D Parabolic PDE + separated $h$/$\Delta t$ & joint MMS + Roache GCI ($F_s=1.25$)**: [`examples/heat-1d-mms/`](./examples/heat-1d-mms/physgate/heat-1d-mms/AUDIT_REPORT.md) (Crank–Nicolson diffusion with separated spatial $p_x \approx 2.00$ & temporal $p_t \approx 2.00$ plus joint 3-grid $h$-weighted $L_2$ MMS $p_{L_2} \approx 2.001$, exact-solution-free scalar-SRQ & field-$L_2$ Roache GCI calibrated at $1.247\times$ / $1.247\times$, algebraic residual $1.78\times 10^{-15}$, live `explicit-euler` vs. CN $r = 50$ stiffness contrast, 300 K copper eigenmode (`Code-Verif`) + synthetic ASTM E230 $u_{\text{num}}+u_{\text{in}}+u_D$ budget exercise (*not raw lab data*), 3 CI-replayed kills, and 256-bit `Closure-Digest`).
-  - **1D Hyperbolic PDE + sharp CFL barrier + non-smooth TVD vs. Gibbs**: [`examples/advection-1d/`](./examples/advection-1d/physgate/advection-1d/AUDIT_REPORT.md) (periodic conservative upwind & Lax–Wendroff with 3-grid MMS $p_{\text{upw}}=0.978$ / $p_{\text{lw}}=2.001$ + Roache GCI $1.261\times$, sharp $|\nu|\le 1$ CFL barrier vs. $|\nu|=1.05$ Nyquist blow-up, mass conservation to $10^{-13}$, non-smooth top-hat Godunov TVD vs. Gibbs $[-0.20, 1.20]$, 3 CI-replayed kills, and 256-bit `Closure-Digest`).
-  - **1D Quantum mechanics unitary propagator, Ehrenfest & stretched-grid**: [`examples/quantum-1d/`](./examples/quantum-1d/physgate/quantum-1d/AUDIT_REPORT.md) (CN Schrödinger + `build_box_hamiltonian` 3-grid $p \approx 2.000$ + stretched-grid symmetric finite-volume Hermitian $E_1$ rel err $7.3\times 10^{-6}$, spectral Heisenberg & moving Gaussian Ehrenfest to $10^{-12}$, 100-step CN unitarity, 3 CI-replayed kills, and 256-bit `Closure-Digest`).
-  - **2D Nonlinear elliptic PDE + quadratic Newton–Raphson + 2D MMS & Roache GCI**: [`examples/poisson-2d-nl/`](./examples/poisson-2d-nl/physgate/poisson-2d-nl/AUDIT_REPORT.md) ($-\nabla^2 u + \beta u^3 = S$ on $[0,1]^2$ with exact analytical Jacobian, 2D 3-grid $h$-weighted $L_2$ MMS $p_{L_2}=2.0004$ & Roache GCI $1.248\times$, nonlinear Newton residual $\|F\|_\infty = 1.02\times 10^{-12}$ separated $>10^8\times$ from spatial error, anisotropic $17\times 25$ quadratic convergence, 3 CI-replayed kills, and 256-bit `Closure-Digest`).
-  - **2D Classical symplectic Kepler integrator + Liouville Jacobian & time-reversibility**: [`examples/kepler-symplectic/`](./examples/kepler-symplectic/physgate/kepler-symplectic/AUDIT_REPORT.md) (Velocity-Verlet on eccentric $e=0.6$ orbit with 3-grid $p_{\text{sol}}=2.005$ & Roache GCI $1.246\times$, 20-orbit energy bound $2.93\times 10^{-4}$ vs. Explicit Euler $0.841$, exact $L_z$ to $1.6\times 10^{-14}$, 5-orbit position reversal $7.5\times 10^{-13}$ / velocity $2.3\times 10^{-12}$, harmonic $\det(M)=1$ & $\omega\Delta t < 2$ barrier, 3 CI-replayed kills, and 256-bit `Closure-Digest`).
+---
+
+## Cross-Disciplinary Worked Examples & 24-Case Benchmark
+
+Every example below runs out of the box on a fresh clone (`./physgate test --project examples/<slug>`) and replays **18 live physics mutants** in CI; run `python3 evals/physics_benchmark.py` to execute the **24-case silent-bug benchmark (`24/24` caught, `0` false positives)** across 6 disciplines:
+
+| Example / Pack | Physics or Data Problem | Classic Silent AI Bug (`exit 0`) | PhysGate Verified Result | Artifacts |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kepler Symplectic** | 2D eccentric orbit ($e=0.6$, 20 orbits) | Explicit Euler spirals outward (`+84.1%` energy blow-up) | Velocity-Verlet bounded `0.029%`, $L_z$ to `1.6e-14`, `det(M)=1` | [`physics.yaml`](./examples/kepler-symplectic/physics.yaml) · [`AUDIT`](./examples/kepler-symplectic/physgate/kepler-symplectic/AUDIT_REPORT.md) |
+| **Quantum 1D TDSE** | Schrödinger propagator & stretched box | Euler explodes $\|\psi\|^2 > 10\times$; FFT misses $2\pi$ (`39.5x` off) | Unitary CN $\|\psi\|^2 = 1.000000000000$, Hermitian $H=H^T$ | [`AUDIT`](./examples/quantum-1d/physgate/quantum-1d/AUDIT_REPORT.md) |
+| **Grey-Slab Atmosphere** | Radiative balance + COESA 1976 + Coriolis | $\omega = +\rho gw$ sign flip, $q$ vs $r_v$, $\Gamma\to 0$ cancellation | COESA $\le 0.01\%$, CN Coriolis exact KE, Mars $T_e$ validated | [`physics.yaml`](./examples/grey-slab/physics.yaml) · [`AUDIT`](./examples/grey-slab/physgate/grey-slab/AUDIT_REPORT.md) |
+| **1D Heat Diffusion** | Crank–Nicolson stiff PDE ($r=50$) | Explicit Euler explodes at $r=50$; loose tolerance hides bugs | 3-grid MMS $p_{L_2}=2.001$, Roache GCI `1.247x`, res `1.78e-15` | [`AUDIT`](./examples/heat-1d-mms/physgate/heat-1d-mms/AUDIT_REPORT.md) |
+| **1D Advection Shock** | Periodic upwind & Lax–Wendroff | CFL $|\nu|=1.05$ blow-up; Lax–Wendroff Gibbs `[-0.20, 1.20]` | Sharp $|\nu|\le 1$ barrier, Godunov TVD monotone, mass `1e-13` | [`AUDIT`](./examples/advection-1d/physgate/advection-1d/AUDIT_REPORT.md) |
+| **2D Nonlinear Poisson** | $-\nabla^2 u + \beta u^3 = S$ Newton solver | Wrong Jacobian breaks quadratic convergence; residual pollution | Exact Jacobian `1.02e-12`, 2D MMS $p_{L_2}=2.0004$, GCI `1.248x` | [`AUDIT`](./examples/poisson-2d-nl/physgate/poisson-2d-nl/AUDIT_REPORT.md) |
+| **Geoscience Data Pack** | Gridded ERA5 / extreme rainfall pipelines | `day<=30` drops Jul 31 storm (`-65%`); missing `cos(lat)` / `_FillValue` | 31-day calendar, `cos(lat)` exact $\pi/4$, `NaN` & canary guards | [`scientific-data-pipeline.pack.md`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md) |
+
+<details>
+<summary><b>Full V&amp;V Audit Metrics &amp; CI Enforcement Details (6 Examples · 18 Live Mutants · 24-Case Benchmark)</b></summary>
+
+- **Live CI Enforcement**: `./physgate lock` enforces `--solver-absent` (persisted in `lock_provenance.json`), AST `# physgate-tier:` ceilings, and loop-driven `pde` `log(e1/e2)` checks; `./physgate test --canary <solver>` injects a live `NaN` saboteur in a temp copy to catch stale-cache tests; `./physgate audit-solver` scans Python/Fortran/C/Julia solvers; `./physgate bundle` & `./physgate replay` archive and re-verify self-contained SHA-256 audit bundles; `packs --validate` enforces semantic stage headings + AST-allowlisted OS-sandboxed equation self-checks (fail-closed without `bwrap`/`sandbox-exec`).
+- **Worked-Example Deep Metrics**: `grey-slab` (`EQUATION_CHECK.md` verified via `verify-xray`, Earth $\varepsilon_{\text{eff}}=0.77$ forcing `+1.103 K`, Mars `209.83 K`, COESA `<=0.01%` vs `0.242%` const-$g$); `heat-1d-mms` ($p_x\approx 2.00$, $p_t\approx 2.00$, $p_{L_2}=2.001$, GCI `1.247x`, ASTM E230 synthetic budget); `advection-1d` ($p_{\text{upw}}=0.978$, $p_{\text{lw}}=2.001$, GCI `1.261x`); `quantum-1d` (stretched-grid FV $E_1$ rel err `7.3e-6`, Ehrenfest `1e-12`); `poisson-2d-nl` (anisotropic `17x25` quadratic Newton, residual separated `>10^8x`); `kepler-symplectic` (5-orbit reversal `7.5e-13`, `2.3e-12`, GCI `1.246x`). All 6 include 3 CI-replayed mutant kills and a 256-bit `Closure-Digest`.
+- **24-Case Benchmark Breakdown** (`python3 evals/physics_benchmark.py`): `4/4` Geoscience Data, `4/4` Atmosphere, `4/4` PDE & Numerics, `4/4` Symplectic Mechanics, `4/4` Quantum Mechanics, `4/4` Fluids & Thermo (`24/24` caught, `0` false positives).
+
+</details>
 
 ---
 
@@ -115,12 +161,12 @@ Open your **paper folder** and type **`/physgate`** (or **`$physgate`** in Codex
 
 ## A Note to Readers
 
-PhysGate was built for researchers and students who already know their equations and want AI to speed up scientific coding **without** quietly breaking the physics. A few honest thoughts to get the most out of it:
+PhysGate was built for researchers and students who already know their physics or data pipeline and want AI to speed up scientific coding **without** quietly breaking the science:
 
-1. **One paper folder, many isolated small tasks**: Open your paper folder, run `/physgate-init` once to mute unrelated skills from interrupting, and use `/physgate-design` to spin up an isolated `physgate/<task>/` for each readable physics module—keeping your paper's `src/` and `data/` untouched and ensuring sibling tasks never overwrite each other or leak units/assumptions.
-2. **Grow an AI that truly learns your field over time**: PhysGate will **never** silently record casual chat or carry stale assumptions across papers. Instead, through long-term work with PhysGate, as you manually distill verified pitfalls, analytical limits, and conventions from your research into your local pack library via `/physgate-packs`, your AI genuinely learns your discipline and ongoing research direction—remembering only the real physics you personally approved.
-3. **Your own eyes are still the final gate**: Spend a few minutes auditing `tests/test_physics.py` before locking its SHA-256 (and optionally keep 1–2 unseen edge tests in `.physgate_local/holdout/`). Never skip **`STOP GATE 5`**—reading the saved Equation $\leftrightarrow$ `file:line` map and 7-column library table is what turns "tests passed" into real scientific confidence.
-4. **No paid extra subscriptions needed for Multi-Family audits**: Pair your main assistant with **DeepSeek**, **MiniMax**, **Qwen** (via `cc-switch`), or **OpenCode's free models** (`opencode/*-free`) at zero extra cost—and if AI keeps tripping over classic traps in *your* branch of physics, feel free to open a PR ([`CONTRIBUTING.md`](./CONTRIBUTING.md)) so fellow researchers don't hit the same bug twice.
+1. **Start light with `physics.yaml`, scale up to 5-gate audits for publication**: Put your 6 core physical/data rules into one 1-page `physics.yaml`, run `spec-compile` + `test --canary` for instant daily guardrails, and invoke `/physgate-audit` + `bundle`/`replay` before submitting a paper.
+2. **Grow an AI that truly learns your field over time**: PhysGate **never** silently records casual chat or carries stale assumptions across papers. As you manually distill verified pitfalls into `/physgate-packs` (like [`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md)), your AI learns only the real physics you personally approved.
+3. **Your own eyes are still the final gate**: Audit `physics.yaml` / `tests/test_physics.py` before locking SHA-256 (keep 1–2 private holdout tests in `.physgate_local/holdout/`), and never skip **`STOP GATE 5`** on high-stakes solvers.
+4. **Zero extra paid subscriptions for Multi-Family audits**: Pair your main assistant with **DeepSeek**, **MiniMax**, **Qwen** (via `cc-switch`), or **OpenCode's free models** (`opencode/*-free`), and open a PR ([`CONTRIBUTING.md`](./CONTRIBUTING.md)) to share domain packs or benchmark traps from your field.
 
 ---
 

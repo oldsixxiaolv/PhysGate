@@ -1,0 +1,73 @@
+schema_version: "1.0"
+name: "kepler-symplectic"
+domain: "classical-mechanics"
+target:
+  module: "src.kepler_symplectic"
+  solver_file: "src/kepler_symplectic.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "pos0"
+    units: "m (dimensionless canonical length)"
+    finite: true
+  - name: "mu"
+    units: "m^3/s^2"
+    bounds: {strict_min: 0.0}
+  - name: "energy"
+    units: "J/kg"
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "2D Cartesian (x, y) centered at central mass"
+  sign_conventions: "a = -mu * r / |r|^3 (attractive); L_z = x*vy - y*vx"
+  integration_direction: "Fixed step dt (+dt forward, -dt reversible backward)"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Conservative Newtonian 2-body point-mass dynamics in float64"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Zero timestep dt == 0 must raise ValueError"
+      call: "integrate_kepler(np.array([1.0, 0.0]), np.array([0.0, 1.0]), dt=0.0, n_steps=10)"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Origin singularity r == (0, 0) must raise ValueError"
+      call: "kepler_accel(np.array([0.0, 0.0]), mu=1.0)"
+      raises: "ValueError"
+
+# 4. Invariants (Conservation & Symplectic Bounds)
+invariants:
+  - id: "INV-01"
+    kind: "conservation"
+    description: "Velocity-Verlet conserves angular momentum L_z to 1e-12 on eccentric e=0.6 orbit"
+    tier: "analytical"
+    setup: "r, v, E, Lz = integrate_kepler(np.array([0.4, 0.0]), np.array([0.0, 2.0]), dt=0.01, n_steps=1000, method='verlet')"
+    expr: "float(np.max(np.abs(Lz - Lz[0])))"
+    max_abs: 1.0e-12
+  - id: "INV-02"
+    kind: "conservation"
+    description: "Harmonic Verlet step matrix has exact symplectic unit determinant det(M) = 1"
+    tier: "analytical"
+    setup: "M = harmonic_verlet_step_matrix(omega=1.5, dt=0.4)"
+    expr: "float(np.linalg.det(M)) - 1.0"
+    max_abs: 1.0e-12
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Circular orbit r0=(1,0), v0=(0,1), mu=1 preserves radius |r| = 1 over one orbit"
+    tier: "quadrature"
+    setup: "r, v, E, Lz = integrate_kepler(np.array([1.0, 0.0]), np.array([0.0, 1.0]), dt=2.0*math.pi/2000, n_steps=2000, method='verlet')"
+    expr: "float(np.linalg.norm(r)) - 1.0"
+    max_abs: 1.0e-6
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "quadrature"
+  stability_bounds: "omega * dt < 2 for harmonic Verlet; avoid Explicit Euler secular energy blow-up"
+  library_traps:
+    - "Explicit Euler drifts +84.1% in energy over 20 eccentric orbits while running with exit code 0"

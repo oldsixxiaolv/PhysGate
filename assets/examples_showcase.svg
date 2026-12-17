@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 412" width="1280" height="412" role="img" aria-label="Ordinary AI Silent Bugs vs PhysGate Verified Physics and Data">
+  <defs>
+    <linearGradient id="exBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070C18"/>
+      <stop offset="55%" stop-color="#0B1325"/>
+      <stop offset="100%" stop-color="#0D1930"/>
+    </linearGradient>
+    <pattern id="exDots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.9" fill="#94A3B8" opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="412" rx="22" fill="url(#exBg)"/>
+  <rect width="1280" height="412" rx="22" fill="url(#exDots)"/>
+  <rect x="1" y="1" width="1278" height="410" rx="21" fill="none" stroke="#334155" stroke-opacity="0.7" stroke-width="1.4"/>
+
+  <!-- Header -->
+  <text x="36" y="40" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="800">What Ordinary AI Silently Breaks (Exit 0) vs. What PhysGate Catches</text>
+  <rect x="910" y="18" width="166" height="28" rx="14" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.75"/>
+  <circle cx="928" cy="32" r="4.5" fill="#EF4444"/>
+  <text x="940" y="36.5" fill="#FECACA" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11.2" font-weight="700">Silent AI Bug (exit 0)</text>
+  <rect x="1088" y="18" width="156" height="28" rx="14" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.8"/>
+  <circle cx="1106" cy="32" r="4.5" fill="#22C55E"/>
+  <text x="1118" y="36.5" fill="#BBF7D0" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11.2" font-weight="700">PhysGate Verified</text>
+
+  <!-- PANEL 1: Kepler Orbit -->
+  <g transform="translate(32, 62)">
+    <rect x="0" y="0" width="388" height="322" rx="16" fill="#0D1628" stroke="#334155" stroke-width="1.3"/>
+    <rect x="0" y="0" width="388" height="4" rx="2" fill="#38BDF8"/>
+    <text x="18" y="30" fill="#38BDF8" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">1 · CLASSICAL MECHANICS (kepler-symplectic)</text>
+    <text x="18" y="54" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">Kepler Orbit (e = 0.6, 20 Orbits)</text>
+    <text x="18" y="75" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12">Ordinary AI picks Explicit Euler → planet spirals away</text>
+
+    <!-- Plot area -->
+    <rect x="18" y="88" width="352" height="206" rx="10" fill="#080F1E" stroke="#1E293B"/>
+    <polyline points="277.2,192.0 275.1,179.6 267.6,168.4 257.0,159.3 244.9,152.0 232.4,146.4 220.1,141.9 208.0,138.4 196.3,135.5 184.9,133.3 174.0,131.4 163.5,129.9 153.3,128.8 143.4,127.9 133.9,127.2 124.7,126.6 115.7,126.3 107.0,126.1 98.6,126.0 90.4,126.0 82.4,126.1 74.6,126.3 67.0,126.6 59.6,127.0 52.4,127.4 45.3,127.9 38.4,128.4 31.6,129.0 25.0,129.6 22.0,130.3 22.0,131.0 22.0,131.8 22.0,132.6 22.0,133.4 22.0,134.2 22.0,135.1 22.0,136.0 22.0,136.9 22.0,137.8 22.0,138.8 22.0,139.7 22.0,140.7 22.0,141.7 22.0,142.8 22.0,143.8 22.0,144.9 22.0,145.9 22.0,147.0 22.0,148.1 22.0,149.2 22.0,150.3 22.0,151.4 22.0,152.5 22.0,153.7 22.0,154.8 22.0,156.0 22.0,157.1 22.0,158.3 22.0,159.5 22.0,160.6 22.0,161.8 22.0,163.0 22.0,164.2 22.0,165.4 22.0,166.6 22.0,167.8 22.0,169.0 22.0,170.2 22.0,171.4 22.0,172.6 22.0,173.9 22.0,175.1 22.0,176.3 22.0,177.5 22.0,178.8 22.0,180.0 22.0,181.2 22.0,182.4 22.0,183.7 22.0,184.9 22.0,186.1 22.0,187.4 22.0,188.6 22.0,189.8 22.0,191.1 22.0,192.3 22.0,193.6 22.0,194.8 22.0,196.0 22.0,197.3 22.0,198.5 22.0,199.7 22.0,201.0 22.0,202.2 22.0,203.4 22.0,204.7 22.0,205.9 22.0,207.1 22.0,208.3 22.0,209.6 22.0,210.8 22.0,212.0 22.0,213.2 22.0,214.5 22.0,215.7 22.0,216.9 22.0,218.1 22.0,219.3 22.0,220.5 22.0,221.8 22.0,223.0 22.0,224.2 22.0,225.4 22.0,226.6 22.0,227.8 22.0,229.0 22.0,230.2 22.0,231.4 22.0,232.5 22.0,233.7 22.0,234.9 22.0,236.1 22.0,237.3 22.0,238.4 22.0,239.6 22.0,240.8 22.0,241.9 22.0,243.1 22.0,244.3 22.0,245.4 22.0,246.6 22.0,247.7 22.0,248.9 22.0,250.0 22.0,251.2 22.0,252.3 22.0,253.4 22.0,254.5 22.0,255.7 22.0,256.8 22.0,257.9 22.0,259.0 22.0,260.1 22.0,261.2 22.0,262.3 22.0,263.4 22.0,264.5 22.0,265.6 22.0,266.7 22.0,267.8 22.0,268.9 22.0,269.9 22.0,271.0 22.0,272.1 22.0,273.1 22.0,274.2 22.0,275.2 22.0,276.3 22.0,277.3 22.0,278.4 22.0,279.4 22.0,280.4 22.0,281.5 22.0,282.5 22.0,283.5 22.0,284.5 22.0,285.5 22.0,286.5 22.0,287.5 22.0,288.5 22.0,289.5 22.0,290.4 22.0,291.4 22.0,292.0 22.0,292.0 22.0,292.0 22.0,292.0 22.0,292.0 22.0,292.0 22.0,292.0 22.0,292.0" fill="none" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.9"/>
+    <polyline points="277.2,192.0 275.8,183.8 271.9,176.1 266.1,169.4 259.2,163.7 251.5,159.0 243.6,155.2 235.6,152.1 227.7,149.7 219.9,147.8 212.3,146.4 205.0,145.4 197.9,144.7 191.1,144.3 184.6,144.1 178.3,144.2 172.3,144.5 166.5,145.0 161.0,145.6 155.8,146.4 150.8,147.3 146.0,148.3 141.4,149.4 137.1,150.7 133.0,152.0 129.1,153.4 125.4,154.8 122.0,156.4 118.7,158.0 115.6,159.6 112.7,161.3 110.0,163.1 107.5,164.8 105.2,166.7 103.1,168.5 101.1,170.4 99.4,172.3 97.8,174.3 96.4,176.2 95.1,178.2 94.1,180.2 93.2,182.2 92.5,184.3 91.9,186.3 91.5,188.4 91.3,190.4 91.3,192.5 91.5,194.5 91.8,196.5 92.3,198.6 92.9,200.6 93.7,202.6 94.7,204.6 95.9,206.6 97.3,208.6 98.8,210.6 100.5,212.5 102.4,214.4 104.5,216.3 106.7,218.1 109.2,219.9 111.8,221.7 114.6,223.4 117.7,225.1 120.9,226.7 124.3,228.3 127.9,229.8 131.8,231.2 135.8,232.6 140.1,233.8 144.6,235.0 149.3,236.1 154.3,237.0 159.5,237.8 164.9,238.5 170.6,239.1 176.6,239.4 182.8,239.6 189.3,239.5 196.0,239.2 203.1,238.6 210.3,237.7 217.9,236.4 225.6,234.6 233.6,232.3 241.6,229.4 249.6,225.8 257.4,221.3 264.6,215.9 270.7,209.4 275.1,201.9 277.1,193.8 276.3,185.5 273.0,177.7 267.6,170.7 260.9,164.8 253.4,159.9 245.6,155.9 237.6,152.7 229.7,150.1 221.9,148.0 214.3,146.5 206.9,145.4 199.8,144.6 193.0,144.1 186.4,143.9 180.1,143.9 174.0,144.1 168.2,144.5 162.6,145.1 157.3,145.8" fill="none" stroke="#22C55E" stroke-width="2.6"/>
+    <circle cx="240.3" cy="192.0" r="5.5" fill="#F59E0B"/>
+    <text x="250.3" y="196.0" fill="#FDE68A" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10">Star</text>
+
+    <!-- Callout pills inside plot -->
+    <rect x="28" y="98" width="174" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
+    <text x="36" y="113" fill="#FCA5A5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Euler: +84.1% energy drift</text>
+    <rect x="28" y="264" width="206" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
+    <text x="36" y="279" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Verlet: 0.029% bounded · Lz 1e-14</text>
+
+    <text x="18" y="311" fill="#CBD5E1" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6">physics.yaml INV-01 &amp; INV-02: det(M)=1, |dE/E0|&lt;1e-3</text>
+  </g>
+
+  <!-- PANEL 2: Quantum TDSE Norm -->
+  <g transform="translate(446, 62)">
+    <rect x="0" y="0" width="388" height="322" rx="16" fill="#0D1628" stroke="#334155" stroke-width="1.3"/>
+    <rect x="0" y="0" width="388" height="4" rx="2" fill="#A78BFA"/>
+    <text x="18" y="30" fill="#C4B5FD" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">2 · QUANTUM MECHANICS (quantum-1d)</text>
+    <text x="18" y="54" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">1D Schrodinger Probability Norm ||psi||^2</text>
+    <text x="18" y="75" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12">Explicit Euler explodes total probability &gt; 1000%</text>
+
+    <!-- Plot area -->
+    <rect x="18" y="88" width="352" height="206" rx="10" fill="#080F1E" stroke="#1E293B"/>
+    <line x1="46" y1="278" x2="356" y2="278" stroke="#334155" stroke-width="1"/>
+    <line x1="46" y1="102" x2="46" y2="278" stroke="#334155" stroke-width="1"/>
+    <line x1="46" y1="263.3" x2="356" y2="263.3" stroke="#22C55E" stroke-opacity="0.28" stroke-dasharray="3 3"/>
+    <text x="40" y="267.3" text-anchor="end" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5">1.0</text>
+    <text x="40" y="108" text-anchor="end" fill="#FCA5A5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5">12x</text>
+    <text x="201" y="290" text-anchor="middle" fill="#64748B" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5">Time step (0 → 25 steps)</text>
+
+    <polyline points="46.0,263.3 58.4,261.6 70.8,259.8 83.2,257.7 95.6,255.3 108.0,252.7 120.4,249.8 132.8,246.6 145.2,243.0 157.6,238.9 170.0,234.4 182.4,229.4 194.8,223.8 207.2,217.6 219.6,210.7 232.0,202.9 244.4,194.3 256.8,184.7 269.2,173.9 281.6,162.0 294.0,148.6 306.4,133.8 318.8,117.2 331.2,102.0 343.6,102.0 356.0,102.0" fill="none" stroke="#EF4444" stroke-width="2.4" stroke-dasharray="5 3"/>
+    <polyline points="46.0,263.3 58.4,263.3 70.8,263.3 83.2,263.3 95.6,263.3 108.0,263.3 120.4,263.3 132.8,263.3 145.2,263.3 157.6,263.3 170.0,263.3 182.4,263.3 194.8,263.3 207.2,263.3 219.6,263.3 232.0,263.3 244.4,263.3 256.8,263.3 269.2,263.3 281.6,263.3 294.0,263.3 306.4,263.3 318.8,263.3 331.2,263.3 343.6,263.3 356.0,263.3" fill="none" stroke="#22C55E" stroke-width="2.8"/>
+
+    <rect x="56" y="102" width="194" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
+    <text x="64" y="117" fill="#FCA5A5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Explicit Euler: ||psi||^2 &gt; 10x</text>
+    <rect x="148" y="232" width="200" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
+    <text x="156" y="247" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Unitary CN: 1.000000000000</text>
+
+    <text x="18" y="311" fill="#CBD5E1" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6">Locked unitarity + FFT 2pi + Hermitian check</text>
+  </g>
+
+  <!-- PANEL 3: Geoscience Data Pipeline (July 31 Drop) -->
+  <g transform="translate(860, 62)">
+    <rect x="0" y="0" width="388" height="322" rx="16" fill="#0D1628" stroke="#334155" stroke-width="1.3"/>
+    <rect x="0" y="0" width="388" height="4" rx="2" fill="#22C55E"/>
+    <text x="18" y="30" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="800">3 · GEOSCIENCE DATA (scientific-data-pipeline)</text>
+    <text x="18" y="54" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="800">July Daily Rainfall (mm/day)</text>
+    <text x="18" y="75" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12">`day &lt;= 30` filter silently drops July 31 storm peak!</text>
+
+    <!-- Plot area -->
+    <rect x="18" y="88" width="352" height="206" rx="10" fill="#080F1E" stroke="#1E293B"/>
+    <line x1="30" y1="278" x2="364" y2="278" stroke="#334155" stroke-width="1"/>
+    <rect x="34.0" y="275.7" width="7.8" height="2.3" rx="1.5" fill="#334155" opacity="0.9"/><rect x="44.6" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="55.2" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="65.8" y="273.4" width="7.8" height="4.6" rx="1.5" fill="#334155" opacity="0.9"/><rect x="76.4" y="271.1" width="7.8" height="6.9" rx="1.5" fill="#334155" opacity="0.9"/><rect x="87.0" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="97.6" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="108.2" y="275.1" width="7.8" height="2.9" rx="1.5" fill="#334155" opacity="0.9"/><rect x="118.8" y="267.7" width="7.8" height="10.3" rx="1.5" fill="#334155" opacity="0.9"/><rect x="129.4" y="274.6" width="7.8" height="3.4" rx="1.5" fill="#334155" opacity="0.9"/><rect x="140.0" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="150.6" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="161.2" y="272.8" width="7.8" height="5.2" rx="1.5" fill="#334155" opacity="0.9"/><rect x="171.8" y="270.0" width="7.8" height="8.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="182.4" y="275.7" width="7.8" height="2.3" rx="1.5" fill="#334155" opacity="0.9"/><rect x="193.0" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="203.6" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="214.2" y="274.0" width="7.8" height="4.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="224.8" y="271.7" width="7.8" height="6.3" rx="1.5" fill="#334155" opacity="0.9"/><rect x="235.4" y="275.1" width="7.8" height="2.9" rx="1.5" fill="#334155" opacity="0.9"/><rect x="246.0" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="256.6" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="267.2" y="274.6" width="7.8" height="3.4" rx="1.5" fill="#334155" opacity="0.9"/><rect x="277.8" y="269.4" width="7.8" height="8.6" rx="1.5" fill="#334155" opacity="0.9"/><rect x="288.4" y="273.4" width="7.8" height="4.6" rx="1.5" fill="#334155" opacity="0.9"/><rect x="299.0" y="276.0" width="7.8" height="2.0" rx="1.5" fill="#334155" opacity="0.9"/><rect x="309.6" y="275.7" width="7.8" height="2.3" rx="1.5" fill="#334155" opacity="0.9"/><rect x="320.2" y="267.1" width="7.8" height="10.9" rx="1.5" fill="#334155" opacity="0.9"/><rect x="330.8" y="258.5" width="7.8" height="19.5" rx="1.5" fill="#38BDF8" opacity="0.9"/><rect x="341.4" y="242.5" width="7.8" height="35.5" rx="1.5" fill="#38BDF8" opacity="0.9"/><rect x="352.0" y="117.5" width="8.6" height="160.5" rx="2" fill="#22C55E" stroke="#86EFAC" stroke-width="1.2"/><rect x="350.0" y="115.5" width="12.6" height="164.5" rx="3" fill="none" stroke="#EF4444" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text x="38" y="290" fill="#64748B" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5">Jul 1</text>
+    <text x="190" y="290" text-anchor="middle" fill="#64748B" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5">Jul 15</text>
+    <text x="358" y="290" text-anchor="end" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="700">Jul 31</text>
+
+    <rect x="30" y="100" width="214" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
+    <text x="38" y="115" fill="#FCA5A5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">day&lt;=30 bug: -65% storm lost!</text>
+    <rect x="30" y="128" width="222" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
+    <text x="38" y="143" fill="#86EFAC" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="700">Data Contract: 31 days verified</text>
+
+    <text x="18" y="311" fill="#CBD5E1" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="10.6">Also catches cos(lat), _FillValue &amp; stale caches</text>
+  </g>
+</svg>

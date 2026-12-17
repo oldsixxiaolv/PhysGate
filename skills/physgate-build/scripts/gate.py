@@ -295,9 +295,21 @@ def validate_pack(pack: pathlib.Path) -> list[str]:
         errs.append(f"{pack}: kind must be 'constraint-pack' or 'utility'")
     else:
         req_nums = (1, 2, 3, 4, 5) if kind == "constraint-pack" else (1, 2)
+        semantic_section_re = {
+            1: re.compile(r"scope|failure|bug|regime", re.IGNORECASE),
+            2: re.compile(r"socratic|design|checklist", re.IGNORECASE),
+            3: re.compile(r"condition|spec|build|test", re.IGNORECASE),
+            4: re.compile(r"audit|mutation|tricky|examiner|adversarial", re.IGNORECASE),
+            5: re.compile(r"gotcha|library|discretization|numerical|stage\s*7|gate\s*5", re.IGNORECASE),
+        }
         for num in req_nums:
-            if not re.search(rf"^##\s+{num}\.\s+\S", text, re.MULTILINE):
+            m_sec = re.search(rf"^##\s+{num}\.\s+(\S.*)$", text, re.MULTILINE)
+            if not m_sec:
                 errs.append(f"{pack}: missing required section heading '## {num}. <Title>'")
+            elif kind == "constraint-pack" and not semantic_section_re[num].search(m_sec.group(1)):
+                errs.append(
+                    f"{pack}: section '## {num}. {m_sec.group(1).strip()}' does not match required constraint-pack stage topic"
+                )
     if rels := REL_LINK_RE.findall(text):
         errs.append(f"{pack}: non-portable relative links found: {rels}")
     if leaked := LEAKED_PATH_RE.findall(text):
@@ -350,9 +362,9 @@ def guardrail_block(lang: str, mode: str) -> str:
         GUARDRAIL_START,
         "## PhysGate Paper Workspace Guardrails",
         "",
-        "- **Quiet Focus (Default Mute for Other Skills)**: This folder is an isolated PhysGate scientific research workspace. Do **NOT** auto-trigger or invoke any non-`physgate-*` skills (e.g., brainstorming, generic planning, UI/media/unrelated skills) to interrupt or take over research sessions. Only invoke a non-`physgate-*` skill when the researcher **explicitly names or invokes it** (e.g., `/arxiv`, `/paper-compile`).",
-        "- **Per-Task Isolation**: Keep each small physics task isolated under `physgate/<task-slug>/` (`DESIGN.md`, `SPEC.md`, `AUDIT_REPORT.md`, `tests/test_physics.py`) with its own lockfile in `.physgate_local/tasks/<task-slug>/`, without altering the paper's own `src/` or `data/` layout. Do **not** silently carry assumptions, units, or chat history across tasks or papers.",
-        f"- **Paper Defaults**: Language=`{lang}` | Mode=`{mode}` (stored in `.physgate_local/paper.json`; `confidential` automatically enables Confidential Mode for every task in this paper).",
+        "- **Quiet Focus**: Do **NOT** auto-trigger non-`physgate-*` skills; invoke them only when explicitly named by the researcher.",
+        "- **Task Isolation**: Scope each task to `physgate/<task-slug>/` with its own `.physgate_local/tasks/<task-slug>/` lockfile; never alter the paper's `src/`/`data/` layout or carry assumptions/units across tasks.",
+        f"- **Defaults**: Language=`{lang}` | Mode=`{mode}` (`.physgate_local/paper.json`; `confidential` enables Confidential Mode for all tasks).",
         GUARDRAIL_END,
     ])
 
@@ -432,6 +444,12 @@ def verify_spec_file(project: pathlib.Path, spec_path: pathlib.Path) -> tuple[st
         if not ok:
             any_bad = True
         entries.append({"file": rel, "expected": expected, "actual": actual, "status": "ok" if ok else "mismatch"})
+    # Mechanically enforce V&V classification tags (Code-Verif / Soln-Verif / Validation) on PC-* rows in SPEC.md
+    pc_rows = [ln for ln in text.splitlines() if re.match(r"^\|\s*`?PC-\d+", ln.strip())]
+    for pc_ln in pc_rows:
+        if not re.search(r"\b(?:Code-Verif|Soln-Verif|Validation)\b", pc_ln):
+            any_bad = True
+            entries.append({"file": str(spec_path.name), "expected": "Code-Verif|Soln-Verif|Validation", "actual": pc_ln.strip()[:80], "status": "error", "message": "PC row missing V&V class tag"})
     return ("mismatch" if any_bad else "ok"), entries
 
 
@@ -1709,6 +1727,19 @@ def cmd_lock(args: argparse.Namespace) -> int:
 
     lockfile = lockfile_for(project, slug)
     atomic_write_text(lockfile, "\n".join(lines) + "\n")
+    prov_path = lockfile.with_name("lock_provenance.json")
+    atomic_write_text(
+        prov_path,
+        json.dumps(
+            {
+                "sha256": entries[0]["sha256"],
+                "files": entries,
+                "solver_absent_checked": bool(declared_solvers),
+                "solvers_verified_absent": declared_solvers,
+            },
+            indent=2,
+        ) + "\n",
+    )
     lock_rel = lockfile.relative_to(project).as_posix()
     print(json.dumps({
         "status": "locked",
@@ -3051,8 +3082,326 @@ def cmd_test(args: argparse.Namespace) -> int:
         print(json.dumps({"status": "error", "message": f"Invalid test target inside project: {target}"}))
         return 1
     env = dict(os.environ, PYTHONPATH=str(project) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""), PYTHONDONTWRITEBYTECODE="1")
-    r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-v", "-p", "no:cacheprovider", str(target)], cwd=project, env=env)
-    return r.returncode
+    out_tmp = pathlib.Path(tempfile.mkdtemp(prefix="physgate_out_"))
+    env["PHYSGATE_OUTPUT_DIR"] = str(out_tmp)
+    try:
+        r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-v", "-p", "no:cacheprovider", str(target)], cwd=project, env=env)
+        if r.returncode != 0:
+            return r.returncode
+        canary_solver = (getattr(args, "canary", "") or "").strip()
+        if canary_solver:
+            ok_c, msg_c = _run_canary_liveness_check(project, canary_solver, target)
+            if not ok_c:
+                print(json.dumps({"status": "error", "canary": "survived", "message": msg_c}, indent=2))
+                return 1
+            print(json.dumps({"status": "ok", "canary": "killed", "solver": canary_solver, "message": msg_c}))
+        return 0
+    finally:
+        shutil.rmtree(out_tmp, ignore_errors=True)
+
+
+def _sabotage_python_solver_canary(source: str) -> str:
+    """Replace top-level function bodies with `return float('nan')` to detect stale-cache / no-op tests."""
+    tree = ast.parse(source)
+    lines = source.splitlines(keepends=True)
+    edits: list[tuple[int, int, str]] = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("__"):
+            if not node.body:
+                continue
+            start_ln = node.body[0].lineno - 1
+            end_ln = (node.end_lineno or node.body[-1].lineno)
+            indent = " " * (node.col_offset + 4)
+            edits.append((start_ln, end_ln, f"{indent}return float('nan')\n"))
+    if not edits:
+        return "raise RuntimeError('PHYSGATE_CANARY_SABOTAGE')\n"
+    for s_ln, e_ln, repl in reversed(edits):
+        lines[s_ln:e_ln] = [repl]
+    return "".join(lines)
+
+
+def _run_canary_liveness_check(project: pathlib.Path, solver_raw: str, test_target: pathlib.Path) -> tuple[bool, str]:
+    """Run locked tests against a sabotaged temp copy of solver_raw; tests MUST fail (catches stale-cache reads)."""
+    try:
+        solver_src, solver_rel = check_safe_regular_file(project, solver_raw)
+    except Exception as exc:
+        return False, f"Invalid canary solver path: {exc}"
+    if solver_src.suffix.lower() != ".py":
+        return False, f"Canary liveness check currently supports Python solvers (.py); got {solver_rel}"
+    td = pathlib.Path(tempfile.mkdtemp(prefix="physgate_canary_"))
+    try:
+        work = td / "proj"
+        shutil.copytree(
+            project,
+            work,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", ".physgate_local"),
+        )
+        sab_path = work / solver_rel
+        sab_path.write_text(_sabotage_python_solver_canary(solver_src.read_text(encoding="utf-8")), encoding="utf-8")
+        rel_test = test_target.resolve().relative_to(project.resolve())
+        c_out = td / "out"
+        c_out.mkdir(exist_ok=True)
+        env = dict(os.environ, PYTHONPATH=str(work), PYTHONDONTWRITEBYTECODE="1", PHYSGATE_OUTPUT_DIR=str(c_out))
+        rc = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(work / rel_test)],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        ).returncode
+        if rc == 0:
+            return False, (
+                f"Canary saboteur SURVIVED (tests still passed when {solver_rel} returned NaN): "
+                "tests may be reading stale cached outputs on disk instead of executing the live solver!"
+            )
+        return True, f"Canary saboteur KILLED (exit={rc}): tests genuinely exercise live solver {solver_rel}"
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+
+
+def _load_physics_spec_module():
+    script_dir = str(pathlib.Path(__file__).resolve().parent)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import physics_spec as ps  # noqa: PLC0415
+
+    return ps
+
+
+def cmd_spec_init(args: argparse.Namespace) -> int:
+    ps = _load_physics_spec_module()
+    project = pathlib.Path(args.project).resolve()
+    dest_raw = pathlib.Path(args.output)
+    dest = (project / dest_raw).resolve() if not dest_raw.is_absolute() else dest_raw.resolve()
+    if not dest.is_relative_to(project):
+        print(json.dumps({"status": "error", "message": f"Refusing spec output outside project: {args.output}"}))
+        return 1
+    if dest.exists() and not args.force:
+        print(json.dumps({"status": "error", "message": f"File already exists: {dest} (pass --force to overwrite)"}))
+        return 1
+    tpl = ps.GEOSCIENCE_DATA_TEMPLATE_YAML if args.template == "geoscience-data" else ps.PHYSICS_TEMPLATE_YAML
+    atomic_write_text(dest, tpl)
+    print(json.dumps({"status": "created", "template": args.template, "path": dest.relative_to(project).as_posix()}, indent=2))
+    return 0
+
+
+def cmd_spec_validate(args: argparse.Namespace) -> int:
+    ps = _load_physics_spec_module()
+    project = pathlib.Path(args.project).resolve()
+    spec_path, rel = check_safe_regular_file(project, args.spec_file)
+    try:
+        data = ps.load_physics_spec(spec_path)
+    except Exception as exc:
+        print(json.dumps({"status": "error", "file": rel, "errors": [f"Parse error: {exc}"]}, indent=2))
+        return 1
+    errs = ps.validate_physics_spec(data)
+    if errs:
+        print(json.dumps({"status": "error", "file": rel, "errors": errs}, indent=2))
+        return 1
+    print(json.dumps({
+        "status": "ok",
+        "file": rel,
+        "schema_version": data.get("schema_version"),
+        "name": data.get("name"),
+        "domain": data.get("domain"),
+        "counts": {
+            "quantities": len(data.get("quantities") or []),
+            "boundary_rejects": len((data.get("validity") or {}).get("boundary_rejects") or []),
+            "invariants": len(data.get("invariants") or []),
+            "limits": len(data.get("limits") or []),
+        },
+    }, indent=2))
+    return 0
+
+
+def cmd_spec_compile(args: argparse.Namespace) -> int:
+    ps = _load_physics_spec_module()
+    project = pathlib.Path(args.project).resolve()
+    spec_path, rel = check_safe_regular_file(project, args.spec_file)
+    try:
+        data = ps.load_physics_spec(spec_path)
+        compiled = ps.compile_physics_spec(data)
+    except Exception as exc:
+        print(json.dumps({"status": "error", "file": rel, "message": str(exc)}, indent=2))
+        return 1
+    out_raw = pathlib.Path(args.out)
+    out_p = (project / out_raw).resolve() if not out_raw.is_absolute() else out_raw.resolve()
+    if not out_p.is_relative_to(project):
+        print(json.dumps({"status": "error", "message": f"Refusing compiled output outside project: {args.out}"}))
+        return 1
+    atomic_write_text(out_p, compiled)
+    print(json.dumps({
+        "status": "compiled",
+        "spec": rel,
+        "output": out_p.relative_to(project).as_posix(),
+        "sha256": sha256_file(out_p),
+    }, indent=2))
+    return 0
+
+
+def cmd_bundle(args: argparse.Namespace) -> int:
+    """Archive solver, locked tests, SPEC/physics.yaml, AUDIT_REPORT, tricky exam, and mutants into a self-contained replay bundle."""
+    project = pathlib.Path(args.project).resolve()
+    slug, err = resolve_task_slug(project, args.task, for_verify=True)
+    if err:
+        print(json.dumps({"status": "error", "message": err}))
+        return 1
+    task_root = (project / "physgate" / slug) if slug else project
+    solver_src, solver_rel = check_safe_regular_file(project, args.solver)
+    test_raw = args.test_file or (f"physgate/{slug}/tests/test_physics.py" if slug else "tests/test_physics.py")
+    test_src, test_rel = check_safe_regular_file(project, test_raw)
+
+    out_raw = pathlib.Path(args.out) if args.out else (task_root / "audit_bundle")
+    out_dir = (project / out_raw).resolve() if not out_raw.is_absolute() else out_raw.resolve()
+    if not out_dir.is_relative_to(project):
+        print(json.dumps({"status": "error", "message": f"Refusing bundle outside project: {out_dir}"}))
+        return 1
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    archived: dict[str, str] = {}
+
+    def _copy_into(src_file: pathlib.Path, rel_dst: str) -> None:
+        dst = out_dir / rel_dst
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_file, dst)
+        archived[rel_dst] = sha256_file(dst)
+
+    _copy_into(solver_src, solver_rel)
+    _copy_into(test_src, test_rel)
+    for opt_p in (task_root / "SPEC.md", task_root / "AUDIT_REPORT.md", task_root / "physics.yaml", project / "physics.yaml"):
+        if opt_p.is_file():
+            rel_opt = opt_p.resolve().relative_to(project).as_posix()
+            if rel_opt not in archived:
+                _copy_into(opt_p, rel_opt)
+    if args.exam_file:
+        ex_src, ex_rel = check_safe_regular_file(project, args.exam_file)
+        _copy_into(ex_src, ex_rel)
+
+    mutants_list: list[str] = []
+    for raw_m in (args.mutants or []):
+        m_src, _ = check_safe_regular_file(project, raw_m)
+        m_dst_rel = f"mutants/{m_src.name}"
+        _copy_into(m_src, m_dst_rel)
+        mutants_list.append(m_dst_rel)
+    # Also collect any recorded killed mutant snapshots in .physgate_local/mutations/ when requested or present
+    if not mutants_list:
+        m_root = project / ".physgate_local" / "mutations"
+        if m_root.is_dir():
+            for mf in sorted(m_root.rglob("mut_*.txt")):
+                m_dst_rel = f"mutants/{mf.name}"
+                if m_dst_rel not in archived:
+                    _copy_into(mf, m_dst_rel)
+                    mutants_list.append(m_dst_rel)
+
+    manifest = {
+        "bundle_version": "1.0",
+        "physgate_version": VERSION,
+        "task": slug or "standalone",
+        "solver_rel": solver_rel,
+        "test_rel": test_rel,
+        "mutants": mutants_list,
+        "files": archived,
+    }
+    atomic_write_text(out_dir / "manifest.json", json.dumps(manifest, indent=2) + "\n")
+    print(json.dumps({
+        "status": "bundled",
+        "bundle_dir": out_dir.relative_to(project).as_posix(),
+        "files_archived": len(archived),
+        "mutants_archived": len(mutants_list),
+    }, indent=2))
+    return 0
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    """Independently replay a self-contained audit bundle: verify SHA-256 manifest, run tests, kill canary, and kill all archived mutants."""
+    bdir = pathlib.Path(args.bundle_dir).resolve()
+    mpath = bdir / "manifest.json"
+    if not mpath.is_file():
+        print(json.dumps({"status": "error", "message": f"Missing manifest.json in {bdir}"}))
+        return 1
+    try:
+        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(json.dumps({"status": "error", "message": f"Corrupt manifest.json: {exc}"}))
+        return 1
+
+    # 1. Verify every archived file SHA-256
+    files_map = manifest.get("files") or {}
+    mismatches: list[str] = []
+    for rel, exp_sha in sorted(files_map.items()):
+        fp = (bdir / rel).resolve()
+        if not fp.is_relative_to(bdir) or not fp.is_file():
+            mismatches.append(f"missing:{rel}")
+        elif sha256_file(fp) != exp_sha:
+            mismatches.append(f"tampered:{rel}")
+    if mismatches:
+        print(json.dumps({"status": "error", "message": "Bundle integrity check failed", "mismatches": mismatches}, indent=2))
+        return 1
+
+    solver_rel = str(manifest["solver_rel"])
+    test_rel = str(manifest["test_rel"])
+    td = pathlib.Path(tempfile.mkdtemp(prefix="physgate_replay_"))
+    try:
+        work = td / "work"
+        shutil.copytree(bdir, work)
+        out_dir = td / "out"
+        out_dir.mkdir(exist_ok=True)
+        env = dict(os.environ, PYTHONPATH=str(work), PYTHONDONTWRITEBYTECODE="1", PHYSGATE_OUTPUT_DIR=str(out_dir))
+
+        # 2. Re-run locked tests against archived solver (MUST PASS)
+        r_ok = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(work / test_rel)],
+            cwd=work, env=env, capture_output=True, text=True, timeout=60,
+        )
+        if r_ok.returncode != 0:
+            print(json.dumps({"status": "error", "stage": "baseline_tests", "rc": r_ok.returncode, "output": (r_ok.stdout + r_ok.stderr)[-400:]}, indent=2))
+            return 1
+
+        # 3. Re-run Canary Saboteur (MUST FAIL -> proves live execution, zero stale-cache cheating)
+        canary_ok, canary_msg = _run_canary_liveness_check(work, solver_rel, work / test_rel)
+        if not canary_ok:
+            print(json.dumps({"status": "error", "stage": "canary", "message": canary_msg}, indent=2))
+            return 1
+
+        # 4. Re-execute every archived mutant (ALL MUST BE KILLED)
+        mutants = list(manifest.get("mutants") or [])
+        killed = 0
+        survived: list[str] = []
+        orig_solver = (work / solver_rel).read_text(encoding="utf-8")
+        for m_rel in mutants:
+            m_text = (bdir / m_rel).read_text(encoding="utf-8")
+            (work / solver_rel).write_text(m_text, encoding="utf-8")
+            try:
+                r_m = subprocess.run(
+                    [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(work / test_rel)],
+                    cwd=work, env=env, capture_output=True, text=True, timeout=60,
+                )
+                if r_m.returncode != 0:
+                    killed += 1
+                else:
+                    survived.append(m_rel)
+            finally:
+                (work / solver_rel).write_text(orig_solver, encoding="utf-8")
+
+        if survived:
+            print(json.dumps({"status": "error", "stage": "mutants", "survived": survived, "killed": killed, "total": len(mutants)}, indent=2))
+            return 1
+
+        print(json.dumps({
+            "status": "verified",
+            "task": manifest.get("task"),
+            "files_verified": len(files_map),
+            "baseline_tests_passed": True,
+            "canary_killed": True,
+            "mutants_killed": killed,
+            "mutants_total": len(mutants),
+        }, indent=2))
+        return 0
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
 
 
 def cmd_mutate_check(args: argparse.Namespace) -> int:
@@ -4212,8 +4561,41 @@ def main() -> int:
     p_ts.add_argument("test_path", nargs="?", default="")
     p_ts.add_argument("--task", default="")
     p_ts.add_argument("--no-verify", action="store_true")
+    p_ts.add_argument("--canary", default="", help="Python solver path to sabotage in a temp copy to verify tests fail without live solver execution")
     p_ts.add_argument("--project", default=".")
     p_ts.set_defaults(fn=cmd_test)
+
+    p_si = sub.add_parser("spec-init")
+    p_si.add_argument("output", nargs="?", default="physics.yaml")
+    p_si.add_argument("--template", choices=("physics", "geoscience-data"), default="physics")
+    p_si.add_argument("--force", action="store_true")
+    p_si.add_argument("--project", default=".")
+    p_si.set_defaults(fn=cmd_spec_init)
+
+    p_sv = sub.add_parser("spec-validate")
+    p_sv.add_argument("spec_file")
+    p_sv.add_argument("--project", default=".")
+    p_sv.set_defaults(fn=cmd_spec_validate)
+
+    p_scm = sub.add_parser("spec-compile")
+    p_scm.add_argument("spec_file")
+    p_scm.add_argument("--out", required=True)
+    p_scm.add_argument("--project", default=".")
+    p_scm.set_defaults(fn=cmd_spec_compile)
+
+    p_bd = sub.add_parser("bundle")
+    p_bd.add_argument("--task", default="")
+    p_bd.add_argument("--solver", required=True)
+    p_bd.add_argument("--test-file", default="")
+    p_bd.add_argument("--exam-file", default="")
+    p_bd.add_argument("--mutant", dest="mutants", action="append", default=[])
+    p_bd.add_argument("--out", default="")
+    p_bd.add_argument("--project", default=".")
+    p_bd.set_defaults(fn=cmd_bundle)
+
+    p_rp = sub.add_parser("replay")
+    p_rp.add_argument("bundle_dir")
+    p_rp.set_defaults(fn=cmd_replay)
 
     p_mc = sub.add_parser("mutate-check")
     p_mc.add_argument("--stage-dir", required=True)
