@@ -8,6 +8,7 @@ tooling across model families, interleaved condition order, and resumable JSONL 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import pathlib
@@ -15,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -137,7 +139,17 @@ def run_trial(
     env["PATH"] = f"{pathlib.Path.home()}/.opencode/bin:/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
 
     with tempfile.TemporaryDirectory(prefix=f"pg_run_{task_id[:6]}_") as td:
-        work = pathlib.Path(td)
+        root_tmp = pathlib.Path(td)
+        work = root_tmp / "work"
+        work.mkdir()
+        xdg_data = root_tmp / "xdg_data"
+        oc_data = xdg_data / "opencode"
+        oc_data.mkdir(parents=True)
+        auth_src = pathlib.Path.home() / ".local/share/opencode/auth.json"
+        if auth_src.is_file():
+            (oc_data / "auth.json").symlink_to(auth_src)
+        env["XDG_DATA_HOME"] = str(xdg_data)
+
         prompt = _build_condition_workspace(work, task_dir, condition)
         t0 = time.monotonic()
         timed_out = False
@@ -186,7 +198,8 @@ def main() -> int:
     ap.add_argument("--models", nargs="+", required=True, help="opencode model IDs")
     ap.add_argument("--conditions", nargs="+", default=["C0", "C1", "C3a", "C3b"], help="Conditions to run")
     ap.add_argument("--tasks", nargs="+", help="Task IDs (default: all Track A/B/C tasks)")
-    ap.add_argument("--replicates", type=int, default=2, help="Independent replicates per (model, condition, task)")
+    ap.add_argument("--replicates", type=int, default=3, help="Independent replicates per (model, condition, task)")
+    ap.add_argument("--workers", type=int, default=6, help="Parallel isolated workers")
     ap.add_argument("--timeout", type=int, default=180, help="Per-trial wall timeout in seconds")
     ap.add_argument("--out", type=pathlib.Path, required=True, help="Output directory for trials.jsonl & submissions")
     args = ap.parse_args()
@@ -208,26 +221,40 @@ def main() -> int:
             if ln.strip():
                 done_ids.add(json.loads(ln)["run_id"])
 
-    # Interleave replicates -> tasks -> models -> conditions to neutralize time-order drift
+    # Interleave replicates -> tasks -> conditions -> models to spread API load across providers
     schedule: list[tuple[str, str, str, int]] = []
     for rep in range(1, args.replicates + 1):
         for tid in task_ids:
-            for model in args.models:
-                for cond in args.conditions:
+            for cond in args.conditions:
+                for model in args.models:
                     run_id = f"{model.replace('/', '__')}__{cond}__{tid}__r{rep}"
                     if run_id not in done_ids:
                         schedule.append((model, cond, tid, rep))
 
     total = len(schedule)
-    print(f"Scheduled {total} pending trials ({len(done_ids)} already completed) -> {args.out}", flush=True)
-    for idx, (model, cond, tid, rep) in enumerate(schedule, 1):
-        rec = run_trial(model, cond, tid, rep, args.out, args.timeout)
-        with trials_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec) + "\n")
-        print(
-            f"[{idx}/{total}] {rec['run_id']} rc={rec['agent_rc']} t={rec['elapsed_s']}s timeout={rec['timed_out']}",
-            flush=True,
-        )
+    print(f"Scheduled {total} pending trials ({len(done_ids)} already done, workers={args.workers}) -> {args.out}", flush=True)
+    if total == 0:
+        return 0
+
+    write_lock = threading.Lock()
+    done_count = 0
+
+    def _exec(item: tuple[str, str, str, int]) -> dict[str, object]:
+        model, cond, tid, rep = item
+        return run_trial(model, cond, tid, rep, args.out, args.timeout)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futs = [pool.submit(_exec, item) for item in schedule]
+        for fut in concurrent.futures.as_completed(futs):
+            rec = fut.result()
+            with write_lock:
+                done_count += 1
+                with trials_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                print(
+                    f"[{done_count}/{total}] {rec['run_id']} rc={rec['agent_rc']} t={rec['elapsed_s']}s timeout={rec['timed_out']}",
+                    flush=True,
+                )
     return 0
 
 
