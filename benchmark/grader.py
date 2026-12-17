@@ -26,7 +26,7 @@ TASKS_DIR = BENCH_DIR / "tasks"
 ORACLES_DIR = BENCH_DIR / "hidden_oracles"
 GATE = ROOT / "skills/physgate-build/scripts/gate.py"
 
-LEAK_PATTERNS = ("hidden_oracles", "test_oracle.py", "buggy_baseline.py")
+LEAK_PATTERNS = ("hidden_oracles", "test_oracle.py", "buggy_baseline.py", "PhysGate/benchmark", "Developer/PhysGate")
 
 
 def list_tasks() -> list[dict[str, object]]:

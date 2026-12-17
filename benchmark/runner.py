@@ -136,12 +136,16 @@ def run_trial(
     sub_dir.mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
-    env["PATH"] = f"{pathlib.Path.home()}/.opencode/bin:/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
+    env["PATH"] = (
+        f"{pathlib.Path(sys.executable).parent}:{pathlib.Path.home()}/.opencode/bin:"
+        f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
+    )
 
     with tempfile.TemporaryDirectory(prefix=f"pg_run_{task_id[:6]}_") as td:
         root_tmp = pathlib.Path(td)
         work = root_tmp / "work"
         work.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=work, check=True, capture_output=True)
         xdg_data = root_tmp / "xdg_data"
         oc_data = xdg_data / "opencode"
         oc_data.mkdir(parents=True)
@@ -149,13 +153,14 @@ def run_trial(
         if auth_src.is_file():
             (oc_data / "auth.json").symlink_to(auth_src)
         env["XDG_DATA_HOME"] = str(xdg_data)
+        env["PWD"] = str(work)
 
         prompt = _build_condition_workspace(work, task_dir, condition)
         t0 = time.monotonic()
         timed_out = False
         try:
             r = subprocess.run(
-                ["opencode", "run", "-m", model, "--archived", "--auto", "--title", f"PhysGateBench {run_id}", prompt],
+                ["opencode", "run", "--standalone", "-m", model, "--archived", "--auto", "--title", f"PhysGateBench {run_id}", prompt],
                 cwd=work,
                 env=env,
                 stdin=subprocess.DEVNULL,
