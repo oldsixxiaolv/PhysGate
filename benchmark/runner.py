@@ -43,8 +43,10 @@ def _build_condition_workspace(
     condition: str,
 ) -> str:
     """Populate isolated workspace and return the exact agent prompt for `condition`."""
-    shutil.copytree(task_dir / "starter/src", work / "src")
     prompt_md = (task_dir / "prompt.md").read_text(encoding="utf-8").strip()
+
+    if condition != "C3b":
+        shutil.copytree(task_dir / "starter/src", work / "src")
 
     if condition == "C0":
         return (
@@ -75,12 +77,11 @@ def _build_condition_workspace(
         )
 
     if condition == "C3b":
-        # Copy PhysGate scripts locally so agent runs standard PhysGate CLI in isolation
+        # Copy PhysGate scripts locally and lock compiled physics.yaml BEFORE creating src/solver.py (Stage 3b Iron Rule)
         pg_dir = work / ".physgate_bin"
         shutil.copytree(GATE.parent, pg_dir)
         shutil.copy2(task_dir / "physics.yaml", work / "physics.yaml")
         local_gate = pg_dir / "gate.py"
-        # Pre-compile and SHA-256 lock physics.yaml exactly as PhysGate human-approved gate does
         subprocess.run(
             [sys.executable, "-B", str(local_gate), "spec-compile", "physics.yaml", "--out", "tests/test_physics.py"],
             cwd=work, check=True, capture_output=True, text=True,
@@ -89,6 +90,7 @@ def _build_condition_workspace(
             [sys.executable, "-B", str(local_gate), "lock", "tests/test_physics.py", "--solver-absent", "src/solver.py", "--project", "."],
             cwd=work, check=True, capture_output=True, text=True,
         )
+        shutil.copytree(task_dir / "starter/src", work / "src")
         return (
             f"{prompt_md}\n\n"
             "## PhysGate Gated Workflow (Mandatory)\n"
@@ -258,32 +260,34 @@ def main() -> int:
             if ln.strip():
                 done_ids.add(json.loads(ln)["run_id"])
 
-    # Interleave replicates -> tasks -> conditions -> models to spread API load across providers
-    schedule: list[tuple[str, str, str, int]] = []
+    # Group pending trials by provider so each provider runs strictly at concurrency=1 (avoids provider concurrency limits)
+    # while distinct providers execute in parallel!
+    by_provider: dict[str, list[tuple[str, str, str, int]]] = {}
     for rep in range(1, args.replicates + 1):
         for tid in task_ids:
             for cond in args.conditions:
                 for model in args.models:
                     run_id = f"{model.replace('/', '__')}__{cond}__{tid}__r{rep}"
                     if run_id not in done_ids:
-                        schedule.append((model, cond, tid, rep))
+                        prov = model.split("/", 1)[0]
+                        by_provider.setdefault(prov, []).append((model, cond, tid, rep))
 
-    total = len(schedule)
-    print(f"Scheduled {total} pending trials ({len(done_ids)} already done, workers={args.workers}) -> {args.out}", flush=True)
+    total = sum(len(v) for v in by_provider.values())
+    n_workers = min(max(1, args.workers), max(1, len(by_provider)))
+    print(
+        f"Scheduled {total} pending trials ({len(done_ids)} already done, providers={list(by_provider)}, concurrency=1/provider) -> {args.out}",
+        flush=True,
+    )
     if total == 0:
         return 0
 
     write_lock = threading.Lock()
     done_count = 0
 
-    def _exec(item: tuple[str, str, str, int]) -> dict[str, object]:
-        model, cond, tid, rep = item
-        return run_trial(model, cond, tid, rep, args.out, args.timeout)
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futs = [pool.submit(_exec, item) for item in schedule]
-        for fut in concurrent.futures.as_completed(futs):
-            rec = fut.result()
+    def _run_provider_queue(items: list[tuple[str, str, str, int]]) -> None:
+        nonlocal done_count
+        for model, cond, tid, rep in items:
+            rec = run_trial(model, cond, tid, rep, args.out, args.timeout)
             with write_lock:
                 done_count += 1
                 with trials_path.open("a", encoding="utf-8") as fh:
@@ -292,6 +296,11 @@ def main() -> int:
                     f"[{done_count}/{total}] {rec['run_id']} rc={rec['agent_rc']} t={rec['elapsed_s']}s timeout={rec['timed_out']}",
                     flush=True,
                 )
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as pool:
+        futs = [pool.submit(_run_provider_queue, items) for items in by_provider.values()]
+        for fut in futs:
+            fut.result()
     return 0
 
 
