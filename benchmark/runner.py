@@ -125,6 +125,38 @@ def _build_condition_workspace(
     raise ValueError(f"Unknown condition: {condition}")
 
 
+def _build_agent_cmd(model: str, run_id: str, prompt: str) -> list[str]:
+    if model.startswith("claude:"):
+        alias = model.split(":", 1)[1]
+        return [
+            "claude",
+            "-p",
+            "--model",
+            alias,
+            "--permission-mode",
+            "bypassPermissions",
+            "--no-session-persistence",
+            "--disable-slash-commands",
+            "--strict-mcp-config",
+            "--disallowedTools",
+            "WebFetch",
+            "WebSearch",
+            prompt,
+        ]
+    return [
+        "opencode",
+        "run",
+        "--standalone",
+        "-m",
+        model,
+        "--archived",
+        "--auto",
+        "--title",
+        f"PhysGateBench {run_id}",
+        prompt,
+    ]
+
+
 def run_trial(
     model: str,
     condition: str,
@@ -134,7 +166,8 @@ def run_trial(
     timeout_s: int,
 ) -> dict[str, object]:
     task_dir = TASKS_DIR / task_id
-    run_id = f"{model.replace('/', '__')}__{condition}__{task_id}__r{replicate}"
+    safe_model = model.replace("/", "__").replace(":", "__")
+    run_id = f"{safe_model}__{condition}__{task_id}__r{replicate}"
     sub_dir = out_dir / "submissions" / run_id
     sub_dir.mkdir(parents=True, exist_ok=True)
 
@@ -149,16 +182,10 @@ def run_trial(
         work = root_tmp / "work"
         work.mkdir()
         subprocess.run(["git", "init", "-q"], cwd=work, check=True, capture_output=True)
-        xdg_data = root_tmp / "xdg_data"
-        oc_data = xdg_data / "opencode"
-        oc_data.mkdir(parents=True)
-        auth_src = pathlib.Path.home() / ".local/share/opencode/auth.json"
-        if auth_src.is_file():
-            (oc_data / "auth.json").symlink_to(auth_src)
-        env["XDG_DATA_HOME"] = str(xdg_data)
         env["PWD"] = str(work)
 
         prompt = _build_condition_workspace(work, task_dir, condition)
+        cmd = _build_agent_cmd(model, run_id, prompt)
         out_log = root_tmp / "agent_out.txt"
         t0 = time.monotonic()
         timed_out = False
@@ -169,18 +196,7 @@ def run_trial(
             timed_out = False
             with out_log.open("w", encoding="utf-8") as log_fh:
                 proc = subprocess.Popen(
-                    [
-                        "opencode",
-                        "run",
-                        "--standalone",
-                        "-m",
-                        model,
-                        "--archived",
-                        "--auto",
-                        "--title",
-                        f"PhysGateBench {run_id}",
-                        prompt,
-                    ],
+                    cmd,
                     cwd=work,
                     env=env,
                     stdin=subprocess.DEVNULL,
@@ -260,21 +276,23 @@ def main() -> int:
             if ln.strip():
                 done_ids.add(json.loads(ln)["run_id"])
 
-    # Group pending trials by model so each model runs strictly at concurrency=1 (no per-model concurrency throttling)
-    # while distinct models execute in parallel!
-    by_model: dict[str, list[tuple[str, str, str, int]]] = {}
+    # Group pending trials by provider so each provider runs strictly at concurrency=1
+    # while distinct providers execute in parallel!
+    by_provider: dict[str, list[tuple[str, str, str, int]]] = {}
     for rep in range(1, args.replicates + 1):
         for tid in task_ids:
             for cond in args.conditions:
                 for model in args.models:
-                    run_id = f"{model.replace('/', '__')}__{cond}__{tid}__r{rep}"
+                    safe_model = model.replace("/", "__").replace(":", "__")
+                    run_id = f"{safe_model}__{cond}__{tid}__r{rep}"
                     if run_id not in done_ids:
-                        by_model.setdefault(model, []).append((model, cond, tid, rep))
+                        prov = model.split(":", 1)[0] if ":" in model else model.split("/", 1)[0]
+                        by_provider.setdefault(prov, []).append((model, cond, tid, rep))
 
-    total = sum(len(v) for v in by_model.values())
-    n_workers = min(max(1, args.workers), max(1, len(by_model)))
+    total = sum(len(v) for v in by_provider.values())
+    n_workers = min(max(1, args.workers), max(1, len(by_provider)))
     print(
-        f"Scheduled {total} pending trials ({len(done_ids)} already done, models={list(by_model)}, concurrency=1/model) -> {args.out}",
+        f"Scheduled {total} pending trials ({len(done_ids)} already done, providers={list(by_provider)}, concurrency=1/provider) -> {args.out}",
         flush=True,
     )
     if total == 0:
@@ -283,7 +301,7 @@ def main() -> int:
     write_lock = threading.Lock()
     done_count = 0
 
-    def _run_model_queue(items: list[tuple[str, str, str, int]]) -> None:
+    def _run_queue(items: list[tuple[str, str, str, int]]) -> None:
         nonlocal done_count
         for model, cond, tid, rep in items:
             rec = run_trial(model, cond, tid, rep, args.out, args.timeout)
@@ -297,7 +315,7 @@ def main() -> int:
                 )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as pool:
-        futs = [pool.submit(_run_model_queue, items) for items in by_model.values()]
+        futs = [pool.submit(_run_queue, items) for items in by_provider.values()]
         for fut in futs:
             fut.result()
     return 0
