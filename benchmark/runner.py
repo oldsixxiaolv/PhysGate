@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -156,26 +157,57 @@ def run_trial(
         env["PWD"] = str(work)
 
         prompt = _build_condition_workspace(work, task_dir, condition)
+        out_log = root_tmp / "agent_out.txt"
         t0 = time.monotonic()
         timed_out = False
-        try:
-            r = subprocess.run(
-                ["opencode", "run", "--standalone", "-m", model, "--archived", "--auto", "--title", f"PhysGateBench {run_id}", prompt],
-                cwd=work,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-            )
-            rc = r.returncode
-            transcript = (r.stdout or "") + ("\n---STDERR---\n" + r.stderr if r.stderr else "")
-        except subprocess.TimeoutExpired as exc:
-            timed_out = True
-            rc = 124
-            out_s = exc.stdout.decode("utf-8", errors="ignore") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            err_s = exc.stderr.decode("utf-8", errors="ignore") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            transcript = out_s + "\n---TIMEOUT---\n" + err_s
+        rc = -1
+        transcript = ""
+
+        for attempt in range(3):
+            timed_out = False
+            with out_log.open("w", encoding="utf-8") as log_fh:
+                proc = subprocess.Popen(
+                    [
+                        "opencode",
+                        "run",
+                        "--standalone",
+                        "-m",
+                        model,
+                        "--archived",
+                        "--auto",
+                        "--title",
+                        f"PhysGateBench {run_id}",
+                        prompt,
+                    ],
+                    cwd=work,
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log_fh,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+                try:
+                    rc = proc.wait(timeout=timeout_s)
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                    rc = 124
+                finally:
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        proc.wait(timeout=5)
+                    except Exception:
+                        pass
+            transcript = out_log.read_text(encoding="utf-8", errors="ignore")
+            if rc == 0 or timed_out:
+                break
+            if any(tok in transcript.lower() for tok in ("model unavailable", "rate limit", "429", "503", "econnreset")):
+                time.sleep(3 * (attempt + 1))
+                continue
+            break
+
         elapsed = round(time.monotonic() - t0, 2)
 
         solver_dst = sub_dir / "solver.py"
