@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import os
 import pathlib
 import re
 import shutil
@@ -28,10 +29,16 @@ def test_manifests_cross_client_adapters_links_and_svgs():
     assert sorted(cl["skills"]) == [f"./skills/{s}" for s in EXPECTED_SKILLS]
     assert sorted(p.name for p in (ROOT / "skills").iterdir() if p.is_dir()) == EXPECTED_SKILLS
     assert cx.get("skills") == "./skills/"
-    r_cli = subprocess.run([sys.executable, str(ROOT / "physgate"), "status", "--project", str(ROOT / "examples/grey-slab")], capture_output=True, text=True)
+    r_cli = subprocess.run(
+        [sys.executable, str(ROOT / "physgate"), "status", "--project", str(ROOT / "examples/grey-slab")],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+    )
     assert r_cli.returncode == 0 and f"PhysGate v{ver}" in r_cli.stdout
     for lang, needle in [("en", "Quick-Start Guide"), ("zh", "1 屏速查指南")]:
-        r_g = subprocess.run([sys.executable, str(ROOT / "physgate"), "guide", "--lang", lang], capture_output=True, text=True)
+        r_g = subprocess.run(
+            [sys.executable, str(ROOT / "physgate"), "guide", "--lang", lang],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+        )
         assert r_g.returncode == 0 and needle in r_g.stdout and len(r_g.stdout.splitlines()) >= 14
     assert cl.get("hooks") == "./hooks/physgate-hooks.json"
     hooks_cfg = json.loads((ROOT / "hooks/physgate-hooks.json").read_text(encoding="utf-8"))
@@ -523,9 +530,11 @@ def test_physics_spec_v1_canary_replay_and_benchmark(tmp_path: pathlib.Path):
         r_run = subprocess.run(
             [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(ex_copy / "compiled_test_contract.py")],
             cwd=ex_copy,
-            env={"PATH": "", "PYTHONPATH": str(ex_copy), "PYTHONDONTWRITEBYTECODE": "1"},
+            env=dict(os.environ, PYTHONPATH=str(ex_copy), PYTHONDONTWRITEBYTECODE="1"),
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         assert r_run.returncode == 0, r_run.stdout + r_run.stderr
 
@@ -542,6 +551,17 @@ def test_physics_spec_v1_canary_replay_and_benchmark(tmp_path: pathlib.Path):
     )
     r_bad_spec = run_gate("spec-validate", "bad_physics.yaml", "--project", str(tmp_path))
     assert r_bad_spec.returncode == 1 and "exceeds analytical-tier ceiling" in r_bad_spec.stdout
+    # Also exercise the pure-stdlib YAML fallback directly (so CI without PyYAML matches local dev!)
+    ps_spec = importlib.util.spec_from_file_location("physics_spec_mod", ROOT / "skills/physgate-build/scripts/physics_spec.py")
+    assert ps_spec is not None and ps_spec.loader is not None
+    ps_mod = importlib.util.module_from_spec(ps_spec)
+    ps_spec.loader.exec_module(ps_mod)
+    parsed_bad = ps_mod._parse_yaml_stdlib(bad_spec.read_text(encoding="utf-8"))
+    errs_bad = ps_mod.validate_physics_spec(parsed_bad)
+    assert any("exceeds analytical-tier ceiling" in e for e in errs_bad), errs_bad
+    for ex_slug in ("kepler-symplectic", "grey-slab"):
+        parsed_ex = ps_mod._parse_yaml_stdlib((ROOT / "examples" / ex_slug / "physics.yaml").read_text(encoding="utf-8"))
+        assert ps_mod.validate_physics_spec(parsed_ex) == []
 
     # 2. Anti-stale-cache Canary Check: MUST pass when tests call live solver, MUST FAIL when tests read stale disk cache!
     live_proj = tmp_path / "live_proj"

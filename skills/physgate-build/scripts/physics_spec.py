@@ -24,6 +24,56 @@ BARE_PLACEHOLDER_RE = re.compile(r"^\s*(?:tbd|todo|default|defaults|待核|place
 DISALLOWED_EXPR_NAMES = frozenset({"__import__", "eval", "exec", "compile", "open", "os", "sys", "subprocess", "pathlib", "shutil"})
 
 
+def _split_top_level(text: str, sep: str = ",") -> list[str]:
+    """Split text by sep while respecting nested {}, [], and single/double quotes."""
+    parts: list[str] = []
+    buf: list[str] = []
+    depth_brace = 0
+    depth_brack = 0
+    in_s = False
+    in_d = False
+    esc = False
+    for ch in text:
+        if esc:
+            buf.append(ch)
+            esc = False
+            continue
+        if ch == "\\" and in_d:
+            buf.append(ch)
+            esc = True
+            continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+            buf.append(ch)
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+            buf.append(ch)
+        elif not in_s and not in_d:
+            if ch == "{":
+                depth_brace += 1
+                buf.append(ch)
+            elif ch == "}":
+                depth_brace = max(0, depth_brace - 1)
+                buf.append(ch)
+            elif ch == "[":
+                depth_brack += 1
+                buf.append(ch)
+            elif ch == "]":
+                depth_brack = max(0, depth_brack - 1)
+                buf.append(ch)
+            elif ch == sep and depth_brace == 0 and depth_brack == 0:
+                parts.append("".join(buf).strip())
+                buf = []
+            else:
+                buf.append(ch)
+        else:
+            buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
 def _parse_scalar(raw: str) -> Any:
     s = raw.strip()
     if not s:
@@ -39,21 +89,22 @@ def _parse_scalar(raw: str) -> Any:
         try:
             return json.loads(s)
         except Exception:
-            # Handle lightweight unquoted YAML inline dicts like {strict_min: 0.0, max: 1.0}
             if s.startswith("{") and s.endswith("}"):
                 inner = s[1:-1].strip()
                 out: dict[str, Any] = {}
                 if inner:
-                    for part in inner.split(","):
-                        if ":" in part:
-                            k, v = part.split(":", 1)
-                            out[k.strip().strip("'\"")] = _parse_scalar(v)
+                    for part in _split_top_level(inner, ","):
+                        kv = _split_top_level(part, ":")
+                        if len(kv) >= 2:
+                            k = kv[0].strip().strip("'\"")
+                            v = ":".join(kv[1:])
+                            out[k] = _parse_scalar(v)
                 return out
             if s.startswith("[") and s.endswith("]"):
                 inner = s[1:-1].strip()
                 if not inner:
                     return []
-                return [_parse_scalar(p) for p in inner.split(",")]
+                return [_parse_scalar(p) for p in _split_top_level(inner, ",")]
     low = s.lower()
     if low == "true":
         return True
@@ -91,27 +142,8 @@ def _strip_yaml_comment(line: str) -> str:
     return line.rstrip()
 
 
-def load_physics_spec(path: pathlib.Path) -> dict[str, Any]:
-    """Parse a `physics.yaml` or `physics.json` file with pure Python stdlib (or PyYAML if installed)."""
-    text = path.read_text(encoding="utf-8")
-    stripped = text.lstrip()
-    if stripped.startswith("{"):
-        data = json.loads(text)
-        if not isinstance(data, dict):
-            raise ValueError("Top-level physics spec must be a mapping/object")
-        return data
-
-    # Try PyYAML first if available; fall back to clean indentation-based stdlib YAML subset parser.
-    try:
-        import yaml  # type: ignore[import-untyped]
-
-        data = yaml.safe_load(text)
-        if not isinstance(data, dict):
-            raise ValueError("Top-level physics spec must be a YAML mapping")
-        return data
-    except ImportError:
-        pass
-
+def _parse_yaml_stdlib(text: str) -> dict[str, Any]:
+    """Pure-stdlib indentation & flow YAML subset parser (used when PyYAML is not installed)."""
     raw_lines: list[tuple[int, str]] = []
     for raw in text.splitlines():
         cleaned = _strip_yaml_comment(raw)
@@ -185,6 +217,30 @@ def load_physics_spec(path: pathlib.Path) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise ValueError("Top-level physics spec must be a YAML mapping")
     return parsed
+
+
+def load_physics_spec(path: pathlib.Path) -> dict[str, Any]:
+    """Parse a `physics.yaml` or `physics.json` file with pure Python stdlib (or PyYAML if installed)."""
+    text = path.read_text(encoding="utf-8")
+    stripped = text.lstrip()
+    if stripped.startswith("{"):
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            raise ValueError("Top-level physics spec must be a mapping/object")
+        return data
+
+    # Try PyYAML first if available; fall back to clean indentation-based stdlib YAML subset parser.
+    try:
+        import yaml  # type: ignore[import-untyped]
+
+        data = yaml.safe_load(text)
+        if not isinstance(data, dict):
+            raise ValueError("Top-level physics spec must be a YAML mapping")
+        return data
+    except ImportError:
+        pass
+
+    return _parse_yaml_stdlib(text)
 
 
 def _check_safe_python_snippet(code: str, label: str, errs: list[str]) -> None:

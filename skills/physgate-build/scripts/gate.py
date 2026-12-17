@@ -3690,12 +3690,28 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     elif platform.system() == "Linux" and sandboxes.get("bwrap"):
         try:
             r_dp = subprocess.run(
-                [sandboxes["bwrap"], "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin", "--unshare-net", "/bin/echo", "ok"],
+                [
+                    sandboxes["bwrap"], "--unshare-all", "--die-with-parent",
+                    "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+                    "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin",
+                    "--ro-bind", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
+                    "/bin/echo", "ok",
+                ],
                 capture_output=True, text=True, timeout=5,
             )
             sandbox_live_probe = "ok" if (r_dp.returncode == 0 and "ok" in r_dp.stdout) else "failed"
         except Exception:
             sandbox_live_probe = "failed"
+        if sandbox_live_probe != "ok" and sandboxes.get("docker"):
+            try:
+                r_dk = subprocess.run(
+                    [sandboxes["docker"], "run", "--rm", "--network=none", "alpine", "/bin/echo", "ok"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                if r_dk.returncode == 0 and "ok" in r_dk.stdout:
+                    sandbox_live_probe = "ok"
+            except Exception:
+                pass
     checks = {
         "python_3_10_plus": py_ok,
         "pytest_installed": has_pytest,
@@ -4439,6 +4455,10 @@ def cmd_demo(_args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="gate.py", description="PhysGate deterministic helper")
     sub = p.add_subparsers(dest="cmd", required=True)
 

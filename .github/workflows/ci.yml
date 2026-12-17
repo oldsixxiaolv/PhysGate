@@ -38,4 +38,7 @@ jobs:
           docker pull alpine:latest
 
       - name: Run modular PhysGate test suite (manifests, gate.py, live OS sandboxes, 6 worked examples & 18 mutants, recorded evals)
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
         run: python -m pytest -v tests/

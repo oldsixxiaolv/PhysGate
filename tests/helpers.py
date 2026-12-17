@@ -15,7 +15,16 @@ LINK_RE = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
 
 
 def run_gate(*args: str, cwd: pathlib.Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, str(GATE), *args], cwd=cwd, capture_output=True, text=True)
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    return subprocess.run(
+        [sys.executable, str(GATE), *args],
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
 
 
 def run_gate_tty(*args: str, cwd: pathlib.Path | None = None, stdin_text: str = "") -> subprocess.CompletedProcess[str]:
