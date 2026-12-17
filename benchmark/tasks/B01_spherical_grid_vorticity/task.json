@@ -1,0 +1,12 @@
+{
+  "id": "B01_spherical_grid_vorticity",
+  "track": "B",
+  "split": "test",
+  "source_repo": "Unidata/MetPy",
+  "source_issue": 2582,
+  "source_pr": 2743,
+  "merge_sha": "8aa1073684",
+  "merged_date": "2022-12-23",
+  "error_class": "spherical_curvature_and_lat_order",
+  "smoke_call": "spherical_relative_vorticity(np.linspace(60.0, -60.0, 25), np.linspace(0.0, 90.0, 19), np.ones((25, 19)), np.zeros((25, 19)))"
+}

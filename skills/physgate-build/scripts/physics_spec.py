@@ -406,7 +406,11 @@ def _collect_target_imports(spec: dict[str, Any]) -> list[str]:
         except SyntaxError:
             continue
         for node in ast.walk(tree):
-            if isinstance(node, ast.Name):
+            if isinstance(node, ast.arg):
+                assigned.add(node.arg)
+            elif isinstance(node, ast.FunctionDef):
+                assigned.add(node.name)
+            elif isinstance(node, ast.Name):
                 if isinstance(node.ctx, ast.Store):
                     assigned.add(node.id)
                 elif isinstance(node.ctx, ast.Load):

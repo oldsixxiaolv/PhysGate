@@ -1,0 +1,12 @@
+{
+  "id": "B02_polar_conservative_area",
+  "track": "B",
+  "split": "test",
+  "source_repo": "pangeo-data/xESMF",
+  "source_issue": 497,
+  "source_pr": 498,
+  "merge_sha": "53428095e5",
+  "merged_date": "2026-11-16",
+  "error_class": "polar_bounds_clipping",
+  "smoke_call": "spherical_cell_areas(np.arange(90.0, -90.1, -5.0), np.arange(0.0, 360.0, 5.0))"
+}

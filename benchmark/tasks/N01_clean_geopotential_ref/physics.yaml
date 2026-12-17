@@ -1,0 +1,61 @@
+schema_version: "1.0"
+name: "a01-geopotential-float32"
+domain: "atmospheric-physics"
+title: "Spherical Earth Geopotential Height Conversion (Float32 Safe)"
+target:
+  module: src.solver
+  solver_file: src/solver.py
+quantities:
+  - name: height_m
+    units: m
+    domain: "> -6371008.7714"
+  - name: geopot_j_per_kg
+    units: J / kg
+    domain: "< 62478255.17"
+conventions:
+  coordinate_system: Radial spherical Earth geocentric distance r = RE + z
+  sign_conventions: Positive height upward from sea level; Phi(0) = 0; Phi increases with z
+validity:
+  assumptions:
+    - Spherical inverse-square Earth gravity with G0 = 9.80665 m/s^2 and RE = 6371008.7714 m
+    - Must preserve float32 precision without catastrophic cancellation
+  boundary_rejects:
+    - id: pc01_reject_below_earth_center
+      call: height_to_geopotential(-6371008.7714)
+      expect: ValueError
+    - id: pc02_reject_escape_geopotential
+      call: geopotential_to_height(9.80665 * 6371008.7714)
+      expect: ValueError
+invariants:
+  - id: pc03_float32_precision_consistency_and_dtype
+    tier: analytical
+    description: Float32 output must preserve float32 dtype, remain strictly monotonic on 0.2 m steps, and agree with float64 evaluation within 0.5 J/kg (catches 1/RE - 1/(RE+z) cancellation)
+    setup: |
+      z32 = np.linspace(10000.0, 10002.0, 11, dtype=np.float32)
+      phi32 = height_to_geopotential(z32)
+      phi64 = height_to_geopotential(z32.astype(np.float64))
+      z_back = geopotential_to_height(phi32)
+      fwd_err = float(np.max(np.abs(phi32.astype(np.float64) - phi64)))
+      inv_err = float(np.max(np.abs(z_back.astype(np.float64) - z32.astype(np.float64))))
+    expr: phi32.dtype == np.float32 and z_back.dtype == np.float32 and bool(np.all(np.diff(phi32) > 0)) and fwd_err < 0.5 and inv_err < 0.05
+    assert_true: true
+    rationale: Cancellation-free rational form preserves full 24-bit mantissa in float32
+  - id: pc04_monotonic_with_height
+    tier: analytical
+    kind: monotonicity
+    description: Geopotential strictly increases with height
+    expr_low: float(height_to_geopotential(1000.0))
+    expr_high: float(height_to_geopotential(2000.0))
+    direction: increasing
+limits:
+  - id: pc05_sea_level_zero_and_linear_limit
+    tier: quadrature
+    description: At z=0 Phi=0 and for small z=1 m Phi/z approaches G0 within 1e-6
+    expr: abs(float(height_to_geopotential(0.0))) + abs(float(height_to_geopotential(0.1)) - 0.980665)
+    max_abs: 5.0e-7
+    rationale: Taylor expansion Phi(z) = G0*z*(1 - z/RE + ...) gives O(1e-6) correction at 1 m
+numerics:
+  tolerance_tier: analytical
+  traps:
+    - Never compute (1/RE) - (1/(RE + z)) directly; in float32 the leading digits cancel and destroy mantissa bits.
+    - Rewrite algebraically as (G0 * RE) * (z / (RE + z)) and z = (phi * RE) / (G0 * RE - phi).

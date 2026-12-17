@@ -1,0 +1,12 @@
+{
+  "id": "C02_anharmonic_symplectic",
+  "track": "C",
+  "split": "test",
+  "source_repo": "standard-symplectic-ode",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "secular_energy_drift_non_symplectic",
+  "smoke_call": "integrate_anharmonic_oscillator(1.0, 0.0, 1.5, 0.5, 0.02, 500)"
+}

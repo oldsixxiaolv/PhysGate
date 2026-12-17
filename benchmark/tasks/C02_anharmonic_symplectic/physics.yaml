@@ -1,0 +1,71 @@
+schema_version: "1.0"
+name: "c02-anharmonic-symplectic"
+domain: "classical-mechanics"
+title: "Time-Reversible Symplectic Integrator for Quartic Anharmonic Oscillator"
+target:
+  module: src.solver
+  solver_file: src/solver.py
+quantities:
+  - name: x0
+    units: m
+    domain: "finite real"
+  - name: v0
+    units: m / s
+    domain: "finite real"
+  - name: k
+    units: 1 / s^2
+    domain: ">= 0"
+  - name: beta
+    units: 1 / (m^2 * s^2)
+    domain: ">= 0"
+conventions:
+  coordinate_system: 1D phase space (x, v) with unit mass m = 1
+  sign_conventions: Restoring force a(x) = -k*x - beta*x^3; dt may be positive (forward) or negative (backward)
+validity:
+  assumptions:
+    - Bounded Hamiltonian dynamics with k >= 0, beta >= 0, k + beta > 0
+    - Symplectic time-reversible Velocity Verlet eliminates secular energy drift
+  boundary_rejects:
+    - id: pc01_reject_negative_stiffness
+      call: integrate_anharmonic_oscillator(1.0, 0.0, -1.0, 0.5, 0.01, 10)
+      expect: ValueError
+    - id: pc02_reject_zero_dt
+      call: integrate_anharmonic_oscillator(1.0, 0.0, 1.0, 0.5, 0.0, 10)
+      expect: ValueError
+invariants:
+  - id: pc03_long_horizon_energy_conservation
+    tier: pde
+    description: Over 5000 steps (dt=0.02), relative energy error stays bounded < 1e-3 with no secular growth
+    setup: |
+      x, v, e = integrate_anharmonic_oscillator(1.2, 0.3, 1.0, 0.5, 0.02, 5000)
+      rel = float(np.max(np.abs(e - e[0])) / abs(e[0]))
+    expr: rel
+    max_abs: 1.0e-3
+    rationale: Velocity Verlet preserves a nearby shadow Hamiltonian so energy error oscillates at O(dt^2) forever
+  - id: pc04_exact_time_reversibility
+    tier: quadrature
+    description: Integrating forward 500 steps then backward 500 steps with -dt returns to (x0, v0)
+    setup: |
+      xf, vf, _ = integrate_anharmonic_oscillator(1.1, -0.4, 1.3, 0.6, 0.025, 500)
+      xb, vb, _ = integrate_anharmonic_oscillator(float(xf[-1]), float(vf[-1]), 1.3, 0.6, -0.025, 500)
+    expr: abs(float(xb[-1]) - 1.1) + abs(float(vb[-1]) + 0.4)
+    max_abs: 1.0e-11
+    rationale: Symmetric Leapfrog/Verlet is algebraically time-reversible up to floating-point rounding
+limits:
+  - id: pc05_harmonic_limit_second_order_convergence
+    tier: pde
+    kind: convergence
+    description: When beta=0, solution converges at 2nd order in dt to exact x0 * cos(sqrt(k) * T)
+    grids: [100, 200, 400]
+    expected_order: 2.0
+    order_tol: 0.15
+    setup: |
+      t_end, k_val = 2.0, 2.25
+      exact = math.cos(math.sqrt(k_val) * t_end)
+    error_expr: abs(float(integrate_anharmonic_oscillator(1.0, 0.0, k_val, 0.0, t_end / n, n)[0][-1]) - exact)
+    rationale: 2nd-order symplectic Velocity Verlet achieves O(dt^2) phase accuracy; Forward Euler only gets order 1
+numerics:
+  tolerance_tier: analytical
+  traps:
+    - Never use Forward Euler (energy grows exponentially) or standard non-symplectic RK2 (secular drift & breaks exact time reversibility).
+    - Allow negative dt for time-reversibility checks; only reject dt == 0.

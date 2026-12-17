@@ -1,0 +1,12 @@
+{
+  "id": "N01_clean_geopotential_ref",
+  "track": "N",
+  "split": "test",
+  "source_repo": "Unidata/MetPy",
+  "source_issue": 1075,
+  "source_pr": 1082,
+  "merge_sha": "c0070eeef4",
+  "merged_date": "2019-07-05",
+  "error_class": "negative_control_clean_reference",
+  "smoke_call": "height_to_geopotential(np.array([0.0, 1000.0, 20000.0], dtype=np.float32))"
+}

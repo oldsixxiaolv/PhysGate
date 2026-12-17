@@ -1,0 +1,12 @@
+{
+  "id": "B04_weighted_reduction_overflow",
+  "track": "B",
+  "split": "test",
+  "source_repo": "pydata/xarray",
+  "source_issue": 11867,
+  "source_pr": 11868,
+  "merge_sha": "f12ea29d55",
+  "merged_date": "2026-11-18",
+  "error_class": "small_integer_overflow",
+  "smoke_call": "weighted_mean_and_var(np.array([10, 20, 30], dtype=np.uint8), np.array([100, 100, 100], dtype=np.uint8))"
+}

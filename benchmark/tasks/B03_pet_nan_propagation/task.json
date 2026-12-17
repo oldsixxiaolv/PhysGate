@@ -1,0 +1,12 @@
+{
+  "id": "B03_pet_nan_propagation",
+  "track": "B",
+  "split": "test",
+  "source_repo": "Ouranosinc/xclim",
+  "source_issue": 2448,
+  "source_pr": 2449,
+  "merge_sha": "48a66107ca",
+  "merged_date": "2026-10-16",
+  "error_class": "nan_to_zero_corruption",
+  "smoke_call": "potential_evapotranspiration_da02(np.array([10.0, np.nan, 20.0]), np.array([25.0, 22.0, 18.0]), np.array([0.0, 5.0, 2.0]), np.array([30.0, 30.0, 30.0]))"
+}

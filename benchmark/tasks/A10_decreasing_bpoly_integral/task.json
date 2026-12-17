@@ -1,0 +1,12 @@
+{
+  "id": "A10_decreasing_bpoly_integral",
+  "track": "A",
+  "split": "test",
+  "source_repo": "scipy/scipy",
+  "source_issue": 0,
+  "source_pr": 26791,
+  "merge_sha": "db87e7f265",
+  "merged_date": "2026-11-25",
+  "error_class": "decreasing_axis_integration",
+  "smoke_call": "integrate_periodic_pw_linear(np.array([2.0, 1.0, 0.0]), np.array([1.0, 2.0]), 0.0, 2.0)"
+}

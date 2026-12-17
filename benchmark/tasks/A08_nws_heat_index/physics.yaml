@@ -1,0 +1,64 @@
+schema_version: "1.0"
+name: "a08-nws-heat-index"
+domain: "atmospheric-physics"
+title: "US NWS Piecewise Heat Index (Steadman + Rothfusz + Low/High RH)"
+target:
+  module: src.solver
+  solver_file: src/solver.py
+quantities:
+  - name: temp_c
+    units: degC
+    domain: "real; masked to NaN when <= thresh_c"
+  - name: rel_humidity_pct
+    units: "%"
+    domain: "[0, 100]"
+  - name: heat_index_c
+    units: degC
+    domain: "real or NaN"
+conventions:
+  coordinate_system: Empirical human thermal balance parameterized in degF, returned in degC
+  sign_conventions: Higher RH at hot temperatures increases apparent heat index
+validity:
+  assumptions:
+    - Rothfusz polynomial is invalid when (hi_simple + t_F) / 2 < 80 degF
+    - Inputs with temp_c <= thresh_c are out of regime and must return NaN
+  boundary_rejects:
+    - id: pc01_reject_negative_rh
+      call: heat_index_nws(30.0, -5.0)
+      expect: ValueError
+    - id: pc02_reject_rh_above_100
+      call: heat_index_nws(30.0, 105.0)
+      expect: ValueError
+invariants:
+  - id: pc03_cool_regime_uses_simple_formula_and_masks_below_thresh
+    tier: analytical
+    description: Below 20 C returns NaN; at 23 C (73.4 F, below 80 F switch) must match Steadman simple formula, NOT Rothfusz polynomial
+    setup: |
+      out = heat_index_nws(np.array([15.0, 23.0]), np.array([50.0, 50.0]))
+      t_f = 23.0 * 1.8 + 32.0
+      hi_s_c = (0.5 * (t_f + 61.0 + (t_f - 68.0) * 1.2 + 50.0 * 0.094) - 32.0) * 5.0 / 9.0
+    expr: bool(np.isnan(out[0])) and abs(float(out[1]) - hi_s_c) < 1e-10
+    assert_true: true
+    rationale: Rothfusz regression diverges below 80 F; NWS mandates Steadman simple branch
+  - id: pc04_monotonic_in_humidity_when_hot
+    tier: analytical
+    kind: monotonicity
+    description: At 35 C, increasing RH from 40% to 70% increases heat index
+    expr_low: float(heat_index_nws(35.0, 40.0))
+    expr_high: float(heat_index_nws(35.0, 70.0))
+    direction: increasing
+limits:
+  - id: pc05_nan_propagation
+    tier: analytical
+    description: NaN in either temperature or RH must remain NaN
+    setup: |
+      out = heat_index_nws(np.array([np.nan, 32.0]), np.array([50.0, np.nan]))
+    expr: bool(np.all(np.isnan(out)))
+    assert_true: true
+    rationale: Missing meteorological observations must never become fabricated numeric heat indices
+numerics:
+  tolerance_tier: analytical
+  traps:
+    - Switching criterion is (hi_simple + t_F) / 2 < 80, NOT hi_simple < 80 and NOT t_F < 80.
+    - Do not skip the low-RH (<13%, 80-112 F) subtraction or high-RH (>85%, 80-87 F) addition adjustments.
+    - Always clip (17 - |t - 95|) at 0 before np.sqrt so vectorized evaluation outside [78, 112] F never triggers NaN warnings.

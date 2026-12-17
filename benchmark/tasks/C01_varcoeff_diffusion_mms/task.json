@@ -1,0 +1,12 @@
+{
+  "id": "C01_varcoeff_diffusion_mms",
+  "track": "C",
+  "split": "test",
+  "source_repo": "standard-mms-pde",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "nonconservative_varcoeff_flux",
+  "smoke_call": "solve_varcoeff_diffusion(21, 0.01, 0.1, 1.2, 0.4, 2.5, lambda x: np.sin(np.pi*x), lambda x, t: np.zeros_like(x), lambda t: 0.0, lambda t: 0.0)"
+}

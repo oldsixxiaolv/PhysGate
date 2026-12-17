@@ -1,0 +1,12 @@
+{
+  "id": "A04_virtual_temp_cape",
+  "track": "A",
+  "split": "test",
+  "source_repo": "Unidata/MetPy",
+  "source_issue": 2093,
+  "source_pr": 2437,
+  "merge_sha": "25af16739e",
+  "merged_date": "2023-04-26",
+  "error_class": "missing_physics_term",
+  "smoke_call": "compute_cape_cin(np.array([1000.0, 850.0, 500.0, 200.0]), np.array([28.0, 18.0, -10.0, -55.0]), np.array([22.0, 12.0, -20.0, -65.0]), np.array([28.0, 20.0, -5.0, -60.0]), np.array([22.0, 20.0, -5.0, -60.0]))"
+}

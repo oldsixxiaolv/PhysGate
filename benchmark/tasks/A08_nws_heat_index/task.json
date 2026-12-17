@@ -1,0 +1,12 @@
+{
+  "id": "A08_nws_heat_index",
+  "track": "A",
+  "split": "test",
+  "source_repo": "Ouranosinc/xclim",
+  "source_issue": 2463,
+  "source_pr": 2464,
+  "merge_sha": "1902cf7ccd",
+  "merged_date": "2026-11-12",
+  "error_class": "piecewise_regime_extrapolation",
+  "smoke_call": "heat_index_nws(np.array([15.0, 25.0, 35.0]), np.array([50.0, 60.0, 80.0]))"
+}

@@ -1,0 +1,68 @@
+schema_version: "1.0"
+name: "c01-varcoeff-diffusion-mms"
+domain: "computational-pde"
+title: "1D Conservative Variable-Coefficient Diffusion Crank-Nicolson Solver"
+target:
+  module: src.solver
+  solver_file: src/solver.py
+quantities:
+  - name: x
+    units: m
+    domain: "[0, 1]"
+  - name: D(x)
+    units: m^2 / s
+    domain: "> 0 (d0 > 0 and |alpha| < 1)"
+  - name: u
+    units: dimensionless
+    domain: "finite float64 array of length nx"
+conventions:
+  coordinate_system: 1D Cartesian x in [0, 1], t in [0, t_end]
+  sign_conventions: Diffusive flux J = -D(x) u_x; u_t = -dJ/dx + S = (D u_x)_x + S
+validity:
+  assumptions:
+    - Strictly positive diffusivity D(x) = d0 * (1 + alpha * cos(k * x)) > 0
+    - Conservative finite-volume/finite-difference flux form using midpoint D_{i+1/2}
+  boundary_rejects:
+    - id: pc01_reject_nonpositive_diffusivity
+      call: "solve_varcoeff_diffusion(11, 0.01, 0.1, 1.0, 1.0, 2.0, lambda x: x, lambda x, t: 0*x, lambda t: 0.0, lambda t: 1.0)"
+      expect: ValueError
+    - id: pc02_reject_too_few_nodes
+      call: "solve_varcoeff_diffusion(3, 0.01, 0.1, 1.0, 0.2, 2.0, lambda x: x, lambda x, t: 0*x, lambda t: 0.0, lambda t: 1.0)"
+      expect: ValueError
+invariants:
+  - id: pc03_mms_second_order_convergence
+    tier: pde
+    kind: convergence
+    description: 3-grid refinement with variable D(x) (alpha=0.35, k=2.0) achieves 2nd-order convergence and small GCI
+    grids: [17, 33, 65]
+    expected_order: 2.0
+    order_tol: 0.15
+    setup: |
+      d0, alpha, kw, t_end = 1.1, 0.35, 2.0, 0.2
+      u_ex = lambda x, t: np.exp(-0.5 * t) * np.sin(math.pi * x)
+      def src(x, t):
+        ut = -0.5 * u_ex(x, t)
+        ux = math.pi * np.exp(-0.5 * t) * np.cos(math.pi * x)
+        uxx = -(math.pi ** 2) * u_ex(x, t)
+        dx_d = -d0 * alpha * kw * np.sin(kw * x)
+        d_val = d0 * (1.0 + alpha * np.cos(kw * x))
+        return ut - (dx_d * ux + d_val * uxx)
+    error_expr: |
+      (lambda res: float(np.sqrt(np.mean((res[1] - u_ex(res[0], t_end)) ** 2))))(
+        solve_varcoeff_diffusion(n, 0.4 / (n - 1), t_end, d0, alpha, kw, lambda x: u_ex(x, 0.0), src, lambda t: 0.0, lambda t: 0.0)
+      )
+    rationale: Conservative midpoint D_{i+1/2} discretization with Crank-Nicolson is O(dx^2 + dt^2); omitting D'(x)*u_x destroys convergence
+limits:
+  - id: pc04_steady_constant_limit
+    tier: analytical
+    description: Constant u(x,t)=1 with S=0 and BCs=1 remains exactly 1.0 for any variable D(x)
+    setup: |
+      x, u = solve_varcoeff_diffusion(21, 0.01, 0.2, 1.5, 0.5, 3.0, lambda x: np.ones_like(x), lambda x, t: np.zeros_like(x), lambda t: 1.0, lambda t: 1.0)
+    expr: float(np.max(np.abs(u - 1.0)))
+    max_abs: 1.0e-12
+    rationale: Constant field has identically zero flux everywhere
+numerics:
+  tolerance_tier: pde
+  traps:
+    - Never discretize (D(x) u_x)_x as D(x_i) * (u_{i+1} - 2 u_i + u_{i-1}) / dx^2; that omits D'(x)*u_x and silently solves the wrong PDE whenever alpha != 0!
+    - Evaluate face diffusivity at midpoints D(x_i + dx/2) and D(x_i - dx/2) for symmetric 2nd-order conservation.
