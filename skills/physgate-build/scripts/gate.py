@@ -698,10 +698,8 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
                             has_gate5 = False
                     else:
                         has_gate5 = False
-        elif ch_path.is_file():
-            req_ch = ch_path.read_text(encoding="utf-8").strip()
-            has_stage7_hdr, has_gate5 = gate5_confirmed(audit_text, required_challenge=req_ch, require_pg5_token=True)
         else:
+            # An unconsumed gate5_challenge.txt means close-gate5 has NOT been run by the human yet; never mark closed.
             has_stage7_hdr = bool(STAGE7_SECTION_RE.search(audit_text))
             has_gate5 = False
     else:
