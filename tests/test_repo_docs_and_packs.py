@@ -132,7 +132,7 @@ def test_manifests_cross_client_adapters_links_and_svgs():
         assert domain_leak_re.search(core_txt) is None, f"Domain-specific constant leaked into core skill {core_sk}"
     import ast as _ast
     for pyf in sorted(ROOT.rglob("*.py")):
-        if any(part in {".git", "__pycache__", ".pytest_cache"} for part in pyf.parts):
+        if any(part in {".git", "__pycache__", ".pytest_cache", ".venv", "venv"} for part in pyf.parts):
             continue
         tree = _ast.parse(pyf.read_text(encoding="utf-8"), filename=str(pyf))
         imp_names = {}
