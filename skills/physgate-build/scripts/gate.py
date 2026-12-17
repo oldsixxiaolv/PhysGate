@@ -61,7 +61,7 @@ def atomic_write_text(path: pathlib.Path, content: str) -> None:
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     tmp_path = pathlib.Path(tmp_name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
             f.flush()
             os.fsync(f.fileno())
@@ -183,9 +183,26 @@ def parse_frontmatter(text: str) -> dict[str, object]:
     return meta
 
 
+def _is_interactive_stdin() -> bool:
+    """Return True only for a real interactive terminal (rejects pipes, files, and Windows NUL/DEVNULL)."""
+    try:
+        if not sys.stdin.isatty():
+            return False
+        if os.name == "nt":
+            import ctypes  # noqa: PLC0415
+            import msvcrt  # noqa: PLC0415
+
+            handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+            mode = ctypes.c_uint32()
+            return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+        return True
+    except Exception:
+        return False
+
+
 def _require_human_tty(action: str) -> bool:
     """Client-agnostic human-presence guard: refuse verification bypasses or Gate 5 closure from non-TTY agent subprocesses."""
-    if sys.stdin.isatty():
+    if _is_interactive_stdin():
         return True
     print(json.dumps({
         "status": "error",
@@ -2197,7 +2214,8 @@ def _run_single_mutant(
         raise ValueError(f"Solver must exist inside stage_dir: {solver}")
     if not (test_target.is_file() and test_target.is_relative_to(stage_dir)):
         raise ValueError(f"Test file must exist inside stage_dir: {test_target}")
-    orig_text = solver.read_text(encoding="utf-8")
+    orig_bytes = solver.read_bytes()
+    orig_text = orig_bytes.decode("utf-8")
     diff_lines = list(difflib.unified_diff(
         orig_text.splitlines(), mut_text.splitlines(),
         fromfile=f"a/{solver_rel}", tofile=f"b/{solver_rel}", n=1, lineterm="",
@@ -2227,7 +2245,7 @@ def _run_single_mutant(
     r: subprocess.CompletedProcess[str] | None = None
     try:
         _purge_pycache(stage_dir)
-        solver.write_text(mut_text, encoding="utf-8")
+        solver.write_text(mut_text, encoding="utf-8", newline="\n")
         r = subprocess.run(
             [sys.executable, "-B", "-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider", str(test_target)],
             cwd=stage_dir,
@@ -2239,7 +2257,7 @@ def _run_single_mutant(
     except subprocess.TimeoutExpired:
         timed_out = True
     finally:
-        solver.write_text(orig_text, encoding="utf-8")
+        solver.write_bytes(orig_bytes)
         _purge_pycache(stage_dir)
     if list(stage_dir.rglob("*.pyc")):
         raise RuntimeError(f"Residual .pyc bytecode remained in stage_dir after mutant restore: {stage_dir}")
@@ -2831,7 +2849,7 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
 def cmd_holdout(args: argparse.Namespace) -> int:
     """Human-only interactive TTY runner for private .physgate_local/holdout/ tests (mechanically refuses non-TTY agent subprocesses)."""
     project = pathlib.Path(args.project).resolve()
-    if not sys.stdin.isatty():
+    if not _is_interactive_stdin():
         print(json.dumps({
             "status": "error",
             "message": "Refusing non-TTY holdout execution: .physgate_local/holdout/ must be run directly by the human in an interactive terminal, never by an agent subprocess.",
@@ -3370,10 +3388,10 @@ def cmd_replay(args: argparse.Namespace) -> int:
         mutants = list(manifest.get("mutants") or [])
         killed = 0
         survived: list[str] = []
-        orig_solver = (work / solver_rel).read_text(encoding="utf-8")
+        orig_solver_bytes = (work / solver_rel).read_bytes()
         for m_rel in mutants:
             m_text = (bdir / m_rel).read_text(encoding="utf-8")
-            (work / solver_rel).write_text(m_text, encoding="utf-8")
+            (work / solver_rel).write_text(m_text, encoding="utf-8", newline="\n")
             try:
                 r_m = subprocess.run(
                     [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(work / test_rel)],
@@ -3384,7 +3402,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
                 else:
                     survived.append(m_rel)
             finally:
-                (work / solver_rel).write_text(orig_solver, encoding="utf-8")
+                (work / solver_rel).write_bytes(orig_solver_bytes)
 
         if survived:
             print(json.dumps({"status": "error", "stage": "mutants", "survived": survived, "killed": killed, "total": len(mutants)}, indent=2))
