@@ -141,6 +141,7 @@ def _build_agent_cmd(model: str, run_id: str, prompt: str) -> list[str]:
             "--disallowedTools",
             "WebFetch",
             "WebSearch",
+            "--",
             prompt,
         ]
     return [
