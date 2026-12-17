@@ -260,22 +260,21 @@ def main() -> int:
             if ln.strip():
                 done_ids.add(json.loads(ln)["run_id"])
 
-    # Group pending trials by provider so each provider runs strictly at concurrency=1 (avoids provider concurrency limits)
-    # while distinct providers execute in parallel!
-    by_provider: dict[str, list[tuple[str, str, str, int]]] = {}
+    # Group pending trials by model so each model runs strictly at concurrency=1 (no per-model concurrency throttling)
+    # while distinct models execute in parallel!
+    by_model: dict[str, list[tuple[str, str, str, int]]] = {}
     for rep in range(1, args.replicates + 1):
         for tid in task_ids:
             for cond in args.conditions:
                 for model in args.models:
                     run_id = f"{model.replace('/', '__')}__{cond}__{tid}__r{rep}"
                     if run_id not in done_ids:
-                        prov = model.split("/", 1)[0]
-                        by_provider.setdefault(prov, []).append((model, cond, tid, rep))
+                        by_model.setdefault(model, []).append((model, cond, tid, rep))
 
-    total = sum(len(v) for v in by_provider.values())
-    n_workers = min(max(1, args.workers), max(1, len(by_provider)))
+    total = sum(len(v) for v in by_model.values())
+    n_workers = min(max(1, args.workers), max(1, len(by_model)))
     print(
-        f"Scheduled {total} pending trials ({len(done_ids)} already done, providers={list(by_provider)}, concurrency=1/provider) -> {args.out}",
+        f"Scheduled {total} pending trials ({len(done_ids)} already done, models={list(by_model)}, concurrency=1/model) -> {args.out}",
         flush=True,
     )
     if total == 0:
@@ -284,7 +283,7 @@ def main() -> int:
     write_lock = threading.Lock()
     done_count = 0
 
-    def _run_provider_queue(items: list[tuple[str, str, str, int]]) -> None:
+    def _run_model_queue(items: list[tuple[str, str, str, int]]) -> None:
         nonlocal done_count
         for model, cond, tid, rep in items:
             rec = run_trial(model, cond, tid, rep, args.out, args.timeout)
@@ -298,7 +297,7 @@ def main() -> int:
                 )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as pool:
-        futs = [pool.submit(_run_provider_queue, items) for items in by_provider.values()]
+        futs = [pool.submit(_run_model_queue, items) for items in by_model.values()]
         for fut in futs:
             fut.result()
     return 0
