@@ -1,7 +1,7 @@
 # Contributing to PhysGate
 
 ## 1. Adding a Domain Pack or Example `physics.yaml`
-Place new packs at `skills/physgate-packs/domain-packs/<topic>/<slug>.pack.md`, register the pack in [`skills/physgate-packs/SKILL.md`](./skills/physgate-packs/SKILL.md), [`README.md`](./README.md), and [`README_CN.md`](./README_CN.md), and run `./physgate packs --validate <path>` (enforces YAML schema, semantic `## 1.`–`## 5.` stage headings, self-contained paths, AST allowlist, and sandboxed `python physgate-pack-check` execution). New examples should ship a schema-valid `physics.yaml` verified with `./physgate spec-validate physics.yaml`.
+Place new packs at `skills/physgate-packs/domain-packs/<topic>/<slug>.pack.md` with an optional composable `pack.yaml` mixin registered in [`skills/physgate-packs/catalog.json`](./skills/physgate-packs/catalog.json) (`extends: ["physgate://<topic>/<slug>@v1"]`), list them in [`skills/physgate-packs/SKILL.md`](./skills/physgate-packs/SKILL.md), [`README.md`](./README.md), and [`README_CN.md`](./README_CN.md), and run `./physgate packs --validate <path>` (enforces YAML schema, `## 1.`–`## 5.` headings, self-contained paths, AST allowlist, and sandboxed `python physgate-pack-check`). New examples should ship a schema-valid `physics.yaml` verified with `./physgate spec-validate physics.yaml`.
 
 ## 2. Local Verification Before Opening a PR
 ```bash

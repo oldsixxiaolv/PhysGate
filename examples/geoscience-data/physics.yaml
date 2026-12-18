@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
+extends: ["physgate://geoscience-data/scientific-data-pipeline@v1"]
 name: "geoscience-data"
 domain: "geoscience-data"
 target:
@@ -22,12 +23,24 @@ quantities:
     units: "m^2"
     bounds: {strict_min: 0.0}
     finite: true
+    dtype: "float64"
+    shape: ["nlat", "nlon"]
+    check_expr: "spherical_cell_area(np.linspace(-90.0, 90.0, 19), np.linspace(0.0, 360.0, 37))"
 
 # 2. Coordinates, Calendar & Missing-Value Conventions
 conventions:
   coordinate_system: "Spherical lat-lon grid (lat in [-90, 90] ascending or ERA5 descending; lon in degrees_east); standard Gregorian calendar"
   sign_conventions: "Area A = R^2 |dlon| |sin(lat+)-sin(lat-)| >= 0; precipitation >= 0; PET >= 0"
   missing_value_policy: "Mask _FillValue (-9999, 1e20) as NaN and strictly propagate NaN; never silent zero-fill"
+  dimensional_scaling:
+    - id: "SCALE-01"
+      description: "Spherical cell area scales quadratically with planet radius (R -> 2R scales area by 4)"
+      tier: "analytical"
+      setup: "lat_e = np.linspace(-90.0, 90.0, 19); lon_e = np.linspace(0.0, 360.0, 37)"
+      base_expr: "spherical_cell_area(lat_e, lon_e, radius_m=6371000.0)"
+      scaled_expr: "spherical_cell_area(lat_e, lon_e, radius_m=2.0 * 6371000.0)"
+      scale_factor: 4.0
+      max_rel: 1.0e-12
 
 # 3. Validity Domain & Mandatory Rejections
 validity:
@@ -89,6 +102,25 @@ invariants:
     setup: "lat_d = np.linspace(90.0, -90.0, 181); lat_s, _ = slice_latitude_band(np.ones(181), lat_d, 35.0, 42.0)"
     expr: "abs(int(lat_s.size) - 8)"
     max_abs: 1.0e-12
+  - id: "INV-06"
+    kind: "metamorphic"
+    description: "Spherical cell area grid is strictly invariant under reversing latitude order (ascending vs descending ERA5)"
+    tier: "analytical"
+    setup: "lon_e = np.linspace(0.0, 360.0, 37)"
+    expr_a: "spherical_cell_area(np.linspace(90.0, -90.0, 19), lon_e)[::-1, :]"
+    expr_b: "spherical_cell_area(np.linspace(-90.0, 90.0, 19), lon_e)"
+    relation: "equal"
+    max_rel: 1.0e-12
+  - id: "INV-07"
+    kind: "metamorphic"
+    description: "Area-weighted spherical mean is strictly linear under scalar field rescaling (3.5x) even with NaN masks"
+    tier: "analytical"
+    setup: "lat_e = np.linspace(-90.0, 90.0, 19); lon_e = np.linspace(0.0, 360.0, 37); lat_c = 0.5 * (lat_e[:-1] + lat_e[1:]); fld = np.repeat((10.0 + 5.0 * np.cos(np.deg2rad(lat_c)))[:, None], 36, axis=1); fld[0, 0] = np.nan"
+    expr_a: "area_weighted_mean(3.5 * fld, lat_e, lon_e)"
+    expr_b: "area_weighted_mean(fld, lat_e, lon_e)"
+    relation: "scaled"
+    scale: 3.5
+    max_rel: 1.0e-12
 
 # 5. Degenerate Analytical Limits
 limits:

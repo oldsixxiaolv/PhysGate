@@ -2,21 +2,52 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json",
   "title": "PhysGate Physics Spec v1",
-  "description": "Canonical machine-checkable scientific specification (physics.yaml) covering physical quantities, coordinate/sign conventions, validity boundaries, invariants, degenerate limits, and numerical contracts.",
+  "description": "Canonical machine-checkable scientific specification (physics.yaml) covering composable domain pack inheritance (extends), executable physical quantity contracts, coordinate/sign/scaling/xarray conventions, validity boundaries, invariants (conservation, monotonicity, convergence, metamorphic, regime_shift, property, statistical), degenerate limits, custom tests, and numerical contracts.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "name",
-    "domain",
-    "target",
-    "quantities",
-    "conventions",
-    "validity",
-    "invariants",
-    "limits",
-    "numerics"
+    "name"
   ],
+  "if": {
+    "not": {
+      "required": [
+        "extends"
+      ]
+    }
+  },
+  "then": {
+    "required": [
+      "schema_version",
+      "name",
+      "domain",
+      "target",
+      "quantities",
+      "conventions",
+      "validity",
+      "invariants",
+      "limits",
+      "numerics"
+    ],
+    "properties": {
+      "conventions": {
+        "required": [
+          "coordinate_system",
+          "sign_conventions"
+        ]
+      },
+      "validity": {
+        "required": [
+          "boundary_rejects"
+        ]
+      },
+      "numerics": {
+        "required": [
+          "tolerance_tier"
+        ]
+      }
+    }
+  },
   "properties": {
     "$schema": {
       "type": "string",
@@ -27,6 +58,23 @@
       "type": "string",
       "const": "1.0",
       "description": "Physics Spec schema version (must be \"1.0\")."
+    },
+    "extends": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "description": "Optional parent pack URI(s) (e.g. 'physgate://atmosphere/atmospheric-physics@v1') or project-relative YAML path(s) deep-merged in order before child overrides."
     },
     "name": {
       "type": "string",
@@ -63,13 +111,25 @@
     "target": {
       "$ref": "#/$defs/target"
     },
+    "custom_tests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 4,
+        "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\\.py$",
+        "not": {
+          "pattern": "(^|/)\\.\\.(/|$)"
+        }
+      },
+      "description": "Optional list of project-relative custom Python test files (e.g. ['tests/test_pde_custom.py']) locked and tolerance-audited alongside compiled tests/test_physics.py."
+    },
     "quantities": {
       "type": "array",
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/quantity"
       },
-      "description": "Section 1: Physical quantities with explicit units, hard numeric bounds, and finiteness contracts."
+      "description": "Section 1: Physical quantities with explicit SI/CF units, hard numeric bounds, finiteness, and optional executable check_expr contracts."
     },
     "conventions": {
       "$ref": "#/$defs/conventions"
@@ -83,7 +143,7 @@
       "items": {
         "$ref": "#/$defs/checkItem"
       },
-      "description": "Section 4: Conservation laws, symmetries, monotonicity, and numerical convergence checks."
+      "description": "Section 4: Conservation laws, symmetries, monotonicity, convergence, metamorphic, regime_shift, property, and statistical checks."
     },
     "limits": {
       "type": "array",
@@ -111,9 +171,10 @@
         "analytical",
         "quadrature",
         "pde",
-        "validation"
+        "validation",
+        "stochastic"
       ],
-      "description": "Verification tolerance tier (ceilings: analytical<=1e-12, quadrature<=1e-6, pde<=1e-3, validation<=1e-1)."
+      "description": "Verification tolerance tier (ceilings: analytical<=1e-12, quadrature<=1e-6, pde<=1e-3, validation<=1e-1, stochastic<=1e-1)."
     },
     "target": {
       "type": "object",
@@ -175,7 +236,7 @@
         },
         "units": {
           "$ref": "#/$defs/nonPlaceholderString",
-          "description": "Explicit physical units (SI or UDUNITS; placeholders like 'TBD' or 'default' are forbidden)."
+          "description": "Explicit physical units (SI or CF/UDUNITS; placeholders like 'TBD' or 'default' are forbidden)."
         },
         "bounds": {
           "$ref": "#/$defs/bounds"
@@ -197,23 +258,267 @@
               "integer"
             ]
           },
-          "description": "Optional symbolic or concrete array dimensions (e.g. ['nlat', 'nlon'])."
+          "description": "Optional symbolic or concrete array dimensions (e.g. ['nlat', 'nlon'] or [3, 4])."
         },
         "description": {
           "type": "string",
           "minLength": 1,
           "description": "Optional physical note or structural constraint."
+        },
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional safe Python setup snippet executed before check_expr."
+        },
+        "check_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional safe Python expression compiled into test_qty_<name>_contract verifying finite, bounds, dtype, shape, and optional Pint unit compatibility."
+        }
+      }
+    },
+    "dimensionalScaling": {
+      "type": "object",
+      "description": "Buckingham-Pi dimensional scaling invariant compiled into pure-NumPy test_<id>_dimensional_scaling (verifies scaled_expr ≈ scale_factor * base_expr).",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "base_expr",
+        "scaled_expr",
+        "scale_factor"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "max_rel"
+          ]
+        },
+        {
+          "required": [
+            "max_abs"
+          ]
+        }
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique dimensional-scaling check identifier (e.g. 'SCALE-01')."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable description of the Buckingham-Pi scaling law."
+        },
+        "tier": {
+          "$ref": "#/$defs/toleranceTier",
+          "default": "quadrature"
+        },
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional safe Python setup block."
+        },
+        "base_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Safe Python expression evaluating the unscaled baseline quantity (must be non-zero)."
+        },
+        "scaled_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Safe Python expression evaluating the rescaled quantity."
+        },
+        "scale_factor": {
+          "type": "number",
+          "description": "Expected multiplicative scaling factor k such that scaled_expr == k * base_expr."
+        },
+        "max_rel": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Maximum allowed relative scaling error (must respect tier ceiling)."
+        },
+        "max_abs": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Maximum allowed absolute scaling error (must respect tier ceiling)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "const": "analytical"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-12
+              },
+              "max_rel": {
+                "maximum": 1e-12
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "tier"
+                ],
+                "properties": {
+                  "tier": {
+                    "const": "quadrature"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "type": "object",
+                  "required": [
+                    "tier"
+                  ]
+                }
+              }
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-6
+              },
+              "max_rel": {
+                "maximum": 1e-6
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "const": "pde"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-3
+              },
+              "max_rel": {
+                "maximum": 1e-3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "enum": [
+                  "validation",
+                  "stochastic"
+                ]
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-1
+              },
+              "max_rel": {
+                "maximum": 1e-1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "xarrayContract": {
+      "type": "object",
+      "description": "Executable xarray DataArray/Dataset contract compiled into test_<id>_xarray_contract verifying dims, coords, dtype, and NaN policy (with optional Pandera schema validation if installed).",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "expr"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique xarray contract identifier (e.g. 'XR-01')."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable description of the xarray grid/data contract."
+        },
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional safe Python setup snippet."
+        },
+        "expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Safe Python expression returning an xarray DataArray or Dataset."
+        },
+        "dims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Expected dimension names (exact ordered tuple for DataArray; required subset for Dataset)."
+        },
+        "coords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Required coordinate names."
+        },
+        "dtype": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Expected NumPy dtype string (e.g. 'float64')."
+        },
+        "allow_nan": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether NaN values are permitted (default false; +/-inf is always rejected)."
         }
       }
     },
     "conventions": {
       "type": "object",
-      "description": "Section 2: Coordinate systems, sign conventions, integration orientation, and missing-value rules.",
+      "description": "Section 2: Coordinate systems, sign conventions, integration orientation, missing-value rules, Buckingham-Pi dimensional scaling, and xarray contracts.",
       "additionalProperties": false,
-      "required": [
-        "coordinate_system",
-        "sign_conventions"
-      ],
       "properties": {
         "coordinate_system": {
           "$ref": "#/$defs/nonPlaceholderString",
@@ -247,6 +552,20 @@
           "type": "string",
           "minLength": 1,
           "description": "Optional unit system designation (e.g. 'SI', 'CGS', 'atomic')."
+        },
+        "dimensional_scaling": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dimensionalScaling"
+          },
+          "description": "Optional Buckingham-Pi dimensional scaling invariants compiled into pure-NumPy tests."
+        },
+        "xarray_contracts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/xarrayContract"
+          },
+          "description": "Optional xarray DataArray/Dataset structural & NaN contracts."
         }
       }
     },
@@ -297,9 +616,6 @@
       "type": "object",
       "description": "Section 3: Physical regime assumptions and mandatory out-of-domain rejections.",
       "additionalProperties": false,
-      "required": [
-        "boundary_rejects"
-      ],
       "properties": {
         "assumptions": {
           "type": "array",
@@ -316,6 +632,65 @@
             "$ref": "#/$defs/boundaryReject"
           },
           "description": "At least one out-of-domain input call that must raise a safe exception."
+        }
+      }
+    },
+    "propertyParam": {
+      "type": "object",
+      "description": "Input parameter domain for kind: property checks (compiled to Hypothesis strategies with seeded NumPy sweep fallback).",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": "number",
+          "description": "Lower parameter bound."
+        },
+        "max": {
+          "type": "number",
+          "description": "Upper parameter bound."
+        },
+        "exclude_min": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to strictly exclude min."
+        },
+        "exclude_max": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to strictly exclude max."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "float",
+            "int"
+          ],
+          "default": "float",
+          "description": "Generated scalar type ('float' or 'int')."
+        }
+      }
+    },
+    "seedCheck": {
+      "type": "object",
+      "description": "Fixed-seed determinism check asserting exact equality between two seeded evaluations.",
+      "additionalProperties": false,
+      "required": [
+        "expr_a",
+        "expr_b"
+      ],
+      "properties": {
+        "expr_a": {
+          "type": "string",
+          "minLength": 1,
+          "description": "First fixed-seed evaluation expression."
+        },
+        "expr_b": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Second fixed-seed evaluation expression expected to match expr_a exactly."
         }
       }
     },
@@ -346,9 +721,13 @@
             "bound",
             "residual",
             "consistency",
-            "exact"
+            "exact",
+            "metamorphic",
+            "regime_shift",
+            "property",
+            "statistical"
           ],
-          "description": "Check kind; 'monotonicity' and 'convergence' emit specialized assertions."
+          "description": "Check kind; monotonicity, convergence, metamorphic, regime_shift, property, and statistical emit specialized assertions."
         },
         "description": {
           "type": "string",
@@ -372,16 +751,26 @@
         "expr": {
           "type": "string",
           "minLength": 1,
-          "description": "Python expression returning either a scalar residual (checked against max_abs) or boolean (when assert_true: true)."
+          "description": "Python expression returning either a scalar value/residual (checked against max_abs/max_rel) or boolean (when assert_true: true)."
+        },
+        "ref_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional reference value expression compared against expr (abs(expr - ref_expr) and/or relative error vs |ref_expr|)."
         },
         "max_abs": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Maximum allowed absolute residual |expr| <= max_abs (must respect tier ceiling)."
+          "description": "Maximum allowed absolute residual (must respect tier ceiling)."
+        },
+        "max_rel": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Maximum allowed relative error (must respect tier ceiling)."
         },
         "assert_true": {
           "type": "boolean",
-          "description": "When true, asserts bool(expr) directly (for structural/dtype/NaN invariants)."
+          "description": "When true, asserts bool(expr) directly (for structural/dtype/NaN invariants; numeric tolerance comparisons exceeding tier ceiling are rejected)."
         },
         "expr_low": {
           "type": "string",
@@ -435,6 +824,90 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "Optional fine-grid Roache GCI ceiling overriding the tier default."
+        },
+        "expr_a": {
+          "type": "string",
+          "minLength": 1,
+          "description": "LHS expression for kind: metamorphic or kind: regime_shift."
+        },
+        "expr_b": {
+          "type": "string",
+          "minLength": 1,
+          "description": "RHS expression for kind: metamorphic or kind: regime_shift."
+        },
+        "relation": {
+          "type": "string",
+          "enum": [
+            "equal",
+            "negated",
+            "scaled",
+            "greater",
+            "less",
+            "ratio_min",
+            "ratio_max",
+            "diff_min"
+          ],
+          "description": "Relation comparing expr_a (LHS) to expr_b (RHS): metamorphic supports equal|negated|scaled(expr_a ≈ scale*expr_b)|greater|less; regime_shift supports greater|less|ratio_min|ratio_max|diff_min."
+        },
+        "scale": {
+          "type": "number",
+          "description": "Multiplicative scale factor for kind: metamorphic with relation: scaled (expr_a ≈ scale * expr_b)."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Threshold for kind: regime_shift with relation ratio_min, ratio_max, or diff_min."
+        },
+        "params": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/propertyParam"
+          },
+          "description": "Input parameter domains for kind: property."
+        },
+        "max_examples": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 50,
+          "description": "Number of generated test cases for kind: property (default 50)."
+        },
+        "seed": {
+          "type": "integer",
+          "default": 42,
+          "description": "Deterministic PRNG seed for kind: property (default 42)."
+        },
+        "samples_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Python expression evaluating to a 1D array of Monte Carlo / stochastic samples for kind: statistical."
+        },
+        "expected_mean": {
+          "type": "number",
+          "description": "Expected theoretical mean for kind: statistical."
+        },
+        "expected_std": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Optional known theoretical single-sample standard deviation (uses sample ddof=1 SE if omitted)."
+        },
+        "z_max": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 5.0,
+          "default": 3.5,
+          "description": "Maximum allowed z-score |mean - expected_mean| <= z_max * se (default 3.5, ceiling 5.0)."
+        },
+        "min_samples": {
+          "type": "integer",
+          "minimum": 2,
+          "default": 30,
+          "description": "Minimum required sample count for kind: statistical (default 30)."
+        },
+        "seed_check": {
+          "$ref": "#/$defs/seedCheck"
         }
       },
       "allOf": [
@@ -482,6 +955,214 @@
         },
         {
           "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "metamorphic"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "expr_a",
+              "expr_b"
+            ],
+            "properties": {
+              "relation": {
+                "enum": [
+                  "equal",
+                  "negated",
+                  "scaled",
+                  "greater",
+                  "less"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "relation"
+                  ],
+                  "properties": {
+                    "relation": {
+                      "const": "scaled"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "scale"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "anyOf": [
+                    {
+                      "not": {
+                        "required": [
+                          "relation"
+                        ]
+                      }
+                    },
+                    {
+                      "required": [
+                        "relation"
+                      ],
+                      "properties": {
+                        "relation": {
+                          "enum": [
+                            "equal",
+                            "negated",
+                            "scaled"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "then": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "max_abs"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "max_rel"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "regime_shift"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "expr_a",
+              "expr_b",
+              "relation"
+            ],
+            "properties": {
+              "relation": {
+                "enum": [
+                  "greater",
+                  "less",
+                  "ratio_min",
+                  "ratio_max",
+                  "diff_min"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "relation"
+                  ],
+                  "properties": {
+                    "relation": {
+                      "enum": [
+                        "ratio_min",
+                        "ratio_max",
+                        "diff_min"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "threshold"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "property"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "params",
+              "expr"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "max_abs"
+                ]
+              },
+              {
+                "required": [
+                  "max_rel"
+                ]
+              },
+              {
+                "required": [
+                  "assert_true"
+                ],
+                "properties": {
+                  "assert_true": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "statistical"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "samples_expr",
+              "expected_mean"
+            ]
+          }
+        },
+        {
+          "if": {
             "not": {
               "type": "object",
               "required": [
@@ -491,7 +1172,11 @@
                 "kind": {
                   "enum": [
                     "monotonicity",
-                    "convergence"
+                    "convergence",
+                    "metamorphic",
+                    "regime_shift",
+                    "property",
+                    "statistical"
                   ]
                 }
               }
@@ -506,6 +1191,11 @@
               {
                 "required": [
                   "max_abs"
+                ]
+              },
+              {
+                "required": [
+                  "max_rel"
                 ]
               },
               {
@@ -537,6 +1227,9 @@
             "type": "object",
             "properties": {
               "max_abs": {
+                "maximum": 1e-12
+              },
+              "max_rel": {
                 "maximum": 1e-12
               }
             }
@@ -571,6 +1264,9 @@
             "properties": {
               "max_abs": {
                 "maximum": 1e-6
+              },
+              "max_rel": {
+                "maximum": 1e-6
               }
             }
           }
@@ -592,6 +1288,9 @@
             "properties": {
               "max_abs": {
                 "maximum": 1e-3
+              },
+              "max_rel": {
+                "maximum": 1e-3
               }
             }
           }
@@ -604,7 +1303,10 @@
             ],
             "properties": {
               "tier": {
-                "const": "validation"
+                "enum": [
+                  "validation",
+                  "stochastic"
+                ]
               }
             }
           },
@@ -612,6 +1314,9 @@
             "type": "object",
             "properties": {
               "max_abs": {
+                "maximum": 1e-1
+              },
+              "max_rel": {
                 "maximum": 1e-1
               }
             }
@@ -623,9 +1328,6 @@
       "type": "object",
       "description": "Section 6: Default tolerance tier, precision policy, stability bounds, and known library traps.",
       "additionalProperties": false,
-      "required": [
-        "tolerance_tier"
-      ],
       "properties": {
         "tolerance_tier": {
           "$ref": "#/$defs/toleranceTier"

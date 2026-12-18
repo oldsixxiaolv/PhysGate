@@ -2,7 +2,7 @@
 
 - **Source Specification**: [`physics.yaml`](./physics.yaml)
 - **Target Module**: `src/climate_metrics.py`
-- **Locked Test Suite**: `tests/test_physics.py` | **SHA-256**: `e6ae99a6468b25da4c5dfca821f335bc8c85966211a8f0119a64f88183985424`
+- **Locked Test Suite**: `tests/test_physics.py` | **SHA-256**: `0bff1d4dc3976c8523030e812ca5459b78f5197b1ea010d49213953c66447765`
 
 Generated directly from `physics.yaml` via `physgate spec-compile physics.yaml --out tests/test_physics.py`.
 Run out of the box with:

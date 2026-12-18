@@ -23,6 +23,7 @@ TOLERANCE_TIER_CEILINGS: dict[str, tuple[float, float]] = {
     "quadrature": (1e-6, 1e-8),
     "pde": (1e-3, 1e-4),
     "validation": (1e-1, 1e-1),
+    "stochastic": (1e-1, 1e-1),
 }
 
 

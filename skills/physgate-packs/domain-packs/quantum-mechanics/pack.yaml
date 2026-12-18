@@ -1,0 +1,45 @@
+pack_version: "1.0"
+uri: "physgate://quantum-mechanics/quantum-mechanics@v1"
+topic: "quantum-mechanics"
+slug: "quantum-mechanics"
+domain: "quantum-mechanics"
+title: "Quantum Mechanics: Normalization, Hermiticity, Unitarity & Spectral Traps"
+
+quantities:
+  - name: "wavefunction"
+    units: "m^(-1/2)"
+    finite: true
+  - name: "energy_eigenvalue"
+    units: "J"
+    finite: true
+  - name: "grid_spacing"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "probability_norm"
+    units: "1"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+conventions:
+  coordinate_system: "1D/3D spatial grid x in [x_min, x_max] with explicit continuum integration measure dx (or r^2*dr in radial 3D)"
+  sign_conventions: "TDSE i*hbar*d(psi)/dt = H*psi with unitary propagator exp(-i*H*dt/hbar); angular wavenumber k = 2*pi*fftfreq(N, d=dx); bra-ket <psi|A|psi> = np.vdot(psi, A @ psi)*dx"
+  units_system: "Atomic units (hbar = m = 1) or explicit SI (hbar = 1.054571817e-34 J*s) in float64/complex128"
+  missing_value_policy: "Reject non-finite potentials or wavefunctions and non-Hermitian Hamiltonians explicitly"
+
+validity:
+  assumptions:
+    - "Real potential V(x) yields Hermitian Hamiltonian ||H - H^dagger||_inf <= 1e-13 * ||H||_inf with purely real eigenvalues"
+    - "Wavefunction normalization uses continuum measure sum(|psi|^2)*dx == 1 rather than bare discrete l2 norm"
+    - "Unitary time evolution under time-independent real H conserves probability norm and <H(t)> to machine precision across >= 100 steps"
+    - "Every normalized physical state satisfies Heisenberg uncertainty sigma_x * sigma_p >= hbar/2"
+
+numerics:
+  tolerance_tier: "quadrature"
+  stability_bounds: "Use unitary Crank-Nicolson or split-operator FFT (never explicit Forward Euler, which unconditionally amplifies every eigenmode by 1 + (E*dt/hbar)^2); verify O(dx^2) 3-grid eigenvalue convergence"
+  library_traps:
+    - "np.fft.fftfreq(N, d=dx) returns cycles per unit length f, NOT angular wavenumber k = 2*pi*f; omitting 2*pi introduces a (2*pi)^2 ~ 39.48x kinetic-energy error"
+    - "np.dot(psi, H @ psi) does NOT conjugate psi; always use np.vdot(psi, H @ psi)*dx for complex bra-ket expectation values"
+    - "np.linalg.eig returns unsorted complex pairs with rounding noise in Im(E); always use np.linalg.eigh or scipy.linalg.eigh for Hermitian Hamiltonians"
+    - "scipy.sparse.linalg.eigsh defaults to which='LM' (largest-magnitude UV modes) rather than ground state; pass which='SA' or shift-invert sigma=0.0"
+    - "Normalizing with psi /= np.linalg.norm(psi) drops the continuum measure sqrt(dx) and breaks Parseval scaling under default norm='backward' FFT"

@@ -1,0 +1,113 @@
+name: "PhysGate Verification"
+description: "Validate physics.yaml specifications, verify SHA-256 locked tests, run anti-stale-cache NaN canary checks, audit scientific solvers (with optional SARIF 2.1.0), and run Domain Physics Semantic Mutation testing."
+author: "oldsixxiaolv"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  spec:
+    description: "Path to physics.yaml specification relative to project."
+    required: false
+    default: "physics.yaml"
+  solver:
+    description: "Path to solver source file relative to project (enables audit-solver, --canary, and optional --semantic mutate)."
+    required: false
+    default: ""
+  tests:
+    description: "Optional test file or directory path relative to project."
+    required: false
+    default: ""
+  project:
+    description: "Project root directory."
+    required: false
+    default: "."
+  run-canary:
+    description: "Run anti-stale-cache NaN canary verification when solver is set (true/false)."
+    required: false
+    default: "true"
+  run-semantic-mutate:
+    description: "Run Domain Physics Semantic Mutation suite when solver is set (true/false)."
+    required: false
+    default: "false"
+  min-mutation-score:
+    description: "Minimum semantic mutation score required to pass (0.0 to 1.0)."
+    required: false
+    default: "0.8"
+  sarif-file:
+    description: "Optional output path for SARIF 2.1.0 findings from audit-solver."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version installed via actions/setup-python."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install PhysGate and runtime verification dependencies
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        python -m pip install --quiet "$ACTION_PATH" pytest numpy jsonschema
+
+    - name: Run PhysGate verification gates
+      shell: bash
+      env:
+        PYTHONUTF8: "1"
+        PYTHONIOENCODING: "utf-8"
+        INPUT_SPEC: ${{ inputs.spec }}
+        INPUT_SOLVER: ${{ inputs.solver }}
+        INPUT_TESTS: ${{ inputs.tests }}
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_RUN_CANARY: ${{ inputs.run-canary }}
+        INPUT_RUN_SEMANTIC_MUTATE: ${{ inputs.run-semantic-mutate }}
+        INPUT_MIN_MUTATION_SCORE: ${{ inputs.min-mutation-score }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+
+        if [ -n "$INPUT_SPEC" ] && [ -f "$INPUT_PROJECT/$INPUT_SPEC" ]; then
+          physgate spec-validate "$INPUT_SPEC" --project "$INPUT_PROJECT"
+        fi
+
+        physgate verify --project "$INPUT_PROJECT"
+
+        test_args=(test)
+        if [ -n "$INPUT_TESTS" ]; then
+          test_args+=("$INPUT_TESTS")
+        fi
+        if [ -n "$INPUT_SOLVER" ] && [ "$INPUT_RUN_CANARY" = "true" ]; then
+          test_args+=(--canary "$INPUT_SOLVER")
+        fi
+        test_args+=(--project "$INPUT_PROJECT")
+        physgate "${test_args[@]}"
+
+        if [ -n "$INPUT_SOLVER" ]; then
+          audit_args=(audit-solver "$INPUT_SOLVER" --project "$INPUT_PROJECT")
+          if [ -n "$INPUT_SARIF_FILE" ]; then
+            audit_args+=(--sarif-out "$INPUT_SARIF_FILE")
+          fi
+          physgate "${audit_args[@]}"
+
+          if [ "$INPUT_RUN_SEMANTIC_MUTATE" = "true" ]; then
+            mut_args=(
+              mutate
+              --semantic "$INPUT_SOLVER"
+              --project "$INPUT_PROJECT"
+              --min-score "$INPUT_MIN_MUTATION_SCORE"
+            )
+            if [ -n "$INPUT_TESTS" ]; then
+              mut_args+=(--tests "$INPUT_TESTS")
+            fi
+            physgate "${mut_args[@]}"
+          fi
+        fi

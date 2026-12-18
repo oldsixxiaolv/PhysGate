@@ -15,7 +15,7 @@
 
 </div>
 
-**PhysGate** is an **OpenAPI-style executable physics standard (`physics.yaml`) & verification toolkit** for **CLI and Desktop AI agents** (Antigravity, Claude Code, Codex). Define your domain's physical laws in one 6-section `physics.yaml` (or let AI interview you in 1–2 turns), atomically validate, compile, and SHA-256-lock redline tests **before** AI writes solver code, verify live execution with anti-stale-cache canary checks, and scale up to `--strict` multi-family audits + portable replay bundles for publication.
+**PhysGate** is an **OpenAPI-style executable physics standard (`physics.yaml`) & verification toolkit** for **CLI and Desktop AI agents** (Antigravity, Claude Code, Codex, Cursor via `physgate mcp`). Define your domain's physical laws in one 6-section `physics.yaml` (or let AI interview you in 1–2 turns), atomically validate, compile, and SHA-256-lock redline tests **before** AI writes solver code, verify live execution with anti-stale-cache canary checks & semantic mutations, and scale up to `--strict` multi-family audits + portable replay bundles for publication.
 
 ---
 
@@ -43,7 +43,7 @@ Ordinary AI rarely crashes—it exits with **code `0`** while quietly violating 
 
 ## The 1-Page Physics Standard (`physics.yaml`) — 3-Step Default Path
 
-Just as OpenAPI lets any AI call an API without guessing fields, **`physics.yaml` v1** gives any researcher 6 fixed sections (`quantities`, `conventions`, `validity`, `invariants`, `limits`, `numerics`) with JSON Schema IDE autocomplete and strict tolerance-tier ceilings (`analytical <= 1e-12`, `quadrature <= 1e-6`, `pde <= 1e-3`, `validation <= 1e-1`):
+Just as OpenAPI lets any AI call an API without guessing fields, **`physics.yaml` v1** compiles **all 6 sections** (`quantities` bounds/units/contracts, Buckingham-$\Pi$ `dimensional_scaling` & `xarray_contracts`, `validity`, `invariants`, `limits`, `numerics`) with JSON Schema IDE autocomplete, composable `extends: ["physgate://..."]` pack inheritance, `custom_tests`, `max_rel`, rich check kinds (`metamorphic`, `regime_shift`, `property`, `statistical`), and strict tolerance-tier ceilings (`analytical <= 1e-12`, `quadrature <= 1e-6`, `pde <= 1e-3`, `validation|stochastic <= 1e-1`):
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
@@ -60,9 +60,10 @@ numerics:     { formal_order: 2, tolerance_tier: "quadrature", stability_bounds:
 ```
 
 ```bash
-physgate spec-init physics.yaml --template physics                 # 1. Scaffold physics or geoscience-data contract
-physgate lock physics.yaml --solver-absent src/my_solver.py        # 2. Validate, compile tests/test_physics.py & SHA-256 lock (--baseline for existing code)
+physgate spec-init physics.yaml --pack geoscience-data             # 1. Scaffold physics.yaml extending a pack (or --template physics)
+physgate lock physics.yaml --solver-absent src/my_solver.py        # 2. Validate, compile tests/test_physics.py (+ custom_tests) & SHA-256 lock (--baseline for existing code)
 physgate test --canary src/my_solver.py && physgate audit-solver src/my_solver.py   # 3. Live tests + anti-stale-cache canary + AST safety audit!
+physgate mutate --semantic src/my_solver.py --min-score 0.8        # Optional: domain physics semantic mutation score (+ --format sarif)
 ```
 
 ---
@@ -78,6 +79,9 @@ npx skills@latest add oldsixxiaolv/PhysGate -g -a claude-code -a antigravity -a 
 ```
 
 > Run `physgate doctor` for environment health checks or `physgate demo` for a 2-second live walkthrough (or `pip install -e .` from a local clone). For Claude Code runtime hooks (`hooks/physgate-hooks.json`), install as a Claude plugin (`claude plugin marketplace add oldsixxiaolv/PhysGate && claude plugin install physgate@physgate`). See [`SECURITY.md`](./SECURITY.md) for the security & trust-boundary model (local workflow guardrails vs. CI/OS adversarial isolation).
+
+- **Cross-Client MCP Server (`physgate mcp`)**: Zero-dependency stdio server exposing **8 structured MCP tools** (`spec_validate`, `lock`, `test_canary`, `audit_solver`, `audit_tolerances`, `semantic_mutate`, `status`, `packs`) for Claude Code, Codex, Antigravity, and Cursor.
+- **CI, SARIF & Pre-Commit**: Drop-in composite GitHub Action (`action.yml`) with `--format sarif` PR code-scanning annotations and `.pre-commit-hooks.yaml` for local commit guardrails.
 
 <details>
 <summary><b>Alternative: Zero-Node Symlink (macOS/Linux) &amp; Windows PowerShell Copy</b></summary>
@@ -124,10 +128,10 @@ Open your **research folder** and type **`/physgate`** (or **`$physgate`** in Co
 | Command | Profile & Gates | What You Do | Output |
 | :--- | :---: | :--- | :--- |
 | **[`/physgate-init`](./skills/physgate-init/SKILL.md)** | Setup | Pick language, beginner guide, `default` vs `--strict` profile, Open/Confidential mode, and opt-in `--quiet-focus` guardrails; manage isolated tasks (`physgate status`). | `.physgate_local/paper.json` + task panel |
-| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `Default: 1–2 Turns`<br>`--strict: GATE 1 & 2` | Run a 1–2 turn AI interview seeded by domain packs to align quantities, units, conventions, bounds, and invariants (**zero code**). | **`physics.yaml`** *(+ `DESIGN.md` in `--strict`)* |
-| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `Default: Atomic Lock`<br>`--strict: GATE 3a/3b` | Run `physgate lock physics.yaml` (`--solver-absent` pre-code or `--baseline` for brownfield) to validate, compile & SHA-256-lock tests, then build & verify with `--canary` + `audit-solver`. | Locked `tests/test_physics.py` + **Solver** *(+ `SPEC.md` in `--strict`)* |
+| **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `Default: 1–2 Turns`<br>`--strict: GATE 1 & 2` | Run a 1–2 turn AI interview seeded by `spec-init --pack` / `extends: ["physgate://..."]` to align quantities, scaling/xarray contracts, bounds, and invariants (**zero code**). | **`physics.yaml`** *(+ `DESIGN.md` in `--strict`)* |
+| **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `Default: Atomic Lock`<br>`--strict: GATE 3a/3b` | Run `physgate lock physics.yaml` (`--solver-absent` or `--baseline`, including `custom_tests`) to validate, compile & SHA-256-lock tests, then verify with `--canary`, `audit-solver`, and `mutate --semantic` (`--format sarif`). | Locked `tests/test_physics.py` + **Solver** *(+ `SPEC.md` in `--strict`)* |
 | **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | `--strict`<br>`STOP GATE 4 / 5` | Run a zero-context Blank Examiner (never the solver writer) + optional Multi-Family blind solvers on `physics.yaml`/`SPEC.md`, archive a portable replay bundle, and sign off after code-reading. | **`AUDIT_REPORT.md`** + replay bundle |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Anytime | Attach [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), [`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md), [`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md), [`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md), [`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md), or [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md) to `physics.yaml`, or distill new `.pack.md` rules ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | `physics.yaml` rules, **`EQUATION_CHECK.md`**, or `.pack.md` |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | Anytime | Compose `pack.yaml` mixins (`catalog.json`, `extends: ["physgate://..."]`) from [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md), [`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md), [`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md), [`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md), [`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md), or [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md), or distill new packs ([`CONTRIBUTING.md`](./CONTRIBUTING.md)). | `physics.yaml` rules, **`EQUATION_CHECK.md`**, or `.pack.md`/`pack.yaml` |
 
 ---
 
@@ -163,13 +167,13 @@ Every example below ships a schema-validated `physics.yaml` and runs out of the 
 | **1D Heat Diffusion** | Crank–Nicolson stiff PDE ($r=50$) | Explicit Euler explodes at $r=50$; loose tolerance hides bugs | 3-grid MMS $p_{L_2}=2.001$, Roache GCI `1.247x`, res `1.78e-15` | [`physics.yaml`](./examples/heat-1d-mms/physics.yaml) · [`AUDIT`](./examples/heat-1d-mms/physgate/heat-1d-mms/AUDIT_REPORT.md) |
 | **1D Advection Shock** | Periodic upwind & Lax–Wendroff | CFL $|\nu|=1.05$ blow-up; Lax–Wendroff Gibbs `[-0.20, 1.20]` | Sharp $|\nu|\le 1$ barrier, Godunov TVD monotone, mass `1e-13` | [`physics.yaml`](./examples/advection-1d/physics.yaml) · [`AUDIT`](./examples/advection-1d/physgate/advection-1d/AUDIT_REPORT.md) |
 | **2D Nonlinear Poisson** | $-\nabla^2 u + \beta u^3 = S$ Newton solver | Wrong Jacobian breaks quadratic convergence; residual pollution | Exact Jacobian `1.02e-12`, 2D MMS $p_{L_2}=2.0004$, GCI `1.248x` | [`physics.yaml`](./examples/poisson-2d-nl/physics.yaml) · [`AUDIT`](./examples/poisson-2d-nl/physgate/poisson-2d-nl/AUDIT_REPORT.md) |
-| **Geoscience Data** | Pole-safe spherical area, PET & ERA5 metrics | `day<=30` drops Jul 31 storm (`-65%`); NaN zero-fill; ERA5 descending lat | Exact $4\pi R^2$, `pi/4` spherical mean, NaN-safe PET, 31-day + canary | [`physics.yaml`](./examples/geoscience-data/physics.yaml) · [`climate_metrics.py`](./examples/geoscience-data/src/climate_metrics.py) |
+| **Geoscience Data** | Pole-safe spherical area, PET & ERA5 metrics | `day<=30` drops Jul 31 storm (`-65%`); NaN zero-fill; ERA5 descending lat | Live `extends:` pack + `check_expr`, $R^2$ scaling, metamorphic ERA5/linearity & canary | [`physics.yaml`](./examples/geoscience-data/physics.yaml) · [`climate_metrics.py`](./examples/geoscience-data/src/climate_metrics.py) |
 
 <details>
 <summary><b>Full V&amp;V Audit Metrics &amp; CI Enforcement Details (7 Examples · 18 Live Mutants · Pilot v1 Self-Test)</b></summary>
 
-- **Live CI Enforcement**: `physgate lock physics.yaml` atomically validates, compiles, and locks (`--solver-absent` or `--baseline`, persisted in `lock_provenance.json`) with AST `# physgate-tier:` ceilings; `physgate test --canary <solver>` injects a live `NaN` saboteur in a temp copy to catch stale-cache tests; `physgate audit-solver` scans Python/Fortran/C/Julia solvers (respecting `numerics.allow_float32: true`); `physgate bundle` & `replay` archive self-contained SHA-256 audit bundles; `packs --validate` enforces OS-sandboxed equation checks; CI runs `benchmark/grader.py --self-test`.
-- **Worked-Example Deep Metrics**: `grey-slab` (`EQUATION_CHECK.md` verified via `verify-xray`, Earth $\varepsilon_{\text{eff}}=0.77$ forcing `+1.103 K`, Mars `209.83 K`, COESA `<=0.01%` vs `0.242%` const-$g$); `heat-1d-mms` ($p_x\approx 2.00$, $p_t\approx 2.00$, $p_{L_2}=2.001$, GCI `1.247x`); `advection-1d` ($p_{\text{upw}}=0.978$, $p_{\text{lw}}=2.001$, GCI `1.261x`); `quantum-1d` (stretched-grid FV $E_1$ rel err `7.3e-6`, Ehrenfest `1e-12`); `poisson-2d-nl` (anisotropic `17x25` quadratic Newton, residual separated `>10^8x`); `kepler-symplectic` (5-orbit reversal `7.5e-13`, `2.3e-12`, GCI `1.246x`); `geoscience-data` (exact $4\pi R^2$ ascending/descending, $0.25^\circ$ `cos(lat)` to `6.2e-7`, NaN-preserving PET, 31-day storm guard).
+- **Live CI Enforcement**: `physgate lock physics.yaml` atomically validates, compiles all 6 sections + `extends:` + `custom_tests`, and locks (`--solver-absent` or `--baseline`, persisted in `lock_provenance.json`) with AST `# physgate-tier:` ceilings (including `stochastic`); `physgate test --canary <solver>` catches stale-cache tests; `physgate mutate --semantic` scores domain physics mutations; `physgate audit-solver` / `--format sarif` / `action.yml` / `.pre-commit-hooks.yaml` / `physgate mcp` integrate across editors & GitHub PRs; `physgate bundle` & `replay` archive SHA-256 bundles; `packs --validate` runs OS-sandboxed checks; CI runs `benchmark/grader.py --self-test`.
+- **Worked-Example Deep Metrics**: `grey-slab` (`EQUATION_CHECK.md` verified via `verify-xray`, Earth $\varepsilon_{\text{eff}}=0.77$ forcing `+1.103 K`, Mars `209.83 K`, COESA `<=0.01%` vs `0.242%` const-$g$); `heat-1d-mms` ($p_x\approx 2.00$, $p_t\approx 2.00$, $p_{L_2}=2.001$, GCI `1.247x`); `advection-1d` ($p_{\text{upw}}=0.978$, $p_{\text{lw}}=2.001$, GCI `1.261x`); `quantum-1d` (stretched-grid FV $E_1$ rel err `7.3e-6`, Ehrenfest `1e-12`); `poisson-2d-nl` (anisotropic `17x25` quadratic Newton, residual separated `>10^8x`); `kepler-symplectic` (5-orbit reversal `7.5e-13`, `2.3e-12`, GCI `1.246x`); `geoscience-data` (`extends:` mixin, `cell_area` `check_expr`, $R^2$ `dimensional_scaling`, `metamorphic` ERA5 flip & 3.5× scaling, exact $4\pi R^2$, $0.25^\circ$ `cos(lat)` to `6.2e-7`, NaN PET, 31-day storm guard).
 - **Interactive Educational Trap Catalog** (`python3 examples/trap_catalog_demo.py`, illustrative only — not an LLM benchmark): 24 paired buggy-vs-verified domain traps across Geoscience Data, Atmosphere, PDE & Numerics, Symplectic Mechanics, Quantum Mechanics, and Fluids & Thermo.
 
 </details>

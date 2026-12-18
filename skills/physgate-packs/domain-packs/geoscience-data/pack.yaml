@@ -1,0 +1,48 @@
+pack_version: "1.0"
+uri: "physgate://geoscience-data/scientific-data-pipeline@v1"
+topic: "geoscience-data"
+slug: "scientific-data-pipeline"
+domain: "geoscience-data"
+title: "Geoscience & Scientific Data Pipelines: Calendar, Axis, FillValue & Statistical Integrity"
+
+quantities:
+  - name: "latitude"
+    units: "degrees_north"
+    bounds: {min: -90.0, max: 90.0}
+    finite: true
+  - name: "precipitation"
+    units: "mm/day"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "cell_area"
+    units: "m^2"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "temperature"
+    units: "K"
+    bounds: {min: 150.0, max: 350.0}
+    finite: true
+
+conventions:
+  coordinate_system: "Standard Gregorian calendar; explicit named dims (time, lat, lon); supports ascending (-90..90) and descending ERA5 (90..-90) latitudes"
+  sign_conventions: "Spherical cell area A = R^2*|dlon|*|sin(lat+)-sin(lat-)| >= 0; spatial mean weighted by spherical cell area or cos(lat); precipitation >= 0"
+  missing_value_policy: "Mask _FillValue sentinels (-9999.0, 1e20, 9.96921e36) as NaN and strictly propagate NaN; never silent zero-fill"
+  calendar: "standard (Gregorian, preserving all 31st days and leap-year Feb 29)"
+  units_system: "SI / CF-UDUNITS (degrees_north, degrees_east, mm/day, m^2, K)"
+
+validity:
+  assumptions:
+    - "Full standard calendar preserving 31st days (e.g. July 31 extreme storm peaks) and leap days"
+    - "Explicit named axis order without silent (lat, lon) transpose or positional slicing errors"
+    - "Single-source event thresholds and bounding boxes locked in physics.yaml before inspecting outputs"
+    - "Tests execute live pipeline computations directly rather than reading stale cached disk artifacts"
+
+numerics:
+  tolerance_tier: "analytical"
+  stability_bounds: "Verify axis lengths, monotonic coordinates, physical units, and non-empty valid masks explicitly in float64 before any reduction"
+  library_traps:
+    - "Never slice months with day <= 30 or half-open range(1, 31) (silently drops July 31 extreme rainfall peaks)"
+    - "Never use unweighted np.mean() over lat-lon grids (~19% polar over-weighting bias vs spherical cos(lat) or exact cell-area weighting)"
+    - "Never replace _FillValue (-9999, 1e20) or NaN with 0.0 via np.nan_to_num(x, nan=0.0) before computing climatologies or PET"
+    - "ERA5 stores latitude descending (90 -> -90): xarray .sel(lat=slice(35, 42)) or np.searchsorted() silently returns an empty slice"
+    - "ERA5 total precipitation (tp) is stored in meters (m) rather than mm (1000x trap), and np.average() does not ignore NaN without explicit weight renormalization"

@@ -1,0 +1,190 @@
+{
+  "catalog_version": "1.0",
+  "packs": [
+    {
+      "uri": "physgate://atmosphere/atmospheric-physics@v1",
+      "topic": "atmosphere",
+      "slug": "atmospheric-physics",
+      "version": "v1",
+      "title": "Atmospheric Physics: Hydrostatics, Moisture, Coriolis, Radiation & Boundary Layer",
+      "domain": "atmosphere",
+      "pack_md": "domain-packs/atmosphere/atmospheric-physics.pack.md",
+      "pack_yaml": "domain-packs/atmosphere/pack.yaml",
+      "keywords": [
+        "atmosphere",
+        "meteorology",
+        "hydrostatic",
+        "humidity",
+        "coriolis",
+        "radiative-equilibrium",
+        "boundary-layer"
+      ],
+      "semantic_mutators": [
+        "unit_scale_100x",
+        "sign_flip_unary",
+        "sign_flip_binop",
+        "drop_cos_lat_weight",
+        "boundary_guard_disable",
+        "float32_downcast",
+        "nan_zero_fill",
+        "drop_2pi_factor",
+        "calendar_off_by_one"
+      ]
+    },
+    {
+      "uri": "physgate://geoscience-data/scientific-data-pipeline@v1",
+      "topic": "geoscience-data",
+      "slug": "scientific-data-pipeline",
+      "version": "v1",
+      "title": "Geoscience & Scientific Data Pipelines: Calendar, Axis, FillValue & Statistical Integrity",
+      "domain": "geoscience-data",
+      "pack_md": "domain-packs/geoscience-data/scientific-data-pipeline.pack.md",
+      "pack_yaml": "domain-packs/geoscience-data/pack.yaml",
+      "keywords": [
+        "xarray",
+        "netcdf",
+        "era5",
+        "precipitation",
+        "calendar",
+        "fillvalue",
+        "area-weight",
+        "latitude",
+        "data-pipeline",
+        "statistics"
+      ],
+      "semantic_mutators": [
+        "calendar_off_by_one",
+        "drop_cos_lat_weight",
+        "nan_zero_fill",
+        "boundary_guard_disable",
+        "unit_scale_100x",
+        "float32_downcast",
+        "sign_flip_binop",
+        "sign_flip_unary",
+        "drop_2pi_factor"
+      ]
+    },
+    {
+      "uri": "physgate://pde-numerics/pde-verification@v1",
+      "topic": "pde-numerics",
+      "slug": "pde-verification",
+      "version": "v1",
+      "title": "PDE & Scientific Numerics: MMS, Verification Tolerance Policy, Stiffness & Cancellation",
+      "domain": "pde-numerics",
+      "pack_md": "domain-packs/pde-numerics/pde-verification.pack.md",
+      "pack_yaml": "domain-packs/pde-numerics/pack.yaml",
+      "keywords": [
+        "pde",
+        "mms",
+        "convergence",
+        "tolerance",
+        "stiffness",
+        "cfl",
+        "cancellation",
+        "float64",
+        "rng"
+      ],
+      "semantic_mutators": [
+        "float32_downcast",
+        "sign_flip_binop",
+        "sign_flip_unary",
+        "boundary_guard_disable",
+        "calendar_off_by_one",
+        "drop_2pi_factor",
+        "unit_scale_100x",
+        "nan_zero_fill",
+        "drop_cos_lat_weight"
+      ]
+    },
+    {
+      "uri": "physgate://quantum-mechanics/quantum-mechanics@v1",
+      "topic": "quantum-mechanics",
+      "slug": "quantum-mechanics",
+      "version": "v1",
+      "title": "Quantum Mechanics: Normalization, Hermiticity, Unitarity & Spectral Traps",
+      "domain": "quantum-mechanics",
+      "pack_md": "domain-packs/quantum-mechanics/quantum-mechanics.pack.md",
+      "pack_yaml": "domain-packs/quantum-mechanics/pack.yaml",
+      "keywords": [
+        "quantum",
+        "schrodinger",
+        "unitarity",
+        "hermitian",
+        "eigenvalues",
+        "fft",
+        "normalization"
+      ],
+      "semantic_mutators": [
+        "drop_2pi_factor",
+        "sign_flip_unary",
+        "sign_flip_binop",
+        "float32_downcast",
+        "boundary_guard_disable",
+        "unit_scale_100x",
+        "nan_zero_fill",
+        "calendar_off_by_one",
+        "drop_cos_lat_weight"
+      ]
+    },
+    {
+      "uri": "physgate://classical-mechanics/symplectic-dynamics@v1",
+      "topic": "classical-mechanics",
+      "slug": "symplectic-dynamics",
+      "version": "v1",
+      "title": "Classical & Hamiltonian Mechanics: Symplectic Integrators, Conservation Laws & Phase-Space Invariants",
+      "domain": "classical-mechanics",
+      "pack_md": "domain-packs/classical-mechanics/symplectic-dynamics.pack.md",
+      "pack_yaml": "domain-packs/classical-mechanics/pack.yaml",
+      "keywords": [
+        "hamiltonian",
+        "symplectic",
+        "verlet",
+        "kepler",
+        "angular-momentum",
+        "virial",
+        "liouville",
+        "mechanics",
+        "ode"
+      ],
+      "semantic_mutators": [
+        "sign_flip_unary",
+        "sign_flip_binop",
+        "float32_downcast",
+        "boundary_guard_disable",
+        "drop_2pi_factor",
+        "calendar_off_by_one",
+        "unit_scale_100x",
+        "nan_zero_fill",
+        "drop_cos_lat_weight"
+      ]
+    },
+    {
+      "uri": "physgate://general/equation-xray@v1",
+      "topic": "general",
+      "slug": "equation-xray",
+      "version": "v1",
+      "title": "Code-to-Equation Reverse X-Ray & General Scientific Integrity",
+      "domain": "general",
+      "pack_md": "domain-packs/general/equation-xray.pack.md",
+      "pack_yaml": "domain-packs/general/pack.yaml",
+      "keywords": [
+        "equation-xray",
+        "reverse-engineering",
+        "units",
+        "library-defaults",
+        "code-audit"
+      ],
+      "semantic_mutators": [
+        "sign_flip_unary",
+        "sign_flip_binop",
+        "boundary_guard_disable",
+        "float32_downcast",
+        "unit_scale_100x",
+        "nan_zero_fill",
+        "drop_2pi_factor",
+        "calendar_off_by_one",
+        "drop_cos_lat_weight"
+      ]
+    }
+  ]
+}

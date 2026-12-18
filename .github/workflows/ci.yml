@@ -31,11 +31,13 @@ jobs:
       - name: Install PhysGate package and Python test dependencies
         run: python -m pip install --quiet ".[dev]"
 
-      - name: Verify installed physgate console entry point & bundled packs
+      - name: Verify installed physgate & physgate-mcp entry points and bundled packs
         env:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
-        run: physgate packs
+        run: |
+          physgate packs
+          python -c "import json, shutil, subprocess; exe = shutil.which('physgate-mcp'); assert exe, 'physgate-mcp missing'; req = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}}) + chr(10); p = subprocess.run([exe], input=req, capture_output=True, text=True, check=True); d = json.loads(p.stdout.strip()); assert len(d['result']['tools']) == 8, d"
 
       - name: Prepare Linux live sandbox runtime (install bubblewrap and pull alpine image for live probes)
         if: runner.os == 'Linux'

@@ -56,12 +56,32 @@ from common import (
     user_packs_dir,
     verify_lockfile,
 )
+from mutations import (
+    _run_canary_liveness_check,
+    _sabotage_python_solver_canary,
+    run_semantic_mutation_suite,
+)
+from pack_registry import (
+    find_packs_dir,
+    load_pack_catalog,
+    render_pack_starter_spec,
+)
 from sandbox import (
     _build_macos_deny_default_sbpl,
     _run_pack_check_sandboxed,
     detect_sandboxes,
     live_probe_sandbox,
 )
+from sarif import (
+    build_sarif_report,
+    findings_from_audit_solver,
+    findings_from_audit_tolerances,
+    findings_from_semantic_mutations,
+    findings_from_spec_validate,
+)
+
+# Preserve module-scope backward-compatible canary re-exports while keeping 0 unused imports.
+_COMPAT_CANARY_EXPORTS = (_sabotage_python_solver_canary, _run_canary_liveness_check)
 
 REL_LINK_RE = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
 LEAKED_PATH_RE = re.compile(r"(?:^|[\s(`\"'])(?:/Users/[^\s`\"')]+|/home/[^\s`\"')]+|[A-Za-z]:\\Users\\[^\s`\"')]+)")
@@ -906,6 +926,32 @@ def _physics_spec_allows_float32(project: pathlib.Path, solver_rels: list[str] |
     return False
 
 
+def _write_sarif_file(sarif_out: str, sarif_doc: dict[str, object]) -> None:
+    out_path = pathlib.Path(sarif_out).expanduser()
+    if out_path.is_symlink():
+        raise PermissionError(f"Refusing symlink --sarif-out target: {sarif_out}")
+    atomic_write_text(out_path, json.dumps(sarif_doc, indent=2, ensure_ascii=False) + "\n")
+
+
+def _emit_report(
+    args: argparse.Namespace,
+    json_payload: dict[str, object],
+    tool_command: str,
+    findings: list[dict[str, object]],
+) -> None:
+    fmt = str(getattr(args, "format", "json") or "json").lower()
+    sarif_out = str(getattr(args, "sarif_out", "") or "").strip()
+    sarif_doc: dict[str, object] | None = None
+    if fmt == "sarif" or sarif_out:
+        sarif_doc = build_sarif_report(tool_command, findings, version=VERSION)
+    if sarif_out and sarif_doc is not None:
+        _write_sarif_file(sarif_out, sarif_doc)
+    if fmt == "sarif" and sarif_doc is not None:
+        print(json.dumps(sarif_doc, indent=2, ensure_ascii=False))
+    else:
+        print(json.dumps(json_payload, indent=2, ensure_ascii=False))
+
+
 def cmd_audit_solver(args: argparse.Namespace) -> int:
     """Mechanically scan physics solver files for numerical safety traps (RNG, float32 unless waived, cancellation, bare solve_ivp, bare fftfreq)."""
     project = pathlib.Path(args.project).resolve()
@@ -924,12 +970,13 @@ def cmd_audit_solver(args: argparse.Namespace) -> int:
     for src, _ in resolved_solvers:
         all_v.extend(audit_solver_safety(src, allow_float32=allow_f32))
     ok = not all_v
-    print(json.dumps({
+    report: dict[str, object] = {
         "status": "ok" if ok else "violation",
         "files_checked": checked,
         "allow_float32": allow_f32,
         "violations": all_v,
-    }, indent=2))
+    }
+    _emit_report(args, report, "audit-solver", findings_from_audit_solver(report))
     return 0 if ok else 1
 
 
@@ -947,12 +994,13 @@ def cmd_audit_tolerances(args: argparse.Namespace) -> int:
         checked.append(rel)
         all_violations.extend(audit_test_tolerances(src, default_tier=args.tier or ""))
     ok = not all_violations
-    print(json.dumps({
+    report: dict[str, object] = {
         "status": "ok" if ok else "violation",
         "files_checked": checked,
         "tier_override": args.tier or None,
         "violations": all_violations,
-    }, indent=2))
+    }
+    _emit_report(args, report, "audit-tolerances", findings_from_audit_tolerances(report))
     return 0 if ok else 1
 
 
@@ -961,6 +1009,7 @@ def cmd_lock(args: argparse.Namespace) -> int:
     compiled_backups: list[tuple[pathlib.Path, bytes | None, list[pathlib.Path]]] = []
     compiled_specs: list[dict[str, str]] = []
     spec_target_solvers: list[str] = []
+    custom_tests_locked: list[str] = []
 
     def _rollback_compiled() -> None:
         for out_p, prev_bytes, created_dirs in reversed(compiled_backups):
@@ -1036,6 +1085,22 @@ def cmd_lock(args: argparse.Namespace) -> int:
                 if rel not in seen_rels:
                     seen_rels.add(rel)
                     resolved_files.append((src, rel))
+                # Atomically validate & lock optional custom_tests declared in physics.yaml alongside compiled tests.
+                for ct_raw in (spec_data.get("custom_tests") or []):
+                    ct_src, ct_rel = check_safe_regular_file(project, str(ct_raw))
+                    if ct_src.suffix.lower() != ".py":
+                        raise ValueError(f"custom_tests entry must be a .py file: {ct_raw}")
+                    if ct_rel not in seen_rels:
+                        seen_rels.add(ct_rel)
+                        resolved_files.append((ct_src, ct_rel))
+                    if ct_rel not in custom_tests_locked:
+                        custom_tests_locked.append(ct_rel)
+                    ct_conftest = ct_src.parent / "conftest.py"
+                    if ct_conftest.is_file():
+                        ctc_src, ctc_rel = check_safe_regular_file(project, str(ct_conftest))
+                        if ctc_rel not in seen_rels:
+                            seen_rels.add(ctc_rel)
+                            resolved_files.append((ctc_src, ctc_rel))
             else:
                 if rel not in seen_rels:
                     seen_rels.add(rel)
@@ -1169,6 +1234,8 @@ def cmd_lock(args: argparse.Namespace) -> int:
     if compiled_specs:
         prov_data["compiled_from"] = compiled_specs[0]["spec"] if len(compiled_specs) == 1 else [c["spec"] for c in compiled_specs]
         prov_data["compiled_specs"] = compiled_specs
+    if custom_tests_locked:
+        prov_data["custom_tests"] = custom_tests_locked
     atomic_write_text(prov_path, json.dumps(prov_data, indent=2) + "\n")
     lock_rel = lockfile.relative_to(project).as_posix()
     out_payload: dict[str, object] = {
@@ -1186,6 +1253,8 @@ def cmd_lock(args: argparse.Namespace) -> int:
     if compiled_specs:
         out_payload["compiled_from"] = compiled_specs[0]["spec"]
         out_payload["spec_sha256"] = compiled_specs[0]["spec_sha256"]
+    if custom_tests_locked:
+        out_payload["custom_tests"] = custom_tests_locked
     print(json.dumps(out_payload, indent=2))
     return 0
 
@@ -2572,100 +2641,6 @@ def cmd_test(args: argparse.Namespace) -> int:
         shutil.rmtree(out_tmp, ignore_errors=True)
 
 
-def _sabotage_python_solver_canary(source: str) -> str:
-    """Replace top-level function bodies and class method bodies with `return float('nan')` to detect stale-cache / no-op tests."""
-    tree = ast.parse(source)
-    lines = source.splitlines(keepends=True)
-    edits: list[tuple[int, int, str]] = []
-
-    def _collect(body: list[ast.stmt]) -> None:
-        for node in body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if node.name.startswith("__") and node.name.endswith("__") and node.name != "__call__":
-                    continue
-                if not node.body:
-                    continue
-                start_ln = node.body[0].lineno - 1
-                end_ln = node.end_lineno or node.body[-1].lineno
-                if node.body[0].lineno == node.lineno:
-                    prefix = lines[start_ln][: node.body[0].col_offset]
-                    edits.append((start_ln, end_ln, f"{prefix}return float('nan')\n"))
-                else:
-                    body_col = node.body[0].col_offset
-                    indent = " " * (body_col if body_col > node.col_offset else node.col_offset + 4)
-                    edits.append((start_ln, end_ln, f"{indent}return float('nan')\n"))
-            elif isinstance(node, ast.ClassDef):
-                _collect(node.body)
-
-    _collect(tree.body)
-    if not edits:
-        return "raise RuntimeError('PHYSGATE_CANARY_SABOTAGE')\n"
-    edits.sort(key=lambda item: item[0])
-    for s_ln, e_ln, repl in reversed(edits):
-        lines[s_ln:e_ln] = [repl]
-    return "".join(lines)
-
-
-def _run_canary_liveness_check(project: pathlib.Path, solver_raw: str, test_target: pathlib.Path) -> tuple[bool, str]:
-    """Run locked tests against a sabotaged temp copy of solver_raw; tests MUST fail (catches stale-cache reads)."""
-    try:
-        solver_src, solver_rel = check_safe_regular_file(project, solver_raw)
-    except Exception as exc:
-        return False, f"Invalid canary solver path: {exc}"
-    if solver_src.suffix.lower() != ".py":
-        return False, f"Canary liveness check currently supports Python solvers (.py); got {solver_rel}"
-    td = pathlib.Path(tempfile.mkdtemp(prefix="physgate_canary_"))
-    try:
-        work = td / "proj"
-        heavy_ignores = (
-            ".git", "__pycache__", ".pytest_cache", ".physgate_local",
-            ".venv", "venv", "node_modules", ".mypy_cache", ".ruff_cache",
-            ".tox", ".worktrees", "build", "dist", "data", "datasets",
-            "*.nc", "*.nc4", "*.h5", "*.hdf", "*.hdf5", "*.grib", "*.grib2",
-            "*.zarr", "*.parquet", "*.pt", "*.pth", "*.ckpt",
-        )
-        shutil.copytree(
-            project,
-            work,
-            ignore=shutil.ignore_patterns(*heavy_ignores),
-            symlinks=True,
-        )
-        # Symlink read-only data directories without duplicating gigabytes of scientific datasets
-        for data_dir_name in ("data", "datasets"):
-            orig_data = project / data_dir_name
-            dst_data = work / data_dir_name
-            if orig_data.is_dir() and not dst_data.exists() and not solver_rel.startswith(f"{data_dir_name}/"):
-                try:
-                    os.symlink(orig_data, dst_data, target_is_directory=True)
-                except OSError:
-                    pass
-        sab_path = work / solver_rel
-        sab_path.parent.mkdir(parents=True, exist_ok=True)
-        if sab_path.is_symlink():
-            sab_path.unlink()
-        sab_path.write_text(_sabotage_python_solver_canary(solver_src.read_text(encoding="utf-8")), encoding="utf-8")
-        rel_test = test_target.resolve().relative_to(project.resolve())
-        c_out = td / "out"
-        c_out.mkdir(exist_ok=True)
-        env = dict(os.environ, PYTHONPATH=str(work), PYTHONDONTWRITEBYTECODE="1", PHYSGATE_OUTPUT_DIR=str(c_out))
-        rc = subprocess.run(
-            [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", str(work / rel_test)],
-            cwd=work,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        ).returncode
-        if rc == 0:
-            return False, (
-                f"Canary saboteur SURVIVED (tests still passed when {solver_rel} returned NaN): "
-                "tests may be reading stale cached outputs on disk instead of executing the live solver!"
-            )
-        return True, f"Canary saboteur KILLED (exit={rc}): tests genuinely exercise live solver {solver_rel}"
-    finally:
-        shutil.rmtree(td, ignore_errors=True)
-
-
 def _load_physics_spec_module():
     script_dir = str(pathlib.Path(__file__).resolve().parent)
     if script_dir not in sys.path:
@@ -2680,32 +2655,45 @@ def cmd_spec_init(args: argparse.Namespace) -> int:
     project = pathlib.Path(args.project).resolve()
     dest_raw = pathlib.Path(args.output)
     dest = (project / dest_raw).resolve() if not dest_raw.is_absolute() else dest_raw.resolve()
-    if not dest.is_relative_to(project):
-        print(json.dumps({"status": "error", "message": f"Refusing spec output outside project: {args.output}"}))
+    if not dest.is_relative_to(project) or dest.is_symlink():
+        print(json.dumps({"status": "error", "message": f"Refusing spec output outside project or symlink: {args.output}"}))
         return 1
     if dest.exists() and not args.force:
         print(json.dumps({"status": "error", "message": f"File already exists: {dest} (pass --force to overwrite)"}))
         return 1
+    pack_ref = (getattr(args, "pack", "") or "").strip()
+    if pack_ref:
+        raw_name = (getattr(args, "name", "") or "").strip()
+        spec_name = raw_name or (dest.stem if dest.stem not in ("physics", "spec") else project.name) or "my-physics-task"
+        tpl = render_pack_starter_spec(pack_ref, name=spec_name)
+        atomic_write_text(dest, tpl)
+        print(json.dumps({
+            "status": "created",
+            "pack": pack_ref,
+            "name": spec_name,
+            "path": dest.relative_to(project).as_posix(),
+        }, indent=2))
+        return 0
     tpl = ps.GEOSCIENCE_DATA_TEMPLATE_YAML if args.template == "geoscience-data" else ps.PHYSICS_TEMPLATE_YAML
     atomic_write_text(dest, tpl)
     print(json.dumps({"status": "created", "template": args.template, "path": dest.relative_to(project).as_posix()}, indent=2))
     return 0
 
 
-def cmd_spec_validate(args: argparse.Namespace) -> int:
+def _validate_single_spec(project: pathlib.Path, spec_raw: str) -> tuple[bool, dict[str, object], list[dict[str, object]]]:
     ps = _load_physics_spec_module()
-    project = pathlib.Path(args.project).resolve()
-    spec_path, rel = check_safe_regular_file(project, args.spec_file)
+    spec_path, rel = check_safe_regular_file(project, spec_raw)
     try:
         data = ps.load_physics_spec(spec_path)
     except Exception as exc:
-        print(json.dumps({"status": "error", "file": rel, "errors": [f"Parse error: {exc}"]}, indent=2))
-        return 1
+        errs = [f"Parse error: {exc}"]
+        return False, {"status": "error", "file": rel, "errors": errs}, findings_from_spec_validate(rel, errs)
     errs = ps.validate_physics_spec(data)
     if errs:
-        print(json.dumps({"status": "error", "file": rel, "errors": errs}, indent=2))
-        return 1
-    print(json.dumps({
+        return False, {"status": "error", "file": rel, "errors": errs}, findings_from_spec_validate(rel, errs)
+    raw_ext = data.get("extends")
+    extends_list = [raw_ext] if isinstance(raw_ext, str) else (list(raw_ext) if isinstance(raw_ext, list) else [])
+    payload: dict[str, object] = {
         "status": "ok",
         "file": rel,
         "schema_version": data.get("schema_version"),
@@ -2717,8 +2705,35 @@ def cmd_spec_validate(args: argparse.Namespace) -> int:
             "invariants": len(data.get("invariants") or []),
             "limits": len(data.get("limits") or []),
         },
-    }, indent=2))
-    return 0
+    }
+    if extends_list:
+        payload["extends"] = extends_list
+    return True, payload, []
+
+
+def cmd_spec_validate(args: argparse.Namespace) -> int:
+    project = pathlib.Path(args.project).resolve()
+    raw_specs = list(getattr(args, "spec_files", None) or [])
+    if len(raw_specs) == 1:
+        ok, payload, findings = _validate_single_spec(project, raw_specs[0])
+        _emit_report(args, payload, "spec-validate", findings)
+        return 0 if ok else 1
+    results: list[dict[str, object]] = []
+    all_findings: list[dict[str, object]] = []
+    all_ok = True
+    for raw_spec in raw_specs:
+        ok, payload, findings = _validate_single_spec(project, raw_spec)
+        if not ok:
+            all_ok = False
+        results.append(payload)
+        all_findings.extend(findings)
+    _emit_report(
+        args,
+        {"status": "ok" if all_ok else "error", "files": results},
+        "spec-validate",
+        all_findings,
+    )
+    return 0 if all_ok else 1
 
 
 def cmd_spec_compile(args: argparse.Namespace) -> int:
@@ -2902,6 +2917,159 @@ def cmd_replay(args: argparse.Namespace) -> int:
         shutil.rmtree(td, ignore_errors=True)
 
 
+def _resolve_mutation_tests_and_domain(
+    project: pathlib.Path,
+    slug: str = "",
+    tests_arg: str = "",
+    domain_arg: str = "",
+) -> tuple[pathlib.Path, str]:
+    """Resolve safe in-project test target and physics domain for semantic mutation runs."""
+    if not slug and not (project / "tests").exists() and not _find_physics_yaml(project, ""):
+        t_root = project / "physgate"
+        if t_root.is_dir():
+            cands = sorted(p.name for p in t_root.iterdir() if p.is_dir() and KEBAB_RE.match(p.name))
+            if len(cands) == 1:
+                slug = cands[0]
+
+    target: pathlib.Path | None = None
+    if tests_arg.strip():
+        raw_t = pathlib.Path(tests_arg.strip())
+        cand_t = (project / raw_t) if not raw_t.is_absolute() else raw_t
+        if cand_t.is_symlink():
+            raise PermissionError(f"Refusing symlink test target: {tests_arg}")
+        resolved_t = cand_t.resolve()
+        if not resolved_t.is_relative_to(project) or not resolved_t.exists():
+            raise FileNotFoundError(f"Invalid or missing test target inside project: {tests_arg}")
+        target = resolved_t
+    else:
+        lf = lockfile_for(project, slug)
+        st, entries = verify_lockfile(project, lf)
+        if st == "ok":
+            py_locked = [
+                (project / str(e["file"])).resolve()
+                for e in entries
+                if str(e.get("file") or "").endswith(".py") and pathlib.PurePosixPath(str(e["file"])).name != "conftest.py"
+            ]
+            if len(py_locked) == 1 and py_locked[0].is_file():
+                target = py_locked[0]
+            elif len(py_locked) > 1:
+                parents = {p.parent for p in py_locked}
+                target = next(iter(parents)) if len(parents) == 1 else py_locked[0]
+        if target is None:
+            fallbacks: list[pathlib.Path] = []
+            if slug:
+                fallbacks.extend([
+                    project / "physgate" / slug / "tests" / "test_physics.py",
+                    project / "physgate" / slug / "tests",
+                ])
+            fallbacks.extend([
+                project / "tests" / "test_physics.py",
+                project / "tests",
+            ])
+            for fb in fallbacks:
+                if fb.exists() and fb.resolve().is_relative_to(project):
+                    target = fb.resolve()
+                    break
+        if target is None:
+            raise FileNotFoundError("Unable to locate physics test target (pass --tests <path>)")
+
+    domain = domain_arg.strip()
+    if not domain:
+        phys_p = _find_physics_yaml(project, slug)
+        if phys_p is not None:
+            try:
+                spec_d = _load_physics_spec_module().load_physics_spec(phys_p)
+                domain = str(spec_d.get("domain") or "").strip()
+            except Exception:
+                domain = ""
+    if not domain:
+        domain = "general"
+    return target, domain
+
+
+def cmd_mutate(args: argparse.Namespace) -> int:
+    """Run Domain Physics Semantic Mutation suite (`--semantic <solver.py>`) or legacy single-mutant check (`--mutant`)."""
+    sem_raw = str(getattr(args, "semantic", "") or "").strip()
+    if not sem_raw:
+        if getattr(args, "mutant", ""):
+            missing = [f for f in ("stage_dir", "solver", "test_file") if not getattr(args, f, "")]
+            if missing:
+                print(json.dumps({"status": "error", "message": f"mutate --mutant requires: {', '.join('--' + m.replace('_', '-') for m in missing)}"}))
+                return 1
+            return cmd_mutate_check(args)
+        print(json.dumps({"status": "error", "message": "Specify --semantic <solver.py> (or --mutant with --stage-dir/--solver/--test-file)"}))
+        return 1
+
+    project = pathlib.Path(args.project).resolve()
+    slug, err = resolve_task_slug(project, getattr(args, "task", "") or "", for_verify=True)
+    if err:
+        print(json.dumps({"status": "error", "message": err}))
+        return 1
+
+    solver_raw = sem_raw
+    if solver_raw == "__AUTO__":
+        solver_raw = str(getattr(args, "solver", "") or "").strip()
+        if not solver_raw:
+            phys_p = _find_physics_yaml(project, slug)
+            if phys_p is not None:
+                try:
+                    spec_d = _load_physics_spec_module().load_physics_spec(phys_p)
+                    solver_raw = str((spec_d.get("target") or {}).get("solver_file") or "").strip()
+                except Exception:
+                    solver_raw = ""
+    if not solver_raw:
+        print(json.dumps({"status": "error", "message": "Missing solver path for mutate --semantic <solver.py>"}))
+        return 1
+
+    min_score = float(getattr(args, "min_score", 1.0))
+    if not (0.0 <= min_score <= 1.0):
+        print(json.dumps({"status": "error", "message": f"--min-score must be between 0.0 and 1.0 (got {min_score})"}))
+        return 1
+    max_mutants = int(getattr(args, "max_mutants", 12))
+    if max_mutants < 0:
+        print(json.dumps({"status": "error", "message": f"--max-mutants must be >= 0 (got {max_mutants})"}))
+        return 1
+    timeout = int(getattr(args, "timeout", 30))
+    if timeout <= 0:
+        print(json.dumps({"status": "error", "message": f"--timeout must be > 0 (got {timeout})"}))
+        return 1
+
+    test_target, domain = _resolve_mutation_tests_and_domain(
+        project,
+        slug=slug,
+        tests_arg=str(getattr(args, "tests", "") or ""),
+        domain_arg=str(getattr(args, "domain", "") or ""),
+    )
+    report = run_semantic_mutation_suite(
+        project,
+        solver_raw,
+        test_target,
+        domain=domain,
+        max_mutants=max_mutants,
+        timeout=timeout,
+    )
+    score = float(report.get("mutation_score", 0.0)) if report.get("status") != "error" else 0.0
+    passed = (report.get("status") == "ok") or (report.get("status") == "survived" and score >= min_score)
+    report["tests"] = test_target.relative_to(project).as_posix()
+    report["min_score"] = min_score
+    report["passed"] = passed
+    findings = findings_from_semantic_mutations(str(report.get("solver") or solver_raw), report)
+    _emit_report(args, report, "mutate --semantic", findings)
+    return 0 if passed else 1
+
+
+def cmd_mcp(_args: argparse.Namespace) -> int:
+    """Start the zero-dependency JSON-RPC 2.0 stdio MCP server."""
+    try:
+        from physgate import mcp_server  # noqa: PLC0415
+    except ImportError:
+        repo_src = pathlib.Path(__file__).resolve().parents[3] / "src"
+        if repo_src.is_dir() and str(repo_src) not in sys.path:
+            sys.path.insert(0, str(repo_src))
+        from physgate import mcp_server  # noqa: PLC0415
+    return int(mcp_server.main([]))
+
+
 def cmd_mutate_check(args: argparse.Namespace) -> int:
     """Swap a mutant from stage_dir, its confidential writable $TMPDIR (.sandbox_tmp), or host-side .physgate_local/mutations/ onto the staged solver, run pytest, restore original, snapshot killed mutant for re-execution, and emit unified diff."""
     stage_dir = pathlib.Path(os.path.realpath(args.stage_dir))
@@ -3033,7 +3201,18 @@ def cmd_packs(args: argparse.Namespace) -> int:
         print(json.dumps({"status": "ok" if not errs else "invalid", "errors": errs}, indent=2))
         return 0 if not errs else 1
     project = pathlib.Path(args.project).resolve()
-    bundled = pathlib.Path(__file__).resolve().parents[2] / "physgate-packs" / "domain-packs"
+    try:
+        packs_dir = find_packs_dir()
+        bundled = packs_dir / "domain-packs"
+    except Exception:
+        packs_dir = pathlib.Path(__file__).resolve().parents[2] / "physgate-packs"
+        bundled = packs_dir / "domain-packs"
+    catalog_by_key: dict[tuple[str, str], dict[str, object]] = {}
+    try:
+        for cat_entry in load_pack_catalog():
+            catalog_by_key[(str(cat_entry["topic"]), str(cat_entry["slug"]))] = cat_entry
+    except Exception:
+        catalog_by_key = {}
     u_dir = user_packs_dir()
     roots = [("project", project / ".physgate_local" / "domain_packs"), ("user", u_dir), ("bundled", bundled)]
     topic_filter = (args.topic or "").strip().lower()
@@ -3051,7 +3230,9 @@ def cmd_packs(args: argparse.Namespace) -> int:
             if not args.all and key in seen:
                 continue
             keywords = meta.get("keywords") if isinstance(meta.get("keywords"), list) else []
-            item = {
+            cat_entry = catalog_by_key.get(key) if tier == "bundled" else None
+            sib_yaml = pack.parent / "pack.yaml"
+            item: dict[str, object] = {
                 "tier": tier,
                 "topic": topic,
                 "slug": slug,
@@ -3060,11 +3241,28 @@ def cmd_packs(args: argparse.Namespace) -> int:
                 "summary": str(meta.get("summary") or ""),
                 "keywords": keywords,
                 "path": str(pack.resolve()),
+                "uri": str(cat_entry["uri"]) if cat_entry else None,
+                "pack_yaml": (
+                    str(cat_entry["pack_yaml"])
+                    if cat_entry
+                    else (str(sib_yaml.resolve()) if sib_yaml.is_file() else None)
+                ),
             }
+            if cat_entry:
+                item["version"] = str(cat_entry["version"])
+                item["pack_yaml_path"] = str((packs_dir / str(cat_entry["pack_yaml"])).resolve())
+                item["semantic_mutators"] = list(cat_entry.get("semantic_mutators") or [])
             if topic_filter and topic.lower() != topic_filter:
                 continue
             if query_filter:
-                hay = " ".join([topic, slug, str(item["title"]), str(item["summary"]), *map(str, keywords)]).lower()
+                hay = " ".join([
+                    topic,
+                    slug,
+                    str(item.get("uri") or ""),
+                    str(item["title"]),
+                    str(item["summary"]),
+                    *map(str, keywords),
+                ]).lower()
                 if query_filter not in hay:
                     continue
             seen.add(key)
@@ -3847,12 +4045,16 @@ def main() -> int:
     p_at = sub.add_parser("audit-tolerances")
     p_at.add_argument("test_files", nargs="+")
     p_at.add_argument("--tier", choices=tuple(TOLERANCE_TIER_CEILINGS.keys()), default="")
+    p_at.add_argument("--format", choices=("json", "sarif"), default="json")
+    p_at.add_argument("--sarif-out", default="")
     p_at.add_argument("--project", default=".")
     p_at.set_defaults(fn=cmd_audit_tolerances)
 
     p_asv = sub.add_parser("audit-solver")
     p_asv.add_argument("solver_files", nargs="+")
     p_asv.add_argument("--allow-float32", action="store_true", help="Allow explicit float32/f4 computations (also auto-enabled when physics.yaml sets numerics.allow_float32: true)")
+    p_asv.add_argument("--format", choices=("json", "sarif"), default="json")
+    p_asv.add_argument("--sarif-out", default="")
     p_asv.add_argument("--project", default=".")
     p_asv.set_defaults(fn=cmd_audit_solver)
 
@@ -3944,12 +4146,16 @@ def main() -> int:
     p_si = sub.add_parser("spec-init")
     p_si.add_argument("output", nargs="?", default="physics.yaml")
     p_si.add_argument("--template", choices=("physics", "geoscience-data"), default="physics")
+    p_si.add_argument("--pack", default="", help="Seed starter physics.yaml extending a built-in domain pack (slug, topic/slug, or physgate:// URI)")
+    p_si.add_argument("--name", default="", help="Optional project/task name when using --pack")
     p_si.add_argument("--force", action="store_true")
     p_si.add_argument("--project", default=".")
     p_si.set_defaults(fn=cmd_spec_init)
 
     p_sv = sub.add_parser("spec-validate")
-    p_sv.add_argument("spec_file")
+    p_sv.add_argument("spec_files", nargs="+")
+    p_sv.add_argument("--format", choices=("json", "sarif"), default="json")
+    p_sv.add_argument("--sarif-out", default="")
     p_sv.add_argument("--project", default=".")
     p_sv.set_defaults(fn=cmd_spec_validate)
 
@@ -3981,6 +4187,26 @@ def main() -> int:
     p_mc.add_argument("--project", default="")
     p_mc.add_argument("--timeout", type=float, default=30.0)
     p_mc.set_defaults(fn=cmd_mutate_check)
+
+    p_mut = sub.add_parser("mutate")
+    p_mut.add_argument("--semantic", nargs="?", const="__AUTO__", default="", help="Run Domain Physics Semantic Mutation suite on <solver.py>")
+    p_mut.add_argument("--tests", default="", help="Test file or directory relative to project (defaults to locked tests/test_physics.py or tests)")
+    p_mut.add_argument("--domain", default="", help="Physics domain for mutator priority (auto-read from physics.yaml if present, else general)")
+    p_mut.add_argument("--max-mutants", type=int, default=12)
+    p_mut.add_argument("--min-score", type=float, default=1.0)
+    p_mut.add_argument("--timeout", type=int, default=30)
+    p_mut.add_argument("--format", choices=("json", "sarif"), default="json")
+    p_mut.add_argument("--sarif-out", default="")
+    p_mut.add_argument("--task", default="")
+    p_mut.add_argument("--stage-dir", default="")
+    p_mut.add_argument("--solver", default="")
+    p_mut.add_argument("--mutant", default="")
+    p_mut.add_argument("--test-file", default="")
+    p_mut.add_argument("--project", default=".")
+    p_mut.set_defaults(fn=cmd_mutate)
+
+    p_mcp = sub.add_parser("mcp")
+    p_mcp.set_defaults(fn=cmd_mcp)
 
     p_sc = sub.add_parser("strip-comments")
     p_sc.add_argument("source_file")

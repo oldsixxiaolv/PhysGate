@@ -1,0 +1,40 @@
+pack_version: "1.0"
+uri: "physgate://general/equation-xray@v1"
+topic: "general"
+slug: "equation-xray"
+domain: "general"
+title: "Code-to-Equation Reverse X-Ray & General Scientific Integrity"
+
+quantities:
+  - name: "input_state"
+    units: "1"
+    finite: true
+  - name: "output_observable"
+    units: "1"
+    finite: true
+  - name: "tolerance_residual"
+    units: "1"
+    bounds: {min: 0.0}
+    finite: true
+
+conventions:
+  coordinate_system: "Explicitly declared discrete or continuous domain coordinates verified directly from executable source lines"
+  sign_conventions: "Every sign, prefactor, and normalization audited from stripped executable code rather than comments or docstrings"
+  units_system: "SI or explicitly declared dimensionless scaling in float64"
+  missing_value_policy: "Reject NaN/inf inputs and undocumented silent clamps or floors unless explicitly justified in SPEC"
+
+validity:
+  assumptions:
+    - "Prompt-blind code-to-equation reconstruction inspects the complete imported file closure with comments and docstrings mechanically stripped"
+    - "Every physical constant, geometric weight, and boundary stencil is verified against executable source lines (file:line)"
+    - "No unresolved BUG verdicts or undocumented dtype/broadcasting/clamp discrepancies remain before closure"
+
+numerics:
+  tolerance_tier: "analytical"
+  stability_bounds: "Verify explicit float64/complex128 dtypes, exact array shapes, seeded local RNG, and documented stability limits prior to verification"
+  library_traps:
+    - "Comments or docstrings claiming 2nd-order or conservative math while executable array expressions implement 1st-order or non-conservative stencils"
+    - "Silent np.clip clamps, 1e-12 floors, or float32 downcasts masking unphysical negative values or precision loss"
+    - "Dropped cylindrical or spherical Jacobian weights (r, r^2*sin(theta)) or mismatched FFT normalization (norm='backward' vs 'ortho')"
+    - "Periodic np.roll applied to non-periodic domains or one-sided np.gradient edge stencils degrading boundary accuracy"
+    - "xarray outer-join silent NaN alignment or 1-based/column-major indexing slips when porting Fortran or Julia code to Python"

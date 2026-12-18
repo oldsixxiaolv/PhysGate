@@ -10,6 +10,40 @@ import pytest
 from src.climate_metrics import area_weighted_mean, monthly_precip_summary, potential_evapotranspiration_hargreaves, slice_latitude_band, spherical_cell_area
 
 # physgate-tier: analytical
+def test_qty_cell_area_contract():
+    "Quantity contract: cell_area (m^2)"
+    _raw_val = spherical_cell_area(np.linspace(-90.0, 90.0, 19), np.linspace(0.0, 360.0, 37))
+    try:
+        import pint as _pint
+    except ImportError:
+        _pint = None
+    if _pint is not None and isinstance(_raw_val, _pint.Quantity):
+        _exp_unit = 'm^2'
+        assert _raw_val.is_compatible_with('m**2'), f"Quantity cell_area unit {_raw_val.units} incompatible with {_exp_unit!r}"
+        _val = np.asarray(_raw_val.magnitude)
+    else:
+        _val = np.asarray(_raw_val)
+    assert bool(np.all(np.isfinite(_val))), "Quantity cell_area contains non-finite values"
+    _chk_val = _val
+    assert bool(np.all(_chk_val > 0.0)), f"Quantity cell_area not > strict_min 0.0"
+    _exp_dt = 'float64'
+    assert str(_val.dtype) == _exp_dt, f"Quantity cell_area dtype {_val.dtype} != {_exp_dt!r}"
+    assert _val.ndim == 2, f"Quantity cell_area ndim {_val.ndim} != 2"
+
+# physgate-tier: analytical
+def test_scale_01_dimensional_scaling():
+    "SCALE-01: Spherical cell area scales quadratically with planet radius (R -> 2R scales area by 4)"
+    lat_e = np.linspace(-90.0, 90.0, 19); lon_e = np.linspace(0.0, 360.0, 37)
+    base_val = np.asarray(spherical_cell_area(lat_e, lon_e, radius_m=6371000.0), dtype=float)
+    scaled_val = np.asarray(spherical_cell_area(lat_e, lon_e, radius_m=2.0 * 6371000.0), dtype=float)
+    assert bool(np.all(np.isfinite(base_val))) and bool(np.all(np.isfinite(scaled_val)))
+    assert float(np.max(np.abs(base_val))) > 0.0, 'SCALE-01: base_expr must be non-zero for dimensional scaling'
+    expected_val = base_val * 4.0
+    denom = np.where(np.abs(expected_val) > 0.0, np.abs(expected_val), 1.0)
+    rel_err = float(np.max(np.abs(scaled_val - expected_val) / denom))
+    assert rel_err <= 1e-12, f'SCALE-01 dimensional scaling rel_err={rel_err:.3e} > 1e-12'
+
+# physgate-tier: analytical
 def test_vr_01_boundary_reject():
     "VR-01: Latitude edge outside [-90, 90] must raise ValueError"
     with pytest.raises(ValueError):
@@ -70,6 +104,30 @@ def test_inv_05_invariant():
     err = float(abs(int(lat_s.size) - 8))
     assert math.isfinite(err)
     assert abs(err) <= 1e-12, f'INV-05 failed: |err|={abs(err):.3e} > 1e-12'
+
+# physgate-tier: analytical
+def test_inv_06_invariant():
+    "INV-06: Spherical cell area grid is strictly invariant under reversing latitude order (ascending vs descending ERA5)"
+    lon_e = np.linspace(0.0, 360.0, 37)
+    val_a = np.asarray(spherical_cell_area(np.linspace(90.0, -90.0, 19), lon_e)[::-1, :], dtype=float)
+    val_b = np.asarray(spherical_cell_area(np.linspace(-90.0, 90.0, 19), lon_e), dtype=float)
+    assert bool(np.all(np.isfinite(val_a))) and bool(np.all(np.isfinite(val_b)))
+    expected_a = val_b
+    denom = np.where(np.abs(expected_a) > 0.0, np.abs(expected_a), 1.0)
+    rel_err = float(np.max(np.abs(val_a - expected_a) / denom))
+    assert rel_err <= 1e-12, f'INV-06 (equal) rel_err={rel_err:.3e} > 1e-12'
+
+# physgate-tier: analytical
+def test_inv_07_invariant():
+    "INV-07: Area-weighted spherical mean is strictly linear under scalar field rescaling (3.5x) even with NaN masks"
+    lat_e = np.linspace(-90.0, 90.0, 19); lon_e = np.linspace(0.0, 360.0, 37); lat_c = 0.5 * (lat_e[:-1] + lat_e[1:]); fld = np.repeat((10.0 + 5.0 * np.cos(np.deg2rad(lat_c)))[:, None], 36, axis=1); fld[0, 0] = np.nan
+    val_a = np.asarray(area_weighted_mean(3.5 * fld, lat_e, lon_e), dtype=float)
+    val_b = np.asarray(area_weighted_mean(fld, lat_e, lon_e), dtype=float)
+    assert bool(np.all(np.isfinite(val_a))) and bool(np.all(np.isfinite(val_b)))
+    expected_a = val_b * 3.5
+    denom = np.where(np.abs(expected_a) > 0.0, np.abs(expected_a), 1.0)
+    rel_err = float(np.max(np.abs(val_a - expected_a) / denom))
+    assert rel_err <= 1e-12, f'INV-07 (scaled) rel_err={rel_err:.3e} > 1e-12'
 
 # physgate-tier: analytical
 def test_lim_01_limit():

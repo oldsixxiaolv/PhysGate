@@ -20,7 +20,12 @@ def _load_gate_module() -> ModuleType:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Invoke the PhysGate CLI engine (`gate.main()`)."""
+    """Invoke the PhysGate CLI engine (`gate.main()`), fast-pathing `mcp` to the stdio MCP server."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "mcp":
+        from physgate.mcp_server import main as mcp_main  # noqa: PLC0415
+
+        return int(mcp_main(args[1:]))
     gate = _load_gate_module()
     if argv is None:
         return int(gate.main())

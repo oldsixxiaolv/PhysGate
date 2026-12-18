@@ -1,0 +1,44 @@
+pack_version: "1.0"
+uri: "physgate://classical-mechanics/symplectic-dynamics@v1"
+topic: "classical-mechanics"
+slug: "symplectic-dynamics"
+domain: "classical-mechanics"
+title: "Classical & Hamiltonian Mechanics: Symplectic Integrators, Conservation Laws & Phase-Space Invariants"
+
+quantities:
+  - name: "position"
+    units: "m"
+    finite: true
+  - name: "velocity"
+    units: "m/s"
+    finite: true
+  - name: "gravitational_param"
+    units: "m^3/s^2"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "energy"
+    units: "J/kg"
+    finite: true
+
+conventions:
+  coordinate_system: "Cartesian phase space (q, p) or (r, v) centered at central mass in float64"
+  sign_conventions: "Attractive central acceleration a = -mu*r/|r|^3; restoring force F = -k*x; angular momentum L = r x p (L_z = x*vy - y*vx)"
+  integration_direction: "Fixed symplectic timestep dt (+dt forward, -dt exact time-reversal)"
+  units_system: "SI or canonical natural units (G = m = 1) in float64"
+
+validity:
+  assumptions:
+    - "Conservative Hamiltonian H(q, p) = T(p) + V(q) with exact Liouville phase-space volume preservation det(J) == 1"
+    - "Symplectic integration (Velocity-Verlet / Stormer-Verlet) preserves O(dt^2) bounded energy oscillation with zero secular drift"
+    - "Exact time-reversibility: integrating forward N steps then reversing v -> -v (or dt -> -dt) recovers (q0, -p0) to machine precision"
+    - "Central potential V(|r|) conserves angular momentum L identically at every Velocity-Verlet step"
+
+numerics:
+  tolerance_tier: "quadrature"
+  stability_bounds: "Harmonic Velocity-Verlet stability barrier omega*dt < 2; reject dt == 0, singular |r| == 0, and unstable step sizes with ValueError"
+  library_traps:
+    - "Explicit Forward Euler and default scipy.integrate.solve_ivp (RK45, rtol=1e-3, atol=1e-6) are non-symplectic and produce secular energy blow-up over long orbits"
+    - "Dropping the 0.5*a_n*dt^2 term or reusing a(x_n) instead of a(x_{n+1}) in the second half-kick collapses 2nd-order symplectic Verlet into 1st-order Euler"
+    - "np.cross(r, p) returns a scalar for 2D inputs vs a (3,) vector for 3D inputs; pin explicit float64 array shapes"
+    - "Non-zero force softening sqrt(r^2 + eps^2) breaks closed Kepler 1/r orbits and Runge-Lenz conservation; document eps == 0 for analytical limits"
+    - "Confusing orbital radius r with semi-major axis a in Kepler's 3rd law T = 2*pi*sqrt(a^3/mu) or dropping r^2 in V_eff = V(r) + L^2/(2*m*r^2)"

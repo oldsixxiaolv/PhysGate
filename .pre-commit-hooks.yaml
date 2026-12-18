@@ -1,0 +1,32 @@
+- id: physgate-spec-validate
+  name: PhysGate Validate physics.yaml
+  description: Validate PhysGate physics.yaml specifications against Physics Spec v1 rules and tolerance ceilings.
+  entry: physgate spec-validate
+  language: python
+  files: (^|/)physics\.ya?ml$
+  pass_filenames: true
+
+- id: physgate-verify-lock
+  name: PhysGate Verify SHA-256 Test Lock
+  description: Verify that all SHA-256 locked physics test suites and audit seals remain untampered.
+  entry: physgate verify --all
+  language: python
+  pass_filenames: false
+  always_run: true
+
+- id: physgate-audit-solver
+  name: PhysGate Audit Scientific Solvers
+  description: Statically scan scientific solver files for numerical footguns (unseeded RNG, float32 downcast, cancellation, bare solve_ivp/fftfreq).
+  entry: physgate audit-solver
+  language: python
+  files: \.(py|f90|f95|f|for|c|cc|cpp|h|hpp|jl)$
+  exclude: (^|/)tests/
+  pass_filenames: true
+
+- id: physgate-audit-tolerances
+  name: PhysGate Audit Test Tolerances
+  description: Enforce PhysGate verification tier ceilings and # physgate-tier annotations on physics test files.
+  entry: physgate audit-tolerances
+  language: python
+  files: (^|/)tests/test_.*\.py$
+  pass_filenames: true

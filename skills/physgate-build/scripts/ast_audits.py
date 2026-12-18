@@ -10,7 +10,10 @@ import tokenize
 
 from common import TOLERANCE_TIER_CEILINGS
 
-TIER_COMMENT_RE = re.compile(r"#\s*physgate-tier:\s*(analytical|quadrature|pde|validation)\b", re.IGNORECASE)
+TIER_COMMENT_RE = re.compile(
+    r"#\s*physgate-tier:\s*(analytical|quadrature|pde|validation|stochastic)\b",
+    re.IGNORECASE,
+)
 ERROR_VAR_NAME_RE = re.compile(
     r"(?:^|_)(?:err|errs|error|errors|res|resid|residual|residuals|diff|diffs|delta|drift|discrepancy|mismatch|l1|l2|linf|rmse|mae|gci)(?:$|_|\d)",
     re.IGNORECASE,
@@ -118,7 +121,7 @@ def _is_python_stub_only(source: str) -> bool:
 
 def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[str]:
     """Strict AST-scan of Python test files against TOLERANCE_TIER_CEILINGS:
-    - Requires explicit '# physgate-tier: <analytical|quadrature|pde|validation>' on any test with tolerance comparisons.
+    - Requires explicit '# physgate-tier: <analytical|quadrature|pde|validation|stochastic>' on any test with tolerance comparisons.
     - Rejects bare isclose/allclose/assert_allclose/approx calls (no explicit rtol/atol).
     - Rejects non-literal rtol/atol expressions (prevents dynamic ceiling bypass).
     - Scans BOTH close-calls AND raw 'assert abs(...) <= <float>' / 'assert np.max(np.abs(...)) <= <float>' comparisons."""
@@ -213,8 +216,40 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
             return local_consts[node.id]
         return None
 
-    def _extract_rhs_tolerance(node: ast.AST, local_consts: dict[str, float]) -> tuple[str, float | None, str]:
-        """Classify comparison RHS: ('literal', val, ''), ('const_var', val, name), ('dynamic_var', None, name), ('relative_mul', val, ''), or ('other', None, '')."""
+    def _is_sqrt_div_se(expr: ast.AST) -> bool:
+        """True when expr computes a standard error via division by sqrt(...) or (... ** 0.5)."""
+        cur = expr
+        while isinstance(cur, ast.Call) and _call_name(cur.func) == "float" and cur.args:
+            cur = cur.args[0]
+        if isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Div):
+            for sub in ast.walk(cur.right):
+                if isinstance(sub, ast.Call) and _call_name(sub.func) == "sqrt":
+                    return True
+                if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
+                    pv = _const_float(sub.right)
+                    if pv is not None and abs(pv - 0.5) < 1e-12:
+                        return True
+        return False
+
+    def _is_z_score_expr(expr: ast.AST, se_vars: set[str], z_score_vars: set[str]) -> bool:
+        cur = expr
+        while isinstance(cur, ast.Call) and _call_name(cur.func) == "float" and cur.args:
+            cur = cur.args[0]
+        if isinstance(cur, ast.Name) and cur.id in z_score_vars:
+            return True
+        if isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Div):
+            if isinstance(cur.right, ast.Name) and cur.right.id in se_vars:
+                return True
+            if _is_sqrt_div_se(cur.right):
+                return True
+        return False
+
+    def _extract_rhs_tolerance(
+        node: ast.AST,
+        local_consts: dict[str, float],
+        se_vars: set[str] | None = None,
+    ) -> tuple[str, float | None, str]:
+        """Classify comparison RHS: ('literal', val, ''), ('const_var', val, name), ('dynamic_var', None, name), ('relative_mul', val, ''), ('stochastic_se', val, name), or ('other', None, '')."""
         v = _const_float(node)
         if v is not None:
             return ("literal", v, "")
@@ -228,6 +263,12 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
             # Product of two numeric constants/const-vars (e.g. 1e-12 * 1e9) -> evaluate directly!
             if lv is not None and rv is not None:
                 return ("literal", lv * rv, "")
+            # Stochastic standard-error confidence interval: z_max * se (or se * z_max)
+            if se_vars:
+                if lv is not None and isinstance(node.right, ast.Name) and node.right.id in se_vars:
+                    return ("stochastic_se", lv, node.right.id)
+                if rv is not None and isinstance(node.left, ast.Name) and node.left.id in se_vars:
+                    return ("stochastic_se", rv, node.left.id)
             # Allow relative_mul ONLY when the non-constant factor is an explicit norm/magnitude call (never an unbound scalar!)
             if lv is not None and _is_norm_scale_call(node.right):
                 return ("relative_mul", lv, "")
@@ -246,6 +287,8 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
         diff_vars: set[str] = set()
         rss_uval_vars: set[str] = set()
         bounded_uval_vars: set[str] = set()
+        se_vars: set[str] = set()
+        z_score_vars: set[str] = set()
         for root in nodes:
             for sub in ast.walk(root):
                 if isinstance(sub, ast.Assign) and len(sub.targets) == 1 and isinstance(sub.targets[0], ast.Name):
@@ -256,8 +299,12 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
                     else:
                         if isinstance(sub.value, ast.BinOp) and isinstance(sub.value.op, ast.Sub):
                             diff_vars.add(tname)
+                        if _is_sqrt_div_se(sub.value):
+                            se_vars.add(tname)
                         if _is_error_norm_expr(sub.value, error_vars, diff_vars):
                             error_vars.add(tname)
+                            if _is_z_score_expr(sub.value, se_vars, z_score_vars):
+                                z_score_vars.add(tname)
                     if tname.lower().startswith("u_val") and isinstance(sub.value, ast.Call):
                         if _call_name(sub.value.func) in ("sqrt", "hypot"):
                             rss_uval_vars.add(tname)
@@ -288,7 +335,7 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
                             continue
                         kw = {k.arg: k.value for k in node.keywords if k.arg}
                         d_node = kw.get("decimal") or kw.get("significant")
-                        min_dec = {"analytical": 12, "quadrature": 6, "pde": 3, "validation": 1}[tier]
+                        min_dec = {"analytical": 12, "quadrature": 6, "pde": 3, "validation": 1, "stochastic": 1}[tier]
                         if d_node is None:
                             violations.append(
                                 f"{path.name}:{node.lineno} ({scope}): bare {cname}() without explicit decimal/significant (tier {tier} requires >= {min_dec})"
@@ -304,7 +351,7 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
                         continue
                     if not has_tier:
                         violations.append(
-                            f"{path.name}:{node.lineno} ({scope}): {cname}() missing mandatory '# physgate-tier: <analytical|quadrature|pde|validation>' annotation"
+                            f"{path.name}:{node.lineno} ({scope}): {cname}() missing mandatory '# physgate-tier: <analytical|quadrature|pde|validation|stochastic>' annotation"
                         )
                         continue
                     kw = {k.arg: k.value for k in node.keywords if k.arg}
@@ -345,8 +392,35 @@ def audit_test_tolerances(path: pathlib.Path, default_tier: str = "") -> list[st
                         err_side, tol_side = cmp_node.comparators[0], cmp_node.left
                     if err_side is not None and tol_side is not None:
                         if _is_error_norm_expr(err_side, error_vars, diff_vars):
-                            kind, rhs_val, rname = _extract_rhs_tolerance(tol_side, local_consts)
-                            if kind in ("literal", "relative_mul") and rhs_val is not None:
+                            kind, rhs_val, rname = _extract_rhs_tolerance(tol_side, local_consts, se_vars)
+                            is_z_lhs = _is_z_score_expr(err_side, se_vars, z_score_vars)
+                            if kind == "stochastic_se" and rhs_val is not None:
+                                if not has_tier:
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic SE bound <= {rhs_val:g} * {rname} missing mandatory '# physgate-tier: stochastic' annotation"
+                                    )
+                                elif tier not in ("stochastic", "validation"):
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic SE bound <= {rhs_val:g} * {rname} is only permitted under stochastic/validation tier (not {tier})"
+                                    )
+                                elif rhs_val <= 0.0 or rhs_val > 5.0:
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic z-score multiplier {rhs_val:g} exceeds maximum 5.0"
+                                    )
+                            elif is_z_lhs and kind in ("literal", "const_var") and rhs_val is not None:
+                                if not has_tier:
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic z-score bound <= {rhs_val:g} missing mandatory '# physgate-tier: stochastic' annotation"
+                                    )
+                                elif tier not in ("stochastic", "validation"):
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic z-score bound <= {rhs_val:g} is only permitted under stochastic/validation tier (not {tier})"
+                                    )
+                                elif rhs_val <= 0.0 or rhs_val > 5.0:
+                                    violations.append(
+                                        f"{path.name}:{node.lineno} ({scope}): stochastic z-score bound {rhs_val:g} exceeds maximum 5.0"
+                                    )
+                            elif kind in ("literal", "relative_mul") and rhs_val is not None:
                                 if not has_tier:
                                     violations.append(
                                         f"{path.name}:{node.lineno} ({scope}): raw error/norm tolerance assert <= {rhs_val:g} missing mandatory '# physgate-tier:' annotation"

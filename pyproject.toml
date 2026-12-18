@@ -62,6 +62,7 @@ Issues = "https://github.com/oldsixxiaolv/PhysGate/issues"
 
 [project.scripts]
 physgate = "physgate.cli:main"
+physgate-mcp = "physgate.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/physgate"]
@@ -88,3 +89,7 @@ include = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
+markers = [
+  "unit: fast pure-Python unit tests (<5s)",
+  "integration: live subprocess, sandbox, and multi-mutant integration tests",
+]

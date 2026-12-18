@@ -1,0 +1,52 @@
+pack_version: "1.0"
+uri: "physgate://atmosphere/atmospheric-physics@v1"
+topic: "atmosphere"
+slug: "atmospheric-physics"
+domain: "atmosphere"
+title: "Atmospheric Physics: Hydrostatics, Moisture, Coriolis, Radiation & Boundary Layer"
+
+quantities:
+  - name: "temperature"
+    units: "K"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "pressure"
+    units: "Pa"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "mixing_ratio"
+    units: "kg/kg"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "specific_humidity"
+    units: "kg/kg"
+    bounds: {min: 0.0, strict_max: 1.0}
+    finite: true
+  - name: "albedo_sw"
+    units: "1"
+    bounds: {min: 0.0, max: 1.0}
+    finite: true
+
+conventions:
+  coordinate_system: "Geometric height z (m, upward +) or pressure p (Pa, upward decreasing dp < 0); spherical lat-lon with f = 2*Omega*sin(lat)"
+  sign_conventions: "Hydrostatic dp/dz = -rho*g; upward w > 0 corresponds to omega = Dp/Dt < 0; traditional f-plane RHS (+f*v, -f*u); positive forcing dF > 0 warms surface"
+  units_system: "SI (K, Pa, kg/kg, m/s, W/m^2)"
+  missing_value_policy: "Reject NaN/inf inputs explicitly; never silently replace missing atmospheric state variables with 0.0"
+
+validity:
+  assumptions:
+    - "Ideal gas law with moist virtual temperature Tv = T*(1 + rv/eps)/(1 + rv) where eps = Rd/Rv = 0.62198"
+    - "Unsaturated thermodynamic ordering Td <= Tw <= T (K) with distinct liquid vs ice saturation vapor pressure below 273.15 K"
+    - "Shortwave albedo alpha_sw and longwave surface emissivity eps_lw are kept physically distinct"
+    - "Coriolis operator performs zero mechanical work: u*(f*v) + v*(-f*u) == 0 and reverses sign across equator f(-lat) == -f(lat)"
+    - "Neutral logarithmic surface-layer wind profile enforces an explicit roughness-sublayer guard for z <= d + z0"
+
+numerics:
+  tolerance_tier: "quadrature"
+  stability_bounds: "Explicit RK4 Coriolis requires |f*dt| < 2.8 (prefer semi-implicit Crank-Nicolson / Boris rotation for exact zero-work conservation); linear lapse requires Gamma*z < T0"
+  library_traps:
+    - "Integrating upward-decreasing pressure arrays (dp < 0) with scipy.integrate.trapezoid or simpson flips sign unless orientation is handled without double-negation"
+    - "Evaluating (1 - Gamma*z/T0)**(g/(Rd*Gamma)) suffers catastrophic cancellation as Gamma -> 0; use exp((g/(Rd*Gamma))*log1p(-Gamma*z/T0)) with explicit Gamma == 0 branch"
+    - "Conflating mixing ratio rv = mv/md with specific humidity q = rv/(1 + rv), or forgetting moist air is lighter than dry air via Tv"
+    - "Dropping the 1/4 spherical geometry factor in global-mean absorbed solar flux S0*(1 - alpha_sw)/4 or setting eps_lw = 1 - alpha_sw"
+    - "Evaluating log-wind u(z) = (u*/kappa)*ln((z - d)/z0) at z <= d + z0 produces unphysical negative speeds or NaN"

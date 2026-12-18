@@ -37,7 +37,7 @@ invariants:
       out = heat_index_nws(np.array([15.0, 23.0]), np.array([50.0, 50.0]))
       t_f = 23.0 * 1.8 + 32.0
       hi_s_c = (0.5 * (t_f + 61.0 + (t_f - 68.0) * 1.2 + 50.0 * 0.094) - 32.0) * 5.0 / 9.0
-    expr: "bool(np.isnan(out[0])) and abs(float(out[1]) - hi_s_c) < 1e-10"
+    expr: "bool(np.isnan(out[0])) and abs(float(out[1]) - hi_s_c) <= 1e-12"
     assert_true: true
   - id: "pc04_monotonic_in_humidity_when_hot"
     tier: "analytical"
