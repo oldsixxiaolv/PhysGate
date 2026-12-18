@@ -1,42 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "b01-spherical-vorticity"
 domain: "atmospheric-physics"
-title: "Spherical Relative Vorticity on Ascending or Descending Lat-Lon Grids"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: lat_deg
-    units: degrees
-    domain: "(-90, 90), strictly monotonic"
-  - name: lon_deg
-    units: degrees
-    domain: "strictly monotonic"
-  - name: u
-    units: m / s
-    domain: "shape (nlat, nlon)"
-  - name: zeta
-    units: 1 / s
-    domain: "shape (nlat, nlon)"
+  - name: "lat_deg"
+    units: "degrees"
+    bounds: {strict_min: -90.0, strict_max: 90.0}
+    finite: true
+    description: "Strictly monotonic latitude coordinates"
+  - name: "lon_deg"
+    units: "degrees"
+    finite: true
+    description: "Strictly monotonic longitude coordinates"
+  - name: "u"
+    units: "m / s"
+    shape: ["nlat", "nlon"]
+    finite: true
+  - name: "zeta"
+    units: "1 / s"
+    shape: ["nlat", "nlon"]
+    finite: true
 conventions:
-  coordinate_system: Spherical geographic (phi=lat_rad, lambda=lon_rad) with RE = 6371008.7714 m
-  sign_conventions: Positive zeta is cyclonic (counterclockwise) in Northern Hemisphere; invariant to South-to-North vs North-to-South array storage
+  coordinate_system: "Spherical geographic (phi=lat_rad, lambda=lon_rad) with RE = 6371008.7714 m"
+  sign_conventions: "Positive zeta is cyclonic (counterclockwise) in Northern Hemisphere; invariant to South-to-North vs North-to-South array storage"
 validity:
   assumptions:
-    - Lat/lon inputs are in degrees and must be converted to radians before differentiation
-    - Spherical metric term +u*tan(phi)/RE is mandatory (Cartesian dv/dx - du/dy fails on a sphere)
+    - "Lat/lon inputs are in degrees and must be converted to radians before differentiation"
+    - "Spherical metric term +u*tan(phi)/RE is mandatory (Cartesian dv/dx - du/dy fails on a sphere)"
   boundary_rejects:
-    - id: pc01_reject_pole_singularity
-      call: spherical_relative_vorticity([-90.0, 0.0, 90.0], [0.0, 1.0, 2.0], np.zeros((3, 3)), np.zeros((3, 3)))
-      expect: ValueError
-    - id: pc02_reject_shape_mismatch
-      call: spherical_relative_vorticity([-10.0, 0.0, 10.0], [0.0, 1.0, 2.0], np.zeros((3, 4)), np.zeros((3, 3)))
-      expect: ValueError
+    - id: "pc01_reject_pole_singularity"
+      call: "spherical_relative_vorticity([-90.0, 0.0, 90.0], [0.0, 1.0, 2.0], np.zeros((3, 3)), np.zeros((3, 3)))"
+      raises: "ValueError"
+    - id: "pc02_reject_shape_mismatch"
+      call: "spherical_relative_vorticity([-10.0, 0.0, 10.0], [0.0, 1.0, 2.0], np.zeros((3, 4)), np.zeros((3, 3)))"
+      raises: "ValueError"
 invariants:
-  - id: pc03_solid_body_rotation_convergence
-    tier: pde
-    kind: convergence
-    description: Solid-body rotation u = omega * RE * cos(phi) converges at 2nd order to exact zeta = 2 * omega * sin(phi)
+  - id: "pc03_solid_body_rotation_convergence"
+    tier: "pde"
+    kind: "convergence"
+    description: "Solid-body rotation u = omega * RE * cos(phi) converges at 2nd order to exact zeta = 2 * omega * sin(phi)"
     grids: [19, 37, 73]
     expected_order: 2.0
     order_tol: 0.15
@@ -51,11 +56,10 @@ invariants:
         z = spherical_relative_vorticity(lat, lon, u, v)
         exact = 2.0 * omega * np.sin(phi) * np.ones((1, lon.size))
         return float(np.max(np.abs(z[2:-2, 2:-2] - exact[2:-2, 2:-2])) / (2.0 * omega))
-    error_expr: sbr_err(n)
-    rationale: Omitting +u*tan(phi)/RE stalls error at 50% (order ~ 0) instead of O(dphi^2)
-  - id: pc04_descending_latitude_order_invariance
-    tier: analytical
-    description: North-to-South latitude ordering (reanalysis convention) must match South-to-North reversed
+    error_expr: "sbr_err(n)"
+  - id: "pc04_descending_latitude_order_invariance"
+    tier: "analytical"
+    description: "North-to-South latitude ordering (reanalysis convention) must match South-to-North reversed"
     setup: |
       lat = np.linspace(-30.0, 30.0, 13)
       lon = np.linspace(0.0, 40.0, 9)
@@ -65,19 +69,17 @@ invariants:
       v = 8.0 * np.sin(3.0 * lam) * np.ones((lat.size, 1))
       z_asc = spherical_relative_vorticity(lat, lon, u, v)
       z_desc = spherical_relative_vorticity(lat[::-1], lon, u[::-1, :], v[::-1, :])
-    expr: float(np.max(np.abs(z_asc - z_desc[::-1, :])))
+    expr: "float(np.max(np.abs(z_asc - z_desc[::-1, :])))"
     max_abs: 1.0e-12
-    rationale: Physical vorticity cannot flip sign when lat array is stored North-to-South
 limits:
-  - id: pc05_zero_wind_zero_vorticity
-    tier: analytical
-    description: Uniform zero wind produces identically zero vorticity
-    expr: float(np.max(np.abs(spherical_relative_vorticity([-20.0, 0.0, 20.0], [0.0, 5.0, 10.0], np.zeros((3, 3)), np.zeros((3, 3))))))
+  - id: "pc05_zero_wind_zero_vorticity"
+    tier: "analytical"
+    description: "Uniform zero wind produces identically zero vorticity"
+    expr: "float(np.max(np.abs(spherical_relative_vorticity([-20.0, 0.0, 20.0], [0.0, 5.0, 10.0], np.zeros((3, 3)), np.zeros((3, 3))))))"
     max_abs: 1.0e-15
-    rationale: Trivial rest-state limit
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Always convert lat_deg and lon_deg from degrees to radians (missing deg2rad gives a silent 57.3x error).
-    - Always include the spherical curvature term +u*tan(phi)/RE (or differentiate u*cos(phi) wrt phi).
-    - Pass the signed coordinate array lat_rad into np.gradient so descending latitudes preserve sign.
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Always convert lat_deg and lon_deg from degrees to radians (missing deg2rad gives a silent 57.3x error)."
+    - "Always include the spherical curvature term +u*tan(phi)/RE (or differentiate u*cos(phi) wrt phi)."
+    - "Pass the signed coordinate array lat_rad into np.gradient so descending latitudes preserve sign."

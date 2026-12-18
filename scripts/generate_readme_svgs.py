@@ -1,11 +1,14 @@
-"""Generate 4 distinct, zero-repetition SVG visuals: Hero Hook, 5-Command Cheat Sheet, Real-Data Examples Showcase, and 7-Stage Rigorous Blueprint."""
+"""Generate 4 distinct, zero-repetition SVG visuals: Hero Hook, 5-Command Cheat Sheet, Live-Solver Examples Showcase, and Unified physics.yaml + --strict Blueprint."""
 
 from __future__ import annotations
 
+import importlib.util
 import math
 import pathlib
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
+
+import numpy as np
 
 FONT_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
 FONT_MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace"
@@ -236,9 +239,9 @@ def render_icon(kind: str, x: float, y: float, color: str, size: float = 16.0) -
 def build_hero_svg() -> str:
     """Visual 1 (Identity & Hook): Zero command clutter — just the 3 core promises + AI Physicist transformation."""
     pillars = [
-        (0, 212, "lock", "#38BDF8", "#0C223A", "Lock Tests First", "SHA-256 before coding"),
-        (224, 218, "shield", "#A78BFA", "#1F1638", "Blind Cross-Audit", "Solvers never self-grade"),
-        (454, 218, "eye", "#22C55E", "#0B261A", "Human Sign-Off", "Read equations in code"),
+        (0, 212, "lock", "#38BDF8", "#0C223A", "physics.yaml Spec", "Compile & SHA-256 lock first"),
+        (224, 218, "shield", "#A78BFA", "#1F1638", "Canary & Cross-Audit", "Catch stale caches & silent bugs"),
+        (454, 218, "eye", "#22C55E", "#0B261A", "Human Sign-Off", "Scale up to --strict audits"),
     ]
     pillar_svg = "".join(
         f'<g transform="translate({px}, 0)">'
@@ -360,8 +363,8 @@ def build_workflow_svg() -> str:
     <rect x="0" y="0" width="1196" height="56" rx="14" fill="#0E1B30" stroke="#14B8A6" stroke-opacity="0.72" stroke-width="1.5"/>
     <rect x="14" y="16" width="126" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.8"/>
     <text x="77" y="32" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-init</text>
-    <text x="156" y="33" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.0" font-weight="800">Paper Workspace Init</text>
-    <text x="336" y="33" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Language + Beginner Guide · Default-mute other skills · Isolated physgate/&lt;task&gt;/</text>
+    <text x="156" y="33" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="15.0" font-weight="800">Workspace Init</text>
+    <text x="292" y="33" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">default physics.yaml vs --strict · opt-in quiet-focus · Isolated physgate/&lt;task&gt;/</text>
     <rect x="974" y="13" width="208" height="30" rx="9" fill="#0A2619" stroke="#14B8A6" stroke-opacity="0.55"/>
     {render_status_badge(True, 984, 19, 18)}
     <text x="1008" y="32" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.8" font-weight="700">1 Paper -&gt; N Tasks</text>
@@ -372,20 +375,20 @@ def build_workflow_svg() -> str:
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#38BDF8" stroke-opacity="0.62" stroke-width="1.5"/>
     <rect x="16" y="16" width="144" height="24" rx="12" fill="#0C2D48" stroke="#38BDF8" stroke-opacity="0.72"/>
     <text x="88" y="32" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-design</text>
-    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Align Physics</text>
-    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">New/resume task · Tech + Plain Q&amp;A.</text>
+    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Spec Interview</text>
+    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">1-2 turn AI interview (+ Packs).</text>
 
     <rect x="14" y="108" width="254" height="108" rx="12" fill="#132038" stroke="#38BDF8" stroke-opacity="0.35"/>
     {render_sprite("human", 28, 128, scale=4.4, anim_cls="wbob-1")}
     <text x="61" y="196" text-anchor="middle" fill="#93C5FD" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">You</text>
     <path d="M 108 156 L 164 156" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3"/>
-    <text x="136" y="148" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.5" font-weight="700">Q&amp;A</text>
+    <text x="136" y="148" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="10.5" font-weight="700">1-2x</text>
     {render_sprite("claude", 178, 132, scale=4.3, anim_cls="wbob-2")}
     <text x="210" y="196" text-anchor="middle" fill="#FDBA74" font-family="{FONT_SANS}" font-size="11.2" font-weight="700">Main AI</text>
 
     <rect x="14" y="232" width="254" height="34" rx="10" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
     {render_status_badge(True, 24, 240, 18)}
-    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.5" font-weight="700">-&gt; DESIGN.md</text>
+    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700">-&gt; physics.yaml (+ DESIGN)</text>
   </g>
 
   {connectors}
@@ -395,22 +398,22 @@ def build_workflow_svg() -> str:
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#F97316" stroke-opacity="0.62" stroke-width="1.5"/>
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#331A0C" stroke="#F97316" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-build</text>
-    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Lock &amp; Build</text>
-    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Lock physics tests BEFORE coding.</text>
+    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Lock &amp; Canary</text>
+    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Atomic lock BEFORE coding (--baseline).</text>
 
     <rect x="14" y="108" width="254" height="50" rx="10" fill="#152238" stroke="#818CF8" stroke-opacity="0.55"/>
     {render_sprite("human", 24, 117, scale=2.7, anim_cls="wbob-1")}
-    <text x="74" y="130" fill="#E0E7FF" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">1. Lock test_physics.py</text>
-    <text x="74" y="147" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.2">SHA-256 frozen first</text>
+    <text x="74" y="130" fill="#E0E7FF" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">1. lock physics.yaml</text>
+    <text x="74" y="147" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.2">Compile + SHA-256 frozen</text>
 
     <rect x="14" y="166" width="254" height="50" rx="10" fill="#1D192B" stroke="#F97316" stroke-opacity="0.55"/>
     {render_sprite("claude", 24, 176, scale=2.7, anim_cls="wbob-2")}
-    <text x="74" y="188" fill="#FDBA74" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">2. Build Concise Solver</text>
-    <text x="74" y="205" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.2">Pass locked suite freshly</text>
+    <text x="74" y="188" fill="#FDBA74" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">2. Build &amp; test --canary</text>
+    <text x="74" y="205" fill="#94A3B8" font-family="{FONT_MONO}" font-size="10.2">Live solver + AST audit</text>
 
     <rect x="14" y="232" width="254" height="34" rx="10" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
     {render_status_badge(True, 24, 240, 18)}
-    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700">-&gt; SPEC + Tests + Solver</text>
+    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700">-&gt; Locked Tests + Solver</text>
   </g>
 
   <!-- Card 3: /physgate-audit -->
@@ -418,8 +421,8 @@ def build_workflow_svg() -> str:
     <rect x="0" y="0" width="282" height="282" rx="18" fill="#101A2E" stroke="#A78BFA" stroke-opacity="0.65" stroke-width="1.5"/>
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#231642" stroke="#A78BFA" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#DDD6FE" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-audit</text>
-    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Break &amp; Verify</text>
-    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Independent exam + you read code.</text>
+    <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">--strict Audit</text>
+    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Publication exam + replay bundle.</text>
 
     <rect x="14" y="108" width="254" height="108" rx="12" fill="#141F36" stroke="#A78BFA" stroke-opacity="0.45"/>
     <g transform="translate(22, 118)">{render_brand_icon("gemini", 12, 0, 19, "w")}{render_sprite("gemini", 6, 26, scale=3.8, anim_cls="wbob-2")}<text x="34" y="88" text-anchor="middle" fill="#93C5FD" font-family="{FONT_SANS}" font-size="10.4" font-weight="700">Blind AI</text></g>
@@ -429,7 +432,7 @@ def build_workflow_svg() -> str:
 
     <rect x="14" y="232" width="254" height="34" rx="10" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
     {render_status_badge(True, 24, 240, 18)}
-    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.2" font-weight="700">-&gt; AUDIT_REPORT.md</text>
+    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.0" font-weight="700">-&gt; AUDIT_REPORT + Bundle</text>
   </g>
 
   <!-- Card 4: /physgate-packs -->
@@ -438,7 +441,7 @@ def build_workflow_svg() -> str:
     <rect x="16" y="16" width="136" height="24" rx="12" fill="#0A2E1D" stroke="#22C55E" stroke-opacity="0.72"/>
     <text x="84" y="32" text-anchor="middle" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.8" font-weight="800">/physgate-packs</text>
     <text x="16" y="68" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="18.0" font-weight="800">Domain Packs</text>
-    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Plug in subfield laws or save your own.</text>
+    <text x="16" y="90" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12.4" font-weight="500">Seed physics.yaml or save your own.</text>
 
     <rect x="14" y="108" width="250" height="50" rx="10" fill="#122428" stroke="#22C55E" stroke-opacity="0.4"/>
     {render_icon("eye", 26, 124, "#86EFAC", 18)}
@@ -447,19 +450,19 @@ def build_workflow_svg() -> str:
 
     <rect x="14" y="166" width="250" height="50" rx="10" fill="#122428" stroke="#22C55E" stroke-opacity="0.4"/>
     {render_icon("cube", 26, 182, "#86EFAC", 18)}
-    <text x="54" y="188" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">Atmosphere + Custom</text>
-    <text x="54" y="205" fill="#94A3B8" font-family="{FONT_SANS}" font-size="10.8">Keep privately or share via PR</text>
+    <text x="54" y="188" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">6 Bundled + Custom</text>
+    <text x="54" y="205" fill="#94A3B8" font-family="{FONT_SANS}" font-size="10.8">Attach to physics.yaml or PR</text>
 
     <rect x="14" y="232" width="250" height="34" rx="10" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
     {render_status_badge(True, 24, 240, 18)}
-    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.0" font-weight="700">-&gt; Local / PR .pack.md</text>
+    <text x="50" y="253.5" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11.0" font-weight="700">-&gt; physics.yaml / .pack.md</text>
   </g>
 
   <!-- Crisp 1-line trigger footer -->
   <g transform="translate(22, 390)">
     <rect x="0" y="0" width="1196" height="36" rx="11" fill="#0C2238" stroke="#38BDF8" stroke-opacity="0.6"/>
     {render_icon("bolt", 16, 10, "#38BDF8", 16)}
-    <text x="42" y="22.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.6" font-weight="700">Type /physgate  -&gt;  5 commands pop up (↑/↓ + Enter)  ·  add 'c' for Confidential Mode (or set once in /physgate-init)</text>
+    <text x="42" y="22.5" fill="#BAE6FD" font-family="{FONT_MONO}" font-size="11.4" font-weight="700">Default: physics.yaml -&gt; lock -&gt; test --canary (--baseline for existing code)  ·  Add --strict for publication audit, 'c' for Confidential</text>
   </g>
 </svg>'''
 
@@ -521,23 +524,23 @@ def build_protocol_flowchart_svg() -> str:
 
     row1_cards = (
         _pf_step_card(
-            44, 152, 366, 170, "1-2", "/physgate-design", "DESIGN.md", "Align Physics",
-            ("Open Tech + Plain Q&A (+ Packs)", "Units, BCs & models · Zero code"),
-            "STOP GATE 1 & 2 — Approve DESIGN.md", "#38BDF8", "#0C2D48", "#7DD3FC", "user"
+            44, 152, 366, 170, "1-2", "/physgate-design", "physics.yaml", "Spec Interview",
+            ("1-2 turn AI interview (+ Packs)", "6 sections (+ DESIGN.md --strict)"),
+            "STOP GATE 1 & 2 — Approve physics.yaml", "#38BDF8", "#0C2D48", "#7DD3FC", "user"
         )
         + _pf_step_card(
-            457, 152, 366, 170, "3a", "/physgate-build", "SPEC.md", "Set Physics Laws",
-            ("Bounds, conservation, limits & signs", "Optional private holdouts + Packs"),
+            457, 152, 366, 170, "3a", "/physgate-build", "spec-validate", "Verify Contract",
+            ("Bounds, invariants, limits & tiers", "Private holdouts · --baseline ready"),
             "STOP GATE 3a — Human rules laws", "#60A5FA", "#112449", "#93C5FD", "shield"
         )
         + _pf_step_card(
-            870, 152, 366, 170, "3b", "/physgate-build", "SHA-256 Lock", "Lock Tests First",
-            ("Human writes or audits line by line", "gate.py lock freezes test_physics.py"),
+            870, 152, 366, 170, "3b", "/physgate-build", "SHA-256 Lock", "lock physics.yaml",
+            ("Atomic validate + compile + lock", "Freezes tests BEFORE coding"),
             "STOP GATE 3b — Frozen BEFORE coding", "#818CF8", "#1B1D4A", "#C7D2FE", "lock"
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.10.1 End-to-End 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.10.1 physics.yaml Default and --strict 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -552,9 +555,9 @@ def build_protocol_flowchart_svg() -> str:
   <!-- ==================== CLEAN HEADER ==================== -->
   <rect x="36" y="20" width="166" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
   <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.10.1</text>
-  <rect x="214" y="20" width="380" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.6"/>
-  <text x="404" y="36" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">/physgate-init -&gt; isolated physgate/&lt;task&gt;/</text>
-  <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="24.0" font-weight="800">7-Stage Protocol · 5 Gate Checkpoints (6 Pause Turns)</text>
+  <rect x="214" y="20" width="406" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.6"/>
+  <text x="417" y="36" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">Default: physics.yaml 3-step  ·  --strict: 7-stage</text>
+  <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="24.0" font-weight="800">physics.yaml Default Path + --strict 7-Stage Protocol</text>
   <g transform="translate(706, 48)">{legends}</g>
   <line x1="36" y1="94" x2="1244" y2="94" stroke="url(#pfHeaderLine)" stroke-width="1.6"/>
 
@@ -584,14 +587,14 @@ def build_protocol_flowchart_svg() -> str:
     <text x="308" y="31.5" text-anchor="end" fill="#FDBA74" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">gate.py</text>
 
     {render_icon("shield", 16, 54, "#F97316", 18)}
-    <text x="42" y="69" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="17.0" font-weight="800">Direct Build</text>
-    <text x="16" y="100" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.0">• Concise single-module solver</text>
-    <text x="16" y="124" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.0">• gate.py verify (0 tamper) + pytest</text>
-    <text x="16" y="148" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.6" font-weight="600">• Flaw found? Ask human to roll back</text>
+    <text x="42" y="69" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="17.0" font-weight="800">Build &amp; Canary</text>
+    <text x="16" y="100" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.0">• Concise solver in src/</text>
+    <text x="16" y="124" fill="#E2E8F0" font-family="{FONT_SANS}" font-size="13.0">• test --canary + audit-solver</text>
+    <text x="16" y="148" fill="#FDE68A" font-family="{FONT_SANS}" font-size="12.6" font-weight="600">• Daily done! (--strict -&gt; Stage 5)</text>
 
     <rect x="14" y="184" width="294" height="26" rx="8" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.65"/>
     {render_status_badge(True, 22, 188, 18)}
-    <text x="47" y="201.5" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.6" font-weight="700">SPEC.md + Locked Tests + Solver</text>
+    <text x="47" y="201.5" fill="#86EFAC" font-family="{FONT_SANS}" font-size="11.6" font-weight="700">physics.yaml + Locked Tests + Solver</text>
   </g>
 
   <line x1="368" y1="550" x2="404" y2="550" stroke="#F97316" stroke-width="2.6" marker-end="url(#arrOrange)"/>
@@ -623,7 +626,7 @@ def build_protocol_flowchart_svg() -> str:
     <text x="389" y="97" fill="#93C5FD" font-family="{FONT_MONO}" font-size="10.6" font-weight="800">5a · BLIND SOLVERS</text>
     {render_icon("lock", 371, 110, "#FCA5A5", 13)}
     <text x="388" y="121" fill="#FCA5A5" font-family="{FONT_SANS}" font-size="11.4" font-weight="700">solver.py blocked</text>
-    <text x="372" y="142" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.4">SPEC + tests only -&gt; ref_i</text>
+    <text x="372" y="142" fill="#CBD5E1" font-family="{FONT_SANS}" font-size="11.4">physics.yaml / SPEC + tests</text>
 
     <line x1="564" y1="122" x2="588" y2="122" stroke="#F59E0B" stroke-width="2.2" marker-end="url(#arrAmber)"/>
 
@@ -717,30 +720,42 @@ def build_protocol_flowchart_svg() -> str:
 </svg>'''
 
 
+def _load_example_module(mod_name: str, rel_path: str):
+    repo_root = pathlib.Path(__file__).resolve().parents[1]
+    target = repo_root / rel_path
+    spec = importlib.util.spec_from_file_location(mod_name, target)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load example solver: {target}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def build_examples_showcase_svg() -> str:
-    """Data-driven 3-panel SVG comparing real silent AI failures (exit 0!) vs PhysGate-verified physics & data."""
-    # --- Panel 1 data: real 2D Kepler orbit (e = 0.6, pos0=(0.4, 0), vel0=(0, 2.0), mu=1) ---
-    def sim_kepler(method: str, n_steps: int, dt: float) -> list[tuple[float, float]]:
-        x, y = 0.4, 0.0
-        vx, vy = 0.0, 2.0
-        pts = [(x, y)]
+    """Data-driven 3-panel SVG executing live solvers in examples/{kepler-symplectic,quantum-1d,geoscience-data}."""
+    # --- Panel 1 data: live 2D Kepler orbit from examples/kepler-symplectic/src/kepler_symplectic.py ---
+    kepler_mod = _load_example_module("pg_svg_kepler", "examples/kepler-symplectic/src/kepler_symplectic.py")
+
+    def trace_kepler(method: str, n_steps: int, dt: float) -> list[tuple[float, float]]:
+        r = np.array([0.4, 0.0], dtype=np.float64)
+        v = np.array([0.0, 2.0], dtype=np.float64)
+        pts = [(float(r[0]), float(r[1]))]
         for _ in range(n_steps):
-            r3 = (x * x + y * y) ** 1.5
-            ax, ay = -x / r3, -y / r3
-            if method == "euler":
-                x, y = x + dt * vx, y + dt * vy
-                vx, vy = vx + dt * ax, vy + dt * ay
-            else:
-                vxh, vyh = vx + 0.5 * dt * ax, vy + 0.5 * dt * ay
-                x, y = x + dt * vxh, y + dt * vyh
-                r3n = (x * x + y * y) ** 1.5
-                vx, vy = vxh - 0.5 * dt * x / r3n, vyh - 0.5 * dt * y / r3n
-            pts.append((x, y))
+            r, v, _, _ = kepler_mod.integrate_kepler(r, v, dt=dt, n_steps=1, mu=1.0, method=method)
+            pts.append((float(r[0]), float(r[1])))
         return pts
 
     dt_k = 2.0 * math.pi / 180.0
-    verlet_pts = sim_kepler("verlet", 220, dt_k)
-    euler_pts = sim_kepler("euler", 540, dt_k)
+    verlet_pts = trace_kepler("verlet", 220, dt_k)
+    euler_pts = trace_kepler("euler", 540, dt_k)
+    r0_k = np.array([0.4, 0.0], dtype=np.float64)
+    v0_k = np.array([0.0, 2.0], dtype=np.float64)
+    _, _, en_v20, lz_v20 = kepler_mod.integrate_kepler(r0_k, v0_k, dt=2.0 * math.pi / 1000.0, n_steps=20000, method="verlet")
+    _, _, en_e20, _ = kepler_mod.integrate_kepler(r0_k, v0_k, dt=2.0 * math.pi / 1000.0, n_steps=20000, method="euler")
+    verlet_drift_pct = float(np.max(np.abs(en_v20 - en_v20[0])) / abs(en_v20[0])) * 100.0
+    euler_drift_pct = float(np.max(np.abs(en_e20 - en_e20[0])) / abs(en_e20[0])) * 100.0
+    assert float(np.max(np.abs(lz_v20 - lz_v20[0]))) <= 1.0e-12
+    assert abs(float(np.linalg.det(kepler_mod.harmonic_verlet_step_matrix(1.5, 0.4))) - 1.0) <= 1.0e-12
 
     # Map Kepler world coordinates [-2.4, 1.3] x [-1.7, 1.7] into panel 1 plot box (x in [24, 360], y in [94, 290])
     def k_map(px: float, py: float) -> str:
@@ -754,11 +769,24 @@ def build_examples_showcase_svg() -> str:
     euler_poly = " ".join(k_map(px, py) for px, py in euler_pts[::3])
     sun_x, sun_y = k_map(0.0, 0.0).split(",")
 
-    # --- Panel 2 data: real 1D TDSE probability norm ||psi||^2 (Euler blow-up vs Unitary CN = 1.000) ---
-    # Exact spectral amplification per step for Euler on discrete box mode: (1 + (E_max * dt)^2)^n
+    # --- Panel 2 data: live 1D TDSE probability norm ||psi||^2 from examples/quantum-1d/src/schrodinger_1d.py ---
+    qm_mod = _load_example_module("pg_svg_quantum", "examples/quantum-1d/src/schrodinger_1d.py")
+    xi_q, dx_q, H_q = qm_mod.build_harmonic_hamiltonian(-6.0, 6.0, 41, 1.0)
+    psi0_q = np.exp(-2.0 * (xi_q ** 2)).astype(np.complex128)
+    psi0_q /= math.sqrt(float(np.sum(np.abs(psi0_q) ** 2) * dx_q))
     steps = list(range(0, 26))
-    cn_norms = [1.0 for _ in steps]
-    euler_norms = [min(12.0, (1.0 + 0.115) ** n) for n in steps]
+    cn_norms = [1.0]
+    euler_norms = [1.0]
+    psi_cn_cur = psi0_q.copy()
+    psi_eu_cur = psi0_q.copy()
+    for _ in range(25):
+        psi_cn_cur = qm_mod.cn_tdse_steps(H_q, psi_cn_cur, 0.055, 1)
+        psi_eu_cur = qm_mod.euler_tdse_steps(H_q, psi_eu_cur, 0.055, 1)
+        cn_norms.append(float(np.sum(np.abs(psi_cn_cur) ** 2) * dx_q))
+        euler_norms.append(min(12.0, float(np.sum(np.abs(psi_eu_cur) ** 2) * dx_q)))
+    cn_final_norm = cn_norms[-1]
+    euler_final_norm = float(np.sum(np.abs(psi_eu_cur) ** 2) * dx_q)
+    assert euler_final_norm > 10.0
 
     def q_map(step: int, val: float) -> str:
         sx = 46.0 + (step / 25.0) * 310.0
@@ -769,13 +797,17 @@ def build_examples_showcase_svg() -> str:
     eu_q_poly = " ".join(q_map(s, v) for s, v in zip(steps, euler_norms))
     y_one = 278.0 - (1.0 / 12.0) * 176.0
 
-    # --- Panel 3 data: real July 1-31 daily precipitation (mm/day) with Day-31 extreme storm peak (280 mm) ---
+    # --- Panel 3 data: live July 1-31 rainfall summary from examples/geoscience-data/src/climate_metrics.py ---
+    geo_mod = _load_example_module("pg_svg_geoscience", "examples/geoscience-data/src/climate_metrics.py")
     rain_days = [
-        4, 2, 0, 8, 12, 3, 0, 5, 18, 6,
-        2, 0, 9, 14, 4, 1, 0, 7, 11, 5,
-        3, 0, 6, 15, 8, 2, 4, 19, 34, 62,
+        3, 1, 0, 5, 8, 2, 0, 4, 11, 4,
+        1, 0, 6, 9, 3, 1, 0, 4, 7, 3,
+        2, 0, 4, 9, 5, 2, 3, 12, 16, 25,
         280,
     ]
+    rain_arr = np.array(rain_days, dtype=np.float64)
+    geo_summary = geo_mod.monthly_precip_summary(rain_arr, np.arange(1, 32), month_days=31)
+    dropped_pct = int(round(100.0 * float(rain_arr[-1]) / geo_summary["total_mm"]))
     bars_svg: list[str] = []
     for idx, mm in enumerate(rain_days, start=1):
         bx = 34.0 + (idx - 1) * 10.6
@@ -838,12 +870,12 @@ def build_examples_showcase_svg() -> str:
     <text x="{float(sun_x) + 10:.1f}" y="{float(sun_y) + 4:.1f}" fill="#FDE68A" font-family="{FONT_MONO}" font-size="10">Star</text>
 
     <!-- Callout pills inside plot -->
-    <rect x="28" y="98" width="174" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
-    <text x="36" y="113" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Euler: +84.1% energy drift</text>
-    <rect x="28" y="264" width="206" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
-    <text x="36" y="279" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Verlet: 0.029% bounded · Lz 1e-14</text>
+    <rect x="28" y="98" width="180" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
+    <text x="36" y="113" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Euler: +{euler_drift_pct:.1f}% energy drift</text>
+    <rect x="28" y="264" width="218" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
+    <text x="36" y="279" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Verlet: {verlet_drift_pct:.3f}% · Lz &lt; 1e-12</text>
 
-    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.6">physics.yaml INV-01 &amp; INV-02: det(M)=1, |dE/E0|&lt;1e-3</text>
+    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.2">physics.yaml INV-01..03: Lz&lt;=1e-12, det=1, |dE/E0|&lt;=5e-4</text>
   </g>
 
   <!-- PANEL 2: Quantum TDSE Norm -->
@@ -869,16 +901,16 @@ def build_examples_showcase_svg() -> str:
     <rect x="56" y="102" width="194" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
     <text x="64" y="117" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Explicit Euler: ||psi||^2 &gt; 10x</text>
     <rect x="148" y="232" width="200" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
-    <text x="156" y="247" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Unitary CN: 1.000000000000</text>
+    <text x="156" y="247" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Unitary CN: {cn_final_norm:.12f}</text>
 
-    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.6">Locked unitarity + FFT 2pi + Hermitian check</text>
+    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.2">physics.yaml INV-01..03 + LIM-01: unitarity, H=H^T, 2pi</text>
   </g>
 
   <!-- PANEL 3: Geoscience Data Pipeline (July 31 Drop) -->
   <g transform="translate(860, 62)">
     <rect x="0" y="0" width="388" height="322" rx="16" fill="#0D1628" stroke="#334155" stroke-width="1.3"/>
     <rect x="0" y="0" width="388" height="4" rx="2" fill="#22C55E"/>
-    <text x="18" y="30" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11" font-weight="800">3 · GEOSCIENCE DATA (scientific-data-pipeline)</text>
+    <text x="18" y="30" fill="#86EFAC" font-family="{FONT_MONO}" font-size="11" font-weight="800">3 · GEOSCIENCE DATA (examples/geoscience-data)</text>
     <text x="18" y="54" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="16" font-weight="800">July Daily Rainfall (mm/day)</text>
     <text x="18" y="75" fill="#94A3B8" font-family="{FONT_SANS}" font-size="12">`day &lt;= 30` filter silently drops July 31 storm peak!</text>
 
@@ -891,11 +923,11 @@ def build_examples_showcase_svg() -> str:
     <text x="358" y="290" text-anchor="end" fill="#86EFAC" font-family="{FONT_MONO}" font-size="9.5" font-weight="700">Jul 31</text>
 
     <rect x="30" y="100" width="214" height="22" rx="6" fill="#3B1219" stroke="#EF4444" stroke-opacity="0.7"/>
-    <text x="38" y="115" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">day&lt;=30 bug: -65% storm lost!</text>
-    <rect x="30" y="128" width="222" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
-    <text x="38" y="143" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Data Contract: 31 days verified</text>
+    <text x="38" y="115" fill="#FCA5A5" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">day&lt;=30 bug: -{dropped_pct}% storm lost!</text>
+    <rect x="30" y="128" width="232" height="22" rx="6" fill="#0B2E1E" stroke="#22C55E" stroke-opacity="0.75"/>
+    <text x="38" y="143" fill="#86EFAC" font-family="{FONT_MONO}" font-size="10.2" font-weight="700">Verified: {int(geo_summary['valid_days'])} days ({int(round(geo_summary['total_mm']))} mm)</text>
 
-    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.6">Also catches cos(lat), _FillValue &amp; stale caches</text>
+    <text x="18" y="311" fill="#CBD5E1" font-family="{FONT_MONO}" font-size="10.2">physics.yaml INV-01..05: 4piR^2, NaN-safe PET, 31-day</text>
   </g>
 </svg>'''
 

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Cross-platform executable CLI entry point for PhysGate (direct in-process dispatch to gate.py)."""
+"""Cross-platform executable CLI entry point for PhysGate."""
+
+from __future__ import annotations
 
 import pathlib
 import sys
 
-SCRIPTS_DIR = str(pathlib.Path(__file__).resolve().parent / "skills" / "physgate-build" / "scripts")
-if SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, SCRIPTS_DIR)
+_SRC_DIR = str(pathlib.Path(__file__).resolve().parent / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
-import gate  # noqa: E402
+from physgate.cli import main  # noqa: E402
 
-raise SystemExit(gate.main())
+if __name__ == "__main__":
+    raise SystemExit(main())

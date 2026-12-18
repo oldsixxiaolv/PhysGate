@@ -1,7 +1,7 @@
 interface:
-  display_name: "PhysGate Design (Task 1)"
-  short_description: "Socratic alignment on physics assumptions, units & BCs -> DESIGN.md"
-  default_prompt: "Use $physgate-design to align physical assumptions, units, and boundary conditions and save DESIGN.md."
+  display_name: "PhysGate Design (Spec Interview)"
+  short_description: "1-2 turn AI-interviewed physics contract -> physics.yaml (default) or DESIGN.md (--strict)"
+  default_prompt: "Use $physgate-design to align physical quantities, units, conventions, and invariants into a validated physics.yaml (or DESIGN.md in --strict mode)."
 
 policy:
   allow_implicit_invocation: false

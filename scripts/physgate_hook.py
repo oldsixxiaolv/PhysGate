@@ -89,6 +89,29 @@ def _find_project_root(cwd: pathlib.Path) -> pathlib.Path | None:
         cur = cur.parent
 
 
+def _segment_is_physgate_cli(seg: str) -> bool:
+    """True only if a single unchained shell command segment directly invokes gate.py or physgate."""
+    s = seg.strip()
+    if not s or "$(" in s or "`" in s or "<(" in s or ">(" in s:
+        return False
+    while True:
+        m_env = re.match(r"^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+", s)
+        if not m_env:
+            break
+        s = s[m_env.end() :].lstrip()
+    return bool(
+        re.match(
+            r"^(?:(?:env\s+)?(?:python3?(?:\.\d+)?\s+(?:-[A-Za-z]+\s+)*)?(?:\S*/)?gate\.py|(?:\S*/)?physgate)\s+",
+            s,
+        )
+    )
+
+
+def _split_shell_segments(cmd: str) -> list[str]:
+    """Split a Bash command string on command separators (;, &&, ||, |, &, newline) so chained commands cannot piggyback on allow-clauses."""
+    return [seg for seg in re.split(r"(?:&&|\|\||[;\n|&])", cmd) if seg.strip()]
+
+
 def evaluate_hook(payload: dict[str, object]) -> str | None:
     """Return a denial reason string if the tool call violates a PhysGate guardrail, else None."""
     tool = str(payload.get("tool_name") or "")
@@ -160,15 +183,26 @@ def evaluate_hook(payload: dict[str, object]) -> str | None:
             return "PhysGate STOP GATE 5 Guard: close-gate5 is a human-only interactive TTY command and cannot be invoked by an agent via Bash."
         if re.search(r"PG5-|gate5_challenge|gate5\*|audit_overrides", cmd, re.IGNORECASE):
             return "PhysGate STOP GATE 5 Guard: Bash command cannot search for or inspect Gate 5 challenge tokens or audit override logs."
-        if re.search(r"\bgate5", cmd, re.IGNORECASE) and not re.search(r"(?:^|\s|\./|/)physgate\s+gate5-challenge\b|\bgate\.py\s+gate5-challenge\b", cmd):
-            return "PhysGate STOP GATE 5 Guard: Bash command references gate5 outside 'gate.py gate5-challenge'."
+        if re.search(r"\bgate5", cmd, re.IGNORECASE):
+            for seg in _split_shell_segments(cmd):
+                if re.search(r"\bgate5", seg, re.IGNORECASE):
+                    if not (
+                        _segment_is_physgate_cli(seg)
+                        and re.search(r"\bgate5-challenge\b", seg)
+                        and not re.search(r"\bclose-gate5\b", seg)
+                    ):
+                        return "PhysGate STOP GATE 5 Guard: Bash command references gate5 outside standalone 'gate.py gate5-challenge'."
         if re.search(
-            r"--(?:no-verify|allow-single-grid-pde|allow-unattested-cli|allow-unverified-template|allow-network|allow-no-exam|non-interactive-confirm|allow-existing-solver)\b|--require-min-kills(?:\s+|=)[012]\b",
+            r"--(?:no-verify|allow-single-grid-pde|allow-unattested-cli|allow-unverified-template|allow-network|allow-no-exam|non-interactive-confirm|allow-existing-solver|force-override-reason)\b|--require-min-kills(?:\s+|=)[012]\b",
             cmd,
         ):
-            return "PhysGate Guardrail: refusing agent-invoked verification bypass or weakened kill-count flag in Bash."
-        if ".physgate_local" in cmd and not re.search(r"(?:^|\s|\./|/)physgate\s+|\bgate\.py\s+", cmd):
-            return "PhysGate Guard: Bash command cannot directly inspect or read .physgate_local/ outside gate.py/physgate."
+            return "PhysGate Guardrail: refusing agent-invoked verification bypass, seal override, or weakened kill-count flag in Bash."
+        if ".physgate_local" in cmd:
+            if any(
+                ".physgate_local" in seg and not _segment_is_physgate_cli(seg)
+                for seg in _split_shell_segments(cmd)
+            ) or re.search(r"(?:\$\([^)]*\.physgate_local|`[^`]*\.physgate_local)", cmd):
+                return "PhysGate Guard: Bash command cannot directly inspect or read .physgate_local/ outside standalone gate.py/physgate."
         if "gate5-challenge" in cmd and "close-gate5" in cmd:
             return "PhysGate STOP GATE 5 Guard: cannot chain gate5-challenge and close-gate5 in a single turn."
         if "AUDIT_REPORT.md" in cmd and HUMAN_CONFIRMED_RE.search(cmd):
@@ -196,7 +230,11 @@ def evaluate_hook(payload: dict[str, object]) -> str | None:
         for lf in locked:
             rel_l = lf.relative_to(project).as_posix() if lf.is_relative_to(project) else str(lf)
             if (rel_l in cmd or str(lf) in cmd) and re.search(
-                r"(?:>|>>|\bsed\s+-i|\btee\b|\brm\b|\bmv\b|\bwrite_(?:text|bytes)\b|\bopen\([^)]*['\"][wa]|\bcp\b\s+\S+\s+" + re.escape(rel_l) + r")",
+                r"(?:>|>>|\bsed\s+-i|\btee\b|\brm\b|\bmv\b|\btruncate\b|\bdd\b|\bwrite_(?:text|bytes)\b|\bopen\([^)]*['\"](?:[wa]|r\+)|\bcp\b\s+\S+\s+(?:"
+                + re.escape(rel_l)
+                + r"|"
+                + re.escape(str(lf))
+                + r"))",
                 cmd,
             ):
                 return f"PhysGate Iron Rule: Bash command appears to modify locked test file '{rel_l}'."
@@ -239,30 +277,40 @@ def evaluate_stop_hook(payload: dict[str, object]) -> str | None:
                         return f"PhysGate Stop Guard: locked test file '{rel}' is missing."
                     return f"PhysGate Stop Guard: SHA-256 locked test file '{rel}' was tampered; restore it before stopping."
             return f"PhysGate Stop Guard: lockfile '{lf.name}' is invalid or tampered; restore it before stopping."
-    for audit_p in sorted(project.glob("physgate/*/AUDIT_REPORT.md")):
+    audit_candidates = sorted(project.glob("physgate/*/AUDIT_REPORT.md"))
+    root_audit = project / "AUDIT_REPORT.md"
+    if root_audit.is_file():
+        audit_candidates.append(root_audit)
+    for audit_p in audit_candidates:
         try:
             txt = audit_p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
         if HUMAN_CONFIRMED_RE.search(txt):
-            slug = audit_p.parent.name
+            is_root = audit_p == root_audit
+            slug = "" if is_root else audit_p.parent.name
             rel = audit_p.relative_to(project).as_posix()
-            # Recompute real Gate 5 / Closure-Digest verification via gate.py task list (rejects forged 64-hex digests!)
+            # Recompute real Gate 5 / Closure-Digest verification via gate.py (rejects forged 64-hex digests!)
             verified_closed = False
             if GATE_SCRIPT.is_file():
                 try:
-                    r_tl = subprocess.run(
-                        [sys.executable, str(GATE_SCRIPT), "task", "list", "--project", str(project)],
-                        capture_output=True,
-                        text=True,
-                        timeout=8.0,
-                    )
-                    if r_tl.returncode == 0:
-                        data = json.loads(r_tl.stdout)
-                        for item in data.get("tasks") or []:
-                            if item.get("slug") == slug and item.get("stage") in ("closed", "closed_spec_verified"):
-                                verified_closed = True
-                                break
+                    if is_root:
+                        import gate as gate_mod  # noqa: PLC0415
+
+                        verified_closed = bool(gate_mod.verify_standalone_audit_closed(project, audit_p))
+                    else:
+                        r_tl = subprocess.run(
+                            [sys.executable, str(GATE_SCRIPT), "task", "list", "--project", str(project)],
+                            capture_output=True,
+                            text=True,
+                            timeout=8.0,
+                        )
+                        if r_tl.returncode == 0:
+                            data = json.loads(r_tl.stdout)
+                            for item in data.get("tasks") or []:
+                                if item.get("slug") == slug and item.get("stage") in ("closed", "closed_spec_verified"):
+                                    verified_closed = True
+                                    break
                 except Exception:
                     verified_closed = False
             if not verified_closed:

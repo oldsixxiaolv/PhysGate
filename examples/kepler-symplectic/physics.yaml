@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "kepler-symplectic"
 domain: "classical-mechanics"
@@ -36,6 +37,10 @@ validity:
       description: "Origin singularity r == (0, 0) must raise ValueError"
       call: "kepler_accel(np.array([0.0, 0.0]), mu=1.0)"
       raises: "ValueError"
+    - id: "VR-03"
+      description: "Harmonic Verlet stability barrier omega*dt >= 2 must raise ValueError"
+      call: "harmonic_verlet_step_matrix(omega=1.0, dt=2.05)"
+      raises: "ValueError"
 
 # 4. Invariants (Conservation & Symplectic Bounds)
 invariants:
@@ -53,6 +58,13 @@ invariants:
     setup: "M = harmonic_verlet_step_matrix(omega=1.5, dt=0.4)"
     expr: "float(np.linalg.det(M)) - 1.0"
     max_abs: 1.0e-12
+  - id: "INV-03"
+    kind: "conservation"
+    description: "Velocity-Verlet keeps relative energy drift |dE/E0| <= 5e-4 over 20 eccentric (e=0.6) orbits"
+    tier: "pde"
+    setup: "r, v, E, Lz = integrate_kepler(np.array([0.4, 0.0]), np.array([0.0, 2.0]), dt=2.0*math.pi/1000.0, n_steps=20000, method='verlet')"
+    expr: "float(np.max(np.abs(E - E[0])) / abs(E[0]))"
+    max_abs: 5.0e-4
 
 # 5. Degenerate Analytical Limits
 limits:

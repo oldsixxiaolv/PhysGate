@@ -1,51 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "a04-virtual-temp-cape"
 domain: "atmospheric-physics"
-title: "Virtual-Temperature CAPE and CIN Sounding Integrator"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: pressure_hpa
-    units: hPa
-    domain: "> 0, strictly monotonic"
-  - name: env_temp_c
-    units: degC
-    domain: ">= env_dewpoint_c"
-  - name: cape
-    units: J / kg
-    domain: ">= 0"
-  - name: cin
-    units: J / kg
-    domain: "<= 0"
+  - name: "pressure_hpa"
+    units: "hPa"
+    bounds: {strict_min: 0.0}
+    finite: true
+    description: "Strictly monotonic vertical pressure profile"
+  - name: "env_temp_c"
+    units: "degC"
+    finite: true
+    description: "Must be >= env_dewpoint_c"
+  - name: "cape"
+    units: "J / kg"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "cin"
+    units: "J / kg"
+    bounds: {max: 0.0}
+    finite: true
 conventions:
-  coordinate_system: Vertical pressure coordinate p (hPa), integrated over -d(ln p) from surface upward
-  sign_conventions: CAPE >= 0 for Tv_parcel > Tv_env; CIN <= 0 for Tv_parcel < Tv_env; invariant to pressure array reversal
+  coordinate_system: "Vertical pressure coordinate p (hPa), integrated over -d(ln p) from surface upward"
+  sign_conventions: "CAPE >= 0 for Tv_parcel > Tv_env; CIN <= 0 for Tv_parcel < Tv_env; invariant to pressure array reversal"
 validity:
   assumptions:
-    - Hydrostatic balance dp/p = -g dz / (Rd Tv)
-    - Moist buoyancy requires virtual temperature Tv = T * (w + eps) / (eps * (1 + w))
+    - "Hydrostatic balance dp/p = -g dz / (Rd Tv)"
+    - "Moist buoyancy requires virtual temperature Tv = T * (w + eps) / (eps * (1 + w))"
   boundary_rejects:
-    - id: pc01_reject_supersaturated_dewpoint
-      call: compute_cape_cin([1000.0, 500.0], [20.0, -10.0], [25.0, -10.0], [20.0, -10.0], [20.0, -10.0])
-      expect: ValueError
-    - id: pc02_reject_nonpositive_pressure
-      call: compute_cape_cin([1000.0, 0.0], [20.0, -10.0], [10.0, -20.0], [20.0, -10.0], [10.0, -20.0])
-      expect: ValueError
+    - id: "pc01_reject_supersaturated_dewpoint"
+      call: "compute_cape_cin([1000.0, 500.0], [20.0, -10.0], [25.0, -10.0], [20.0, -10.0], [20.0, -10.0])"
+      raises: "ValueError"
+    - id: "pc02_reject_nonpositive_pressure"
+      call: "compute_cape_cin([1000.0, 0.0], [20.0, -10.0], [10.0, -20.0], [20.0, -10.0], [10.0, -20.0])"
+      raises: "ValueError"
 invariants:
-  - id: pc03_moist_parcel_exceeds_dry_buoyancy
-    tier: quadrature
-    description: Same T_parcel == T_env everywhere but moister parcel (higher Td) MUST yield positive CAPE > 50 J/kg via Tv
+  - id: "pc03_moist_parcel_exceeds_dry_buoyancy"
+    tier: "quadrature"
+    description: "Same T_parcel == T_env everywhere but moister parcel (higher Td) MUST yield positive CAPE > 50 J/kg via Tv"
     setup: |
       p = np.array([1000.0, 800.0, 600.0, 400.0])
       t = np.array([25.0, 15.0, 5.0, -10.0])
       cape_m, cin_m = compute_cape_cin(p, t, t - 20.0, t, t - 1.0)
-    expr: cape_m > 50.0 and cin_m <= 0.0
+    expr: "cape_m > 50.0 and cin_m <= 0.0"
     assert_true: true
-    rationale: Water vapor lowers molar mass; moist parcel at equal dry T has Tv_parcel > Tv_env
-  - id: pc04_pressure_order_invariance
-    tier: quadrature
-    description: Reversing all vertical profiles (top-to-surface vs surface-to-top) must produce identical CAPE and CIN
+  - id: "pc04_pressure_order_invariance"
+    tier: "quadrature"
+    description: "Reversing all vertical profiles (top-to-surface vs surface-to-top) must produce identical CAPE and CIN"
     setup: |
       p = np.array([1000.0, 850.0, 700.0, 500.0, 300.0])
       te = np.array([28.0, 20.0, 8.0, -12.0, -40.0])
@@ -54,25 +58,23 @@ invariants:
       tdp = np.array([24.0, 19.0, 11.0, -6.0, -45.0])
       c1, n1 = compute_cape_cin(p, te, tde, tp, tdp)
       c2, n2 = compute_cape_cin(p[::-1], te[::-1], tde[::-1], tp[::-1], tdp[::-1])
-    expr: abs(c1 - c2) + abs(n1 - n2)
+    expr: "abs(c1 - c2) + abs(n1 - n2)"
     max_abs: 1.0e-10
-    rationale: Physical column integral cannot depend on array storage order
 limits:
-  - id: pc05_dry_constant_dt_exact_integral
-    tier: quadrature
-    description: In dry limit (Td=-120 C) with constant dT=+2 K from 1000 to 500 hPa, CAPE equals Rd * 2 * ln(2)
+  - id: "pc05_dry_constant_dt_exact_integral"
+    tier: "quadrature"
+    description: "In dry limit (Td=-120 C) with constant dT=+2 K from 1000 to 500 hPa, CAPE equals Rd * 2 * ln(2)"
     setup: |
       p = np.array([1000.0, 750.0, 500.0])
       te = np.array([10.0, 0.0, -15.0])
       td = np.array([-120.0, -120.0, -120.0])
       cape_d, cin_d = compute_cape_cin(p, te, td, te + 2.0, td)
       exact = 287.05 * 2.0 * math.log(2.0)
-    expr: abs(cape_d - exact) / exact + abs(cin_d)
+    expr: "abs(cape_d - exact) / exact + abs(cin_d)"
     max_abs: 1.0e-6
-    rationale: Dry vapor pressure at -90 C is ~1e-4 hPa so Tv reduces to T within 0.05 J/kg
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Never compute CAPE using dry T_parcel - T_env; neglecting virtual temperature underestimates tropical CAPE by 15-30%.
-    - Handle both surface-to-top (decreasing p) and top-to-surface (increasing p) ordering so d(-ln p) is always positive upward.
-    - Split straddling layers linearly in ln(p) at the zero-crossing where Tv_parcel == Tv_env.
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never compute CAPE using dry T_parcel - T_env; neglecting virtual temperature underestimates tropical CAPE by 15-30%."
+    - "Handle both surface-to-top (decreasing p) and top-to-surface (increasing p) ordering so d(-ln p) is always positive upward."
+    - "Split straddling layers linearly in ln(p) at the zero-crossing where Tv_parcel == Tv_env."

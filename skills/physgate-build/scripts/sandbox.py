@@ -6,8 +6,10 @@ import os
 import pathlib
 import platform
 import shutil
+import site
 import subprocess
 import sys
+import sysconfig
 import tempfile
 
 from common import enriched_path
@@ -88,11 +90,33 @@ def _build_macos_deny_default_sbpl(
     """Build a true (deny default) macOS Seatbelt profile allowing only OS runtimes + stage_dir + sandbox_tmp."""
     home_real = pathlib.Path(os.path.realpath(str(pathlib.Path.home())))
     py_real = os.path.realpath(sys.executable)
+    py_lib_dirs: list[str] = []
+    for key in ("stdlib", "platstdlib", "purelib", "platlib"):
+        val = sysconfig.get_path(key)
+        if val:
+            py_lib_dirs.append(val)
+    get_site = getattr(site, "getsitepackages", None)
+    if callable(get_site):
+        try:
+            py_lib_dirs.extend(p for p in get_site() if isinstance(p, str))
+        except Exception:
+            pass
+    if getattr(site, "ENABLE_USER_SITE", False):
+        get_user_site = getattr(site, "getusersitepackages", None)
+        if callable(get_user_site):
+            try:
+                usp = get_user_site()
+                if isinstance(usp, str) and usp:
+                    py_lib_dirs.append(usp)
+            except Exception:
+                pass
     candidates = [
         sys.prefix,
         sys.base_prefix,
+        sys.exec_prefix,
+        sys.base_exec_prefix,
         os.path.dirname(os.path.dirname(py_real)),
-        *sys.path,
+        *py_lib_dirs,
     ]
     sys_roots: set[str] = set()
     for raw in candidates:
@@ -158,7 +182,7 @@ def _build_macos_deny_default_sbpl(
         "(allow file-map-executable)",
     ]
     for lit in sorted(parent_literals):
-        lines.append(f'(allow file-read-metadata file-read* (literal "{sbpl_escape(lit)}"))')
+        lines.append(f'(allow file-read-metadata (literal "{sbpl_escape(lit)}"))')
     for root in allow_roots:
         lines.append(f'(allow file-read-metadata file-read* (subpath "{sbpl_escape(root)}"))')
     lines.append('(deny file-read* file-read-metadata (literal "/etc/passwd") (literal "/private/etc/passwd") (literal "/etc/master.passwd") (literal "/private/etc/master.passwd"))')

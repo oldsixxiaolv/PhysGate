@@ -22,14 +22,20 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install Python test dependencies
-        run: python -m pip install --quiet pytest numpy
+      - name: Install PhysGate package and Python test dependencies
+        run: python -m pip install --quiet ".[dev]"
+
+      - name: Verify installed physgate console entry point & bundled packs
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+        run: physgate packs
 
       - name: Prepare Linux live sandbox runtime (install bubblewrap and pull alpine image for live probes)
         if: runner.os == 'Linux'
@@ -37,8 +43,14 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
           docker pull alpine:latest
 
-      - name: Run modular PhysGate test suite (manifests, gate.py, live OS sandboxes, 6 worked examples & 18 mutants, recorded evals)
+      - name: Run modular PhysGate test suite (manifests, gate.py, live OS sandboxes, worked examples & 18 mutants, recorded evals)
         env:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"
         run: python -m pytest -v tests/
+
+      - name: Run PhysGate-Bench v1 grader self-test (12 tasks + hidden oracles)
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
+        run: python benchmark/grader.py --self-test

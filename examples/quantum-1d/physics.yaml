@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "quantum-1d"
+domain: "quantum-mechanics"
+target:
+  module: "src.schrodinger_1d"
+  solver_file: "src/schrodinger_1d.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "psi"
+    units: "a0^(-1/2) (atomic units hbar = m = 1)"
+    finite: true
+  - name: "dx"
+    units: "a0"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "dt"
+    units: "hbar/E_h"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "1D Cartesian x in atomic units (hbar = m = 1); Dirichlet box or periodic FFT domain"
+  sign_conventions: "TDSE i * dpsi/dt = H * psi with T = -0.5 * d^2/dx^2 and p = -i * d/dx; k = 2*pi*fftfreq(N, dx)"
+  integration_direction: "Unitary Crank-Nicolson and exact split-step forward in time (+dt)"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Single-particle 1D quantum mechanics in atomic units (hbar = m = 1) using float64/complex128"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Inverted spatial bounds x_min >= x_max must raise ValueError"
+      call: "build_harmonic_hamiltonian(x_min=1.0, x_max=0.0, n_nodes=65)"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Non-positive timestep dt <= 0 in Crank-Nicolson TDSE must raise ValueError"
+      call: "cn_tdse_steps(np.eye(5), np.ones(5, dtype=np.complex128), dt=0.0, n_steps=5)"
+      raises: "ValueError"
+
+# 4. Invariants (Unitarity, Hermiticity & Eigenvalue Convergence)
+invariants:
+  - id: "INV-01"
+    kind: "conservation"
+    description: "100-step Crank-Nicolson TDSE preserves continuum probability norm sum(|psi|^2)*dx == 1 to 1e-12"
+    tier: "analytical"
+    setup: "xi, dx, H = build_harmonic_hamiltonian(-6.0, 6.0, 65, 1.0); psi0 = np.exp(-0.5 * (xi ** 2)).astype(np.complex128); psi0 /= math.sqrt(float(np.sum(np.abs(psi0) ** 2) * dx)); psi1 = cn_tdse_steps(H, psi0, 0.05, 100)"
+    expr: "float(np.sum(np.abs(psi1) ** 2) * dx) - 1.0"
+    max_abs: 1.0e-12
+  - id: "INV-02"
+    kind: "symmetry"
+    description: "Similarity-transformed stretched-grid kinetic Hamiltonian is strictly Hermitian (H == H^T)"
+    tier: "analytical"
+    setup: "x_st = 0.5 * (1.0 - np.cos(math.pi * np.linspace(0.0, 1.0, 65))); _, _, H_st = build_stretched_box_hamiltonian(x_st)"
+    expr: "float(np.max(np.abs(H_st - H_st.T))) / float(np.max(np.abs(H_st)))"
+    max_abs: 1.0e-12
+  - id: "INV-03"
+    kind: "convergence"
+    description: "Infinite-well ground-state eigenvalue converges at O(dx^2) to exact E1 = pi^2 / 2"
+    tier: "pde"
+    grids: [33, 65, 129]
+    error_expr: "abs(float(np.linalg.eigvalsh(build_box_hamiltonian(0.0, 1.0, n)[2])[0]) - 0.5 * (math.pi ** 2))"
+    expected_order: 2.0
+    order_tol: 0.10
+    max_fine_err: 1.0e-3
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Spectral FFT kinetic operator with k = 2*pi*fftfreq matches exact -0.5*d^2/dx^2 on sin(3x)"
+    tier: "analytical"
+    setup: "n_f = 128; dx_f = 2.0 * math.pi / n_f; x_f = np.arange(n_f, dtype=np.float64) * dx_f; psi_f = np.sin(3.0 * x_f)"
+    expr: "float(np.max(np.abs(np.real(fft_kinetic_action(psi_f, dx_f)) - 4.5 * psi_f))) / 4.5"
+    max_abs: 1.0e-12
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  stability_bounds: "Crank-Nicolson Cayley propagator is unconditionally unitary (Explicit Euler amplifies ||psi||^2 > 10x)"
+  library_traps:
+    - "Always multiply np.fft.fftfreq(N, d=dx) by 2*pi for angular wavenumber k (omitting 2*pi shrinks T by 39.5x)"
+    - "Always normalize continuum wavefunctions with * dx and use np.vdot (complex conjugate inner product)"

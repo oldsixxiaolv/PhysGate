@@ -1,3 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "physgate"
+version = "0.10.1"
+description = "Executable physics specification standard (physics.yaml), SHA-256 test locking, anti-stale-cache canary verification, and scientific solver auditing."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "oldsixxiaolv" },
+]
+keywords = [
+  "physics",
+  "scientific-computing",
+  "verification",
+  "testing",
+  "spec-driven-development",
+  "ai-agents",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0",
+  "numpy>=1.24",
+  "jsonschema>=4.20",
+]
+pbt = [
+  "hypothesis>=6.100",
+]
+units = [
+  "pint>=0.24",
+]
+data = [
+  "pandera[xarray]>=0.20",
+]
+mcp = [
+  "mcp>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/oldsixxiaolv/PhysGate"
+Repository = "https://github.com/oldsixxiaolv/PhysGate"
+Issues = "https://github.com/oldsixxiaolv/PhysGate/issues"
+
+[project.scripts]
+physgate = "physgate.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/physgate"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "physgate/_bundled/skills"
+"schemas" = "physgate/_bundled/schemas"
+"hooks" = "physgate/_bundled/hooks"
+"scripts/physgate_hook.py" = "physgate/_bundled/scripts/physgate_hook.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/skills",
+  "/schemas",
+  "/hooks",
+  "/scripts/physgate_hook.py",
+  "/physgate",
+  "/README.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"

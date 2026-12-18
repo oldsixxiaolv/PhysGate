@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "grey-slab"
 domain: "atmosphere"

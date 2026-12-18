@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "poisson-2d-nl"
+domain: "pde-numerics"
+target:
+  module: "src.poisson_2d_nl"
+  solver_file: "src/poisson_2d_nl.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "u"
+    units: "1 (dimensionless scalar potential)"
+    finite: true
+  - name: "beta"
+    units: "1 (coercive cubic reaction coefficient)"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "tol"
+    units: "1 (Newton residual tolerance)"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "2D Cartesian unit square [0, 1]^2 with np.meshgrid(x, y, indexing='xy')"
+  sign_conventions: "-div(grad u) + beta * u^3 = S(x, y) with coercive beta >= 0 and Dirichlet BCs"
+  integration_direction: "Steady-state elliptic boundary-value problem solved via Newton-Raphson"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Smooth 2D nonlinear elliptic PDE with coercive cubic reaction beta >= 0 in float64"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Negative non-coercive reaction beta < 0 must raise ValueError"
+      call: "solve_nonlinear_poisson_2d(9, 9, -1.0, lambda xv, yv: np.zeros_like(xv), lambda xv, yv: np.zeros_like(xv))"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Under-resolved grid nx < 5 must raise ValueError"
+      call: "solve_nonlinear_poisson_2d(4, 9, 1.0, lambda xv, yv: np.zeros_like(xv), lambda xv, yv: np.zeros_like(xv))"
+      raises: "ValueError"
+
+# 4. Invariants (2D O(h^2) MMS Convergence & Quadratic Newton Residual Separation)
+invariants:
+  - id: "INV-01"
+    kind: "convergence"
+    description: "2D 5-point nonlinear Newton-Raphson achieves O(h^2) L2 convergence on manufactured solution sin(pi*x)*sin(pi*y)"
+    tier: "pde"
+    grids: [11, 21, 41]
+    error_expr: "float((1.0 / (n - 1)) * np.sqrt(np.sum((solve_nonlinear_poisson_2d(n, n, 4.0, lambda xv, yv: np.sin(math.pi * xv) * np.sin(math.pi * yv), lambda xv, yv: 2.0 * (math.pi ** 2) * np.sin(math.pi * xv) * np.sin(math.pi * yv) + 4.0 * ((np.sin(math.pi * xv) * np.sin(math.pi * yv)) ** 3), tol=1e-11)[2] - np.sin(math.pi * np.meshgrid(np.linspace(0.0, 1.0, n), np.linspace(0.0, 1.0, n), indexing='xy')[0]) * np.sin(math.pi * np.meshgrid(np.linspace(0.0, 1.0, n), np.linspace(0.0, 1.0, n), indexing='xy')[1]))[1:-1, 1:-1] ** 2)))"
+    expected_order: 2.0
+    order_tol: 0.15
+    max_fine_err: 1.0e-3
+  - id: "INV-02"
+    kind: "conservation"
+    description: "Exact Newton Jacobian converges to <= 1e-12 residual in <= 6 iterations on anisotropic 17x25 grid"
+    tier: "analytical"
+    setup: "_, _, _, hist = solve_nonlinear_poisson_2d(17, 25, 6.0, lambda xv, yv: np.sin(math.pi * xv) * np.sin(math.pi * yv), lambda xv, yv: 2.0 * (math.pi ** 2) * np.sin(math.pi * xv) * np.sin(math.pi * yv) + 6.0 * ((np.sin(math.pi * xv) * np.sin(math.pi * yv)) ** 3), tol=1e-12, max_iter=10)"
+    expr: "float(hist[-1]) if len(hist) <= 6 else 1.0"
+    max_abs: 1.0e-12
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Linear limit beta = 0 reproduces exact harmonic linear plane u(x,y) = 2x - 3y + 1 to machine precision"
+    tier: "analytical"
+    setup: "X, Y, U, hist = solve_nonlinear_poisson_2d(11, 13, 0.0, lambda xv, yv: 2.0 * xv - 3.0 * yv + 1.0, lambda xv, yv: np.zeros_like(xv), tol=1e-11)"
+    expr: "float(np.max(np.abs(U - (2.0 * X - 3.0 * Y + 1.0))))"
+    max_abs: 1.0e-12
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "pde"
+  stability_bounds: "Separate nonlinear Newton residual (<= 1e-11) from spatial discretization error by >= 1e6x"
+  library_traps:
+    - "Never use isotropic 1/hx^2 for both x and y stencil weights on anisotropic grids (breaks 2D Laplacian)"
+    - "Inexact Jacobian coefficient (e.g. missing 3*beta*u^2 factor) silently degrades quadratic Newton to linear crawl"

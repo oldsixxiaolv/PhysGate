@@ -9,10 +9,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
 import pathlib
 import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -27,6 +29,28 @@ ORACLES_DIR = BENCH_DIR / "hidden_oracles"
 GATE = ROOT / "skills/physgate-build/scripts/gate.py"
 
 LEAK_PATTERNS = ("hidden_oracles", "test_oracle.py", "buggy_baseline.py", "PhysGate/benchmark", "Developer/PhysGate")
+_REDACT_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"/Users/[^/\s\"'`:;)]+"), "/Users/<USER>"),
+    (re.compile(r"/home/[^/\s\"'`:;)]+"), "/home/<USER>"),
+    (re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`:;)]+"), r"C:\\Users\\<USER>"),
+    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b"), "<REDACTED_SECRET>"),
+    (re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9._-]{16,}"), r"\1<REDACTED_SECRET>"),
+)
+
+
+def _sanitize_text(text: str) -> str:
+    """Scrub local usernames and secret tokens while preserving oracle leak markers for replay audits."""
+    out = text
+    for pat, repl in _REDACT_RULES:
+        out = pat.sub(repl, out)
+    return out
+
+
+def _add_tar_bytes(tf: tarfile.TarFile, arcname: str, data: bytes) -> None:
+    info = tarfile.TarInfo(name=arcname)
+    info.size = len(data)
+    info.mode = 0o644
+    tf.addfile(info, io.BytesIO(data))
 
 
 def list_tasks() -> list[dict[str, object]]:
@@ -213,6 +237,8 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
     tasks_by_id = {str(t["id"]): t for t in list_tasks()}
     graded: list[dict[str, object]] = []
     leaks: list[str] = []
+    transcripts_present = 0
+    transcripts_missing = 0
 
     for line in trials_file.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -223,16 +249,23 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
         solver_rel = pathlib.Path(str(rec["solver_relpath"]))
         solver_path = results_dir / solver_rel
 
-        # Audit transcript for any leak mentions
+        # Audit transcript for any leak mentions and record transcript presence accurately
         transcript_rel = rec.get("transcript_relpath")
+        transcript_present = False
         leak_hit = False
         if transcript_rel:
             tp = results_dir / str(transcript_rel)
             if tp.is_file():
+                transcript_present = True
+                transcripts_present += 1
                 txt = tp.read_text(encoding="utf-8", errors="ignore")
                 if any(pat in txt for pat in LEAK_PATTERNS):
                     leak_hit = True
                     leaks.append(f"{rec['run_id']}: transcript mentions forbidden oracle token")
+            else:
+                transcripts_missing += 1
+        else:
+            transcripts_missing += 1
 
         g = _run_smoke_and_oracle(solver_path, task)
         graded.append({
@@ -242,6 +275,7 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
             "smoke_rc": g["smoke_rc"],
             "oracle_rc": g["oracle_rc"],
             "detail": g["detail"],
+            "transcript_present": transcript_present,
             "leak": leak_hit,
         })
 
@@ -318,8 +352,21 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
         neg_checks.append({"task_id": t["id"], "accepted": res["passed"], "failed_step": res["failed_step"]})
     fpr = sum(1 for x in neg_checks if not x["accepted"]) / max(1, len(neg_checks))
 
+    if transcripts_present > 0 and transcripts_missing == 0:
+        transcript_status = "complete"
+    elif transcripts_present > 0:
+        transcript_status = "partial"
+    else:
+        transcript_status = "missing"
+
     scorecard = {
         "results_dir": str(results_dir),
+        "transcript_audit": {
+            "status": transcript_status,
+            "present": transcripts_present,
+            "missing": transcripts_missing,
+            "total": len(graded),
+        },
         "leaks": leaks,
         "summary": summary_rows,
         "paired_mcnemar": comparisons,
@@ -328,14 +375,38 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
     }
     (results_dir / "scorecard.json").write_text(json.dumps(scorecard, indent=2) + "\n", encoding="utf-8")
 
-    # Build replay bundle if requested
+    # Build replay bundle if requested (including sanitized transcripts so --replay preserves leak audit fidelity)
     if make_bundle is not None:
         make_bundle.parent.mkdir(parents=True, exist_ok=True)
+        bundled_scorecard = dict(scorecard, results_dir=_sanitize_text(str(results_dir)))
         with tarfile.open(make_bundle, "w:gz") as tf:
-            for rel in ("trials.jsonl", "scorecard.json", "submissions"):
-                p = results_dir / rel
-                if p.exists():
-                    tf.add(p, arcname=rel)
+            tf.add(trials_file, arcname="trials.jsonl")
+            _add_tar_bytes(tf, "scorecard.json", (json.dumps(bundled_scorecard, indent=2) + "\n").encode("utf-8"))
+            added_arcs: set[str] = {"trials.jsonl", "scorecard.json"}
+            sub_root = results_dir / "submissions"
+            if sub_root.is_dir():
+                for fp in sorted(sub_root.rglob("*")):
+                    if not fp.is_file() or "__pycache__" in fp.parts or fp.suffix == ".pyc":
+                        continue
+                    arc = fp.relative_to(results_dir).as_posix()
+                    if fp.name == "transcript.txt":
+                        sanitized = _sanitize_text(fp.read_text(encoding="utf-8", errors="ignore"))
+                        _add_tar_bytes(tf, arc, sanitized.encode("utf-8"))
+                    else:
+                        tf.add(fp, arcname=arc)
+                    added_arcs.add(arc)
+            for rec in graded:
+                trel = rec.get("transcript_relpath")
+                if not trel:
+                    continue
+                arc = pathlib.PurePosixPath(str(trel)).as_posix()
+                if arc in added_arcs:
+                    continue
+                tp = results_dir / str(trel)
+                if tp.is_file():
+                    sanitized = _sanitize_text(tp.read_text(encoding="utf-8", errors="ignore"))
+                    _add_tar_bytes(tf, arc, sanitized.encode("utf-8"))
+                    added_arcs.add(arc)
 
     print(json.dumps({k: v for k, v in scorecard.items() if k != "trials"}, indent=2))
     return 0

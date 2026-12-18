@@ -190,9 +190,16 @@ def test_multitask_state_machine_corrupt_json_and_gate5_challenge(tmp_path: path
     assert r_va_seal.returncode == 1 and any(r.get("audit_seal") == "tampered" for r in json.loads(r_va_seal.stdout)["results"])
     assert run_gate("audit-seal", "physgate/radiation-slab/AUDIT_REPORT.md", "--check", "--project", str(paper)).returncode == 1
     assert run_gate("audit-seal", "physgate/radiation-slab/AUDIT_REPORT.md", "--project", str(paper)).returncode == 1
-    r_ovr = run_gate("audit-seal", "physgate/radiation-slab/AUDIT_REPORT.md", "--force-override-reason", "Round 2 re-audit", "--project", str(paper))
-    assert r_ovr.returncode == 0 and json.loads(r_ovr.stdout)["status"] == "resealed_with_override"
-    assert "Round 2 re-audit" in (paper / ".physgate_local/tasks/radiation-slab/audit_overrides.jsonl").read_text(encoding="utf-8")
+    # Client-agnostic human-TTY guard: non-TTY --force-override-reason MUST fail closed!
+    r_ovr_nontty = run_gate("audit-seal", "physgate/radiation-slab/AUDIT_REPORT.md", "--force-override-reason", "Round 2 re-audit", "--project", str(paper))
+    assert r_ovr_nontty.returncode == 1 and "human-TTY" in r_ovr_nontty.stdout
+    if hasattr(os, "openpty"):
+        r_ovr = run_gate_tty("audit-seal", "physgate/radiation-slab/AUDIT_REPORT.md", "--force-override-reason", "Round 2 re-audit", "--project", str(paper))
+        assert r_ovr.returncode == 0 and json.loads(r_ovr.stdout)["status"] == "resealed_with_override"
+        assert "Round 2 re-audit" in (paper / ".physgate_local/tasks/radiation-slab/audit_overrides.jsonl").read_text(encoding="utf-8")
+    else:
+        # Windows fallback (no openpty): restore sealed Sections 1-3 so downstream verify --all & stage assertions stay valid
+        (t1 / "AUDIT_REPORT.md").write_text(valid_sec7 + f"\n- **Human-Confirmed: YES** *(Challenge: {token})*\n", encoding="utf-8")
 
     # Cross-task mismatch & verify --all MUST fail when t2 has SPEC.md/tests without a lockfile!
     assert run_gate("lock", "--task", "boundary-layer", "physgate/radiation-slab/tests/test_physics.py", "--solver-absent", "src/bl.py", "--project", str(paper)).returncode == 1

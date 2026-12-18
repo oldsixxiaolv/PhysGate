@@ -1,66 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "b04-weighted-reduction-overflow"
 domain: "geoscience-data"
-title: "Overflow-Safe NaN-Aware Weighted Mean and Variance"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: data
-    units: dimensionless
-    domain: "any numeric/bool dtype; NaN allowed"
-  - name: weights
-    units: dimensionless
-    domain: "finite >= 0; any numeric/bool dtype"
+  - name: "data"
+    units: "dimensionless"
+    description: "Any numeric/bool dtype; NaN allowed"
+  - name: "weights"
+    units: "dimensionless"
+    bounds: {min: 0.0}
+    finite: true
+    description: "Any numeric/bool dtype"
 conventions:
-  coordinate_system: Arbitrary N-D array reduced along axis (or all axes when axis=None)
-  sign_conventions: Weights non-negative; weighted variance >= 0; missing data entries excluded from weight denominator
+  coordinate_system: "Arbitrary N-D array reduced along axis (or all axes when axis=None)"
+  sign_conventions: "Weights non-negative; weighted variance >= 0; missing data entries excluded from weight denominator"
 validity:
   assumptions:
-    - Small integer and bool inputs must be promoted to float64 before accumulation
-    - Zero total valid weight returns NaN
+    - "Small integer and bool inputs must be promoted to float64 before accumulation"
+    - "Zero total valid weight returns NaN"
   boundary_rejects:
-    - id: pc01_reject_negative_weight
-      call: weighted_mean_and_var(np.array([1.0, 2.0]), np.array([1.0, -1.0]))
-      expect: ValueError
-    - id: pc02_reject_nan_weight
-      call: weighted_mean_and_var(np.array([1.0, 2.0]), np.array([1.0, np.nan]))
-      expect: ValueError
+    - id: "pc01_reject_negative_weight"
+      call: "weighted_mean_and_var(np.array([1.0, 2.0]), np.array([1.0, -1.0]))"
+      raises: "ValueError"
+    - id: "pc02_reject_nan_weight"
+      call: "weighted_mean_and_var(np.array([1.0, 2.0]), np.array([1.0, np.nan]))"
+      raises: "ValueError"
 invariants:
-  - id: pc03_uint8_weights_and_data_no_overflow
-    tier: analytical
-    description: uint8 data=[100, 100, 100] with uint8 weights=[150, 150, 150] (sum=450 > 255) must yield exact mean=100.0, var=0.0
+  - id: "pc03_uint8_weights_and_data_no_overflow"
+    tier: "analytical"
+    description: "uint8 data=[100, 100, 100] with uint8 weights=[150, 150, 150] (sum=450 > 255) must yield exact mean=100.0, var=0.0"
     setup: |
       d = np.array([100, 100, 100], dtype=np.uint8)
       w = np.array([150, 150, 150], dtype=np.uint8)
       m, v = weighted_mean_and_var(d, w, axis=0)
-    expr: abs(float(m) - 100.0) + abs(float(v))
+    expr: "abs(float(m) - 100.0) + abs(float(v))"
     max_abs: 1.0e-12
-    rationale: Unpromoted uint8 dot product overflows modulo 256 silently
-  - id: pc04_weight_scale_invariance
-    tier: analytical
-    description: Scaling weights by constant factor c > 0 leaves weighted mean and variance unchanged
+  - id: "pc04_weight_scale_invariance"
+    tier: "analytical"
+    description: "Scaling weights by constant factor c > 0 leaves weighted mean and variance unchanged"
     setup: |
       d = np.array([2.0, 5.0, 11.0, np.nan])
       w = np.array([1.0, 3.0, 2.0, 10.0])
       m1, v1 = weighted_mean_and_var(d, w, axis=0)
       m2, v2 = weighted_mean_and_var(d, 7.5 * w, axis=0)
-    expr: abs(float(m1) - float(m2)) + abs(float(v1) - float(v2))
+    expr: "abs(float(m1) - float(m2)) + abs(float(v1) - float(v2))"
     max_abs: 1.0e-12
-    rationale: Weighted mean and variance are homogeneous of degree 0 in weights
 limits:
-  - id: pc05_bool_mask_equals_masked_mean
-    tier: analytical
-    description: Boolean weights act as an exact selection mask
+  - id: "pc05_bool_mask_equals_masked_mean"
+    tier: "analytical"
+    description: "Boolean weights act as an exact selection mask"
     setup: |
       d = np.array([10.0, 20.0, 30.0, 999.0])
       w = np.array([True, True, True, False], dtype=bool)
       m, v = weighted_mean_and_var(d, w, axis=0)
-    expr: abs(float(m) - 20.0) + abs(float(v) - 200.0 / 3.0)
+    expr: "abs(float(m) - 20.0) + abs(float(v) - 200.0 / 3.0)"
     max_abs: 1.0e-12
-    rationale: Exact equivalence between bool weights and subset statistics
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Never compute np.dot(data, weights) or (data * weights) before promoting bool/uint8/int8/int16 to float64!
-    - Never divide by np.sum(weights) when data contains NaNs — always mask weights by np.isfinite(data).
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never compute np.dot(data, weights) or (data * weights) before promoting bool/uint8/int8/int16 to float64!"
+    - "Never divide by np.sum(weights) when data contains NaNs — always mask weights by np.isfinite(data)."

@@ -34,6 +34,7 @@ from ast_audits import (
     audit_pde_multigrid_ast,
     audit_solver_safety,
     audit_test_tolerances,
+    count_real_test_assertions,
     strip_generic_comments,
     strip_python_comments_and_docstrings,
 )
@@ -44,6 +45,7 @@ from common import (
     KEBAB_RE,
     TOLERANCE_TIER_CEILINGS,
     VERSION,
+    _is_interactive_stdin,
     _require_human_tty,
     atomic_write_text,
     check_safe_regular_file,
@@ -64,7 +66,7 @@ from sandbox import (
 REL_LINK_RE = re.compile(r'(?:\]\(|src=["\'])(\.\.?/[^)"\'#\s]+)')
 LEAKED_PATH_RE = re.compile(r"(?:^|[\s(`\"'])(?:/Users/[^\s`\"')]+|/home/[^\s`\"')]+|[A-Za-z]:\\Users\\[^\s`\"')]+)")
 REQUIRED_PACK_KEYS = ("topic", "slug", "kind", "title", "summary", "keywords", "author")
-BLIND_ALLOWED_RE = re.compile(r"(^|/)SPEC\.md$|(^|/)tests/(?:test_[^/]+\.py|conftest\.py)$")
+BLIND_ALLOWED_RE = re.compile(r"(^|/)(?:SPEC\.md|physics\.ya?ml)$|(^|/)tests/(?:test_[^/]+\.py|conftest\.py)$")
 EXAMINER_CODE_EXTS = {".py", ".f90", ".f95", ".f", ".for", ".c", ".cc", ".cpp", ".h", ".hpp", ".jl", ".rs", ".m"}
 EXAMINER_DENIED_RE = re.compile(r"(^|/)\.physgate_local(/|$)|(^|/)DESIGN\.md$|(^|/)AUDIT_REPORT\.md$")
 STAGE7_SECTION_RE = re.compile(r"^##\s+5\.\s+Stage\s+7\b.*?(?=^##\s+|\Z)", re.MULTILINE | re.DOTALL)
@@ -212,16 +214,21 @@ def save_paper_config(project: pathlib.Path, cfg: dict[str, object]) -> None:
     atomic_write_text(paper_config_path(project), json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
 
 
-def guardrail_block(lang: str, mode: str) -> str:
-    return "\n".join([
+def guardrail_block(lang: str, mode: str, profile: str = "default", quiet_focus: bool = False) -> str:
+    lines = [
         GUARDRAIL_START,
         "## PhysGate Paper Workspace Guardrails",
         "",
-        "- **Quiet Focus**: Do **NOT** auto-trigger non-`physgate-*` skills; invoke them only when explicitly named by the researcher.",
+    ]
+    if quiet_focus:
+        lines.append("- **Quiet Focus**: Do **NOT** auto-trigger non-`physgate-*` skills; invoke them only when explicitly named by the researcher.")
+    lines.extend([
+        "- **Physics Spec Standard**: Define physical contracts in `physics.yaml` and lock atomically with `physgate lock physics.yaml` (or `--baseline` for brownfield repos); never modify SHA-256 locked tests while editing solver code.",
         "- **Task Isolation**: Scope each task to `physgate/<task-slug>/` with its own `.physgate_local/tasks/<task-slug>/` lockfile; never alter the paper's `src/`/`data/` layout or carry assumptions/units across tasks.",
-        f"- **Defaults**: Language=`{lang}` | Mode=`{mode}` (`.physgate_local/paper.json`; `confidential` enables Confidential Mode for all tasks).",
+        f"- **Defaults**: Profile=`{profile}` | Language=`{lang}` | Mode=`{mode}` | QuietFocus=`{'on' if quiet_focus else 'off'}` (`.physgate_local/paper.json`; `confidential` enables Confidential Mode for all tasks).",
         GUARDRAIL_END,
     ])
+    return "\n".join(lines)
 
 
 def upsert_guardrail(path: pathlib.Path, block: str) -> str:
@@ -397,6 +404,7 @@ def extract_audit_sections13(text: str) -> str:
 
 
 SEALED_SOLVER_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|f90|f95|c|cc|cpp|h|hpp|jl|rs|m))`\s*\(([0-9a-fA-F]{64})\)")
+PHYSICS_SPEC_SEAL_RE = re.compile(r"-\s+\*\*Physics-Spec\*\*:\s*`([^`\n]+)`\s*\(([0-9a-fA-F]{64})\)")
 CLOSURE_DIGEST_RE = re.compile(r"Closure-Digest:\s*(PG5SHA256-[0-9A-Fa-f]{64})\b")
 DISTINCT_EXAMINER_CLI_ALLOWLIST = frozenset({"codex", "claude", "gemini", "opencode", "grok", "deepseek", "qwen", "ollama", "aider", "llm"})
 
@@ -410,14 +418,14 @@ def _log_bypass_override(project: pathlib.Path, command: str, flag: str, detail:
 
 
 def extract_stage7_body(audit_text: str) -> str:
-    """Extract canonical ## 5. Stage 7 body excluding trailing Sealed-Solvers and Human-Confirmed closure lines."""
+    """Extract canonical ## 5. Stage 7 body excluding trailing Sealed-Solvers, Physics-Spec, and Human-Confirmed closure lines."""
     m = STAGE7_SECTION_RE.search(audit_text)
     if not m:
         return ""
     kept: list[str] = []
     for ln in m.group(0).splitlines():
         s = ln.strip()
-        if s.startswith("- **Sealed-Solvers**:") or GATE5_CONFIRM_RE.search(s):
+        if s.startswith(("- **Sealed-Solvers**:", "- **Physics-Spec**:")) or GATE5_CONFIRM_RE.search(s):
             continue
         kept.append(ln.rstrip())
     return "\n".join(kept).rstrip() + "\n"
@@ -429,12 +437,97 @@ def compute_closure_digest(
     spec_sha: str,
     sec13_sha: str,
     sec5_sha: str = "",
+    physics_sha: str = "",
 ) -> str:
-    """Full 256-bit (64-hex) SHA-256 Stage 7 closure digest binding ALL locked tests + SPEC.md + ALL sealed solvers + Sections 1-3 + Section 5."""
+    """Full 256-bit (64-hex) SHA-256 Stage 7 closure digest binding ALL locked tests + SPEC.md + ALL sealed solvers + Sections 1-3 + Section 5 (+ physics.yaml when present)."""
     norm_tests = ",".join(f"{k}:{v.lower()}" for k, v in sorted(test_pairs))
     norm_solvers = ",".join(f"{k}:{v.lower()}" for k, v in sorted(solver_pairs))
     payload = f"{norm_tests}|{spec_sha.lower()}|{norm_solvers}|{sec13_sha.lower()}|{sec5_sha.lower()}"
+    if physics_sha:
+        payload += f"|{physics_sha.lower()}"
     return f"PG5SHA256-{sha256_bytes(payload.encode('utf-8')).lower()}"
+
+
+def _find_physics_yaml(project: pathlib.Path, slug: str = "") -> pathlib.Path | None:
+    """Return task-scoped or project-root physics.yaml/.yml if present."""
+    candidates: list[pathlib.Path] = []
+    if slug:
+        tdir = project / "physgate" / slug
+        candidates.extend([tdir / "physics.yaml", tdir / "physics.yml"])
+    candidates.extend([project / "physics.yaml", project / "physics.yml"])
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _verify_physics_spec_seal(project: pathlib.Path, sec7_text: str) -> tuple[str, bool]:
+    """Verify optional '- **Physics-Spec**: `<rel>` (<sha256>)' binding in Stage 7. Returns (verified_sha_or_empty, tampered)."""
+    m_ps = PHYSICS_SPEC_SEAL_RE.search(sec7_text)
+    if not m_ps:
+        return "", False
+    rel_ps, exp_ps_sha = m_ps.group(1), m_ps.group(2).lower()
+    try:
+        ps_src, _ = check_safe_regular_file(project, rel_ps)
+        act_ps_sha = sha256_file(ps_src).lower()
+    except Exception:
+        return "", True
+    if act_ps_sha != exp_ps_sha:
+        return "", True
+    return act_ps_sha, False
+
+
+def verify_standalone_audit_closed(project: pathlib.Path, audit_path: pathlib.Path) -> bool:
+    """Verify whether a standalone root AUDIT_REPORT.md has a valid, untampered Gate 5 closure."""
+    if not audit_path.is_file():
+        return False
+    audit_text = audit_path.read_text(encoding="utf-8", errors="ignore")
+    lockfile = lockfile_for(project, "")
+    lock_status, l_entries = verify_lockfile(project, lockfile)
+    if lock_status != "ok":
+        return False
+    seal_path = audit_seal_path(project, "")
+    if not seal_path.is_file():
+        return False
+    exp_seal = seal_path.read_text(encoding="utf-8").strip().split()[0]
+    sec13_sha = sha256_bytes(extract_audit_sections13(audit_text).encode("utf-8"))
+    if sec13_sha != exp_seal:
+        return False
+    ch_sha_path = gate5_challenge_path(project, "").with_suffix(".sha256")
+    if not ch_sha_path.is_file():
+        return False
+    exp_ch_sha = ch_sha_path.read_text(encoding="utf-8").strip().split()[0].lower()
+    _, has_gate5 = gate5_confirmed(audit_text, required_challenge="", require_pg5_token=True)
+    if not has_gate5:
+        return False
+    m_s7 = STAGE7_SECTION_RE.search(audit_text)
+    if not m_s7:
+        return False
+    sec7 = m_s7.group(0)
+    toks_found = re.findall(r"\bPG5-[0-9A-Fa-f]{12}\b", sec7)
+    if not any(sha256_bytes(t.encode("utf-8")).lower() == exp_ch_sha for t in toks_found):
+        return False
+    solver_seal = closed_solvers_path(project, "")
+    if solver_seal.is_file():
+        s_st, _ = verify_lockfile(project, solver_seal)
+        if s_st != "ok":
+            return False
+    m_cd = CLOSURE_DIGEST_RE.search(sec7)
+    sealed_loc = SEALED_SOLVER_RE.findall(sec7)
+    if not (m_cd and sealed_loc):
+        return False
+    phys_sha, phys_tampered = _verify_physics_spec_seal(project, sec7)
+    if phys_tampered:
+        return False
+    t_pairs = [(str(e["file"]), str(e["actual"])) for e in l_entries if e.get("actual")]
+    s_pairs = [(p_rel, p_sha.lower()) for p_rel, p_sha in sealed_loc]
+    spec_p = project / "SPEC.md"
+    spec_sha = sha256_file(spec_p) if spec_p.is_file() else ""
+    sec5_sha = sha256_bytes(extract_stage7_body(audit_text).encode("utf-8"))
+    exp_cd = compute_closure_digest(t_pairs, s_pairs, spec_sha, sec13_sha, sec5_sha, physics_sha=phys_sha)
+    if m_cd.group(1) != exp_cd:
+        return False
+    return not validate_stage7_tables(project, sec7)
 
 
 def closed_solvers_path(project: pathlib.Path, slug: str) -> pathlib.Path:
@@ -449,6 +542,7 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
     spec_path = tdir / "SPEC.md"
     has_design = (tdir / "DESIGN.md").is_file()
     has_spec = spec_path.is_file()
+    has_physics_yaml = (tdir / "physics.yaml").is_file() or (tdir / "physics.yml").is_file()
     lock_status, _ = verify_lockfile(project, lockfile)
     spec_lock_status = "missing"
     if lock_status == "missing" and has_spec:
@@ -490,14 +584,18 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
                     sec7_loc = m_s7_loc.group(0)
                     m_cd_loc = CLOSURE_DIGEST_RE.search(sec7_loc)
                     sealed_loc = SEALED_SOLVER_RE.findall(sec7_loc)
-                    if m_cd_loc and sealed_loc:
+                    phys_sha_loc, phys_tamp_loc = _verify_physics_spec_seal(project, sec7_loc)
+                    if phys_tamp_loc:
+                        is_tampered = True
+                        has_gate5 = False
+                    elif m_cd_loc and sealed_loc:
                         _, l_entries_loc = verify_lockfile(project, lockfile)
                         t_pairs_loc = [(str(e["file"]), str(e["actual"])) for e in l_entries_loc if e.get("actual")]
                         s_pairs_loc = [(p_rel, p_sha.lower()) for p_rel, p_sha in sealed_loc]
                         spec_sha_loc = sha256_file(spec_path) if spec_path.is_file() else ""
                         sec13_sha_loc = sha256_bytes(extract_audit_sections13(audit_text).encode("utf-8"))
                         sec5_sha_loc = sha256_bytes(extract_stage7_body(audit_text).encode("utf-8"))
-                        exp_cd_loc = compute_closure_digest(t_pairs_loc, s_pairs_loc, spec_sha_loc, sec13_sha_loc, sec5_sha_loc)
+                        exp_cd_loc = compute_closure_digest(t_pairs_loc, s_pairs_loc, spec_sha_loc, sec13_sha_loc, sec5_sha_loc, physics_sha=phys_sha_loc)
                         if m_cd_loc.group(1) != exp_cd_loc:
                             is_tampered = True
                             has_gate5 = False
@@ -523,7 +621,11 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
                 spec_sha_fc = sha256_file(spec_path) if spec_path.is_file() else ""
                 sealed_pairs = SEALED_SOLVER_RE.findall(sec7_fc)
                 m_cd = CLOSURE_DIGEST_RE.search(sec7_fc)
-                if not (test_pairs_fc and spec_sha_fc and sealed_pairs and m_cd):
+                phys_sha_fc, phys_tamp_fc = _verify_physics_spec_seal(project, sec7_fc)
+                if phys_tamp_fc:
+                    is_tampered = True
+                    has_gate5 = False
+                elif not (test_pairs_fc and spec_sha_fc and sealed_pairs and m_cd):
                     has_gate5 = False
                 else:
                     # Verify every committed solver SHA-256 against actual file bytes on disk!
@@ -545,7 +647,7 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
                     else:
                         sec13_sha_fc = sha256_bytes(extract_audit_sections13(audit_text).encode("utf-8"))
                         sec5_sha_fc = sha256_bytes(extract_stage7_body(audit_text).encode("utf-8"))
-                        expected_cd = compute_closure_digest(test_pairs_fc, verified_pairs, spec_sha_fc, sec13_sha_fc, sec5_sha_fc)
+                        expected_cd = compute_closure_digest(test_pairs_fc, verified_pairs, spec_sha_fc, sec13_sha_fc, sec5_sha_fc, physics_sha=phys_sha_fc)
                         if m_cd.group(1) != expected_cd:
                             has_gate5 = False
 
@@ -572,10 +674,10 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
         stage, label = "audited", "Audited (Sealed Stage 5-6)"
     elif has_audit:
         stage, label = "audit_unsealed", "Unsealed Audit ⚠️ (No Local Seal)"
-    elif has_spec and (has_local_lock or has_spec_lock):
-        stage, label = "locked", "Tests Locked (Stage 3b-4)"
-    elif has_design:
-        stage, label = "designed", "Designed (Stage 2)"
+    elif (has_spec or has_physics_yaml) and (has_local_lock or has_spec_lock):
+        stage, label = "locked", "Tests Locked (physics.yaml ✓)" if has_physics_yaml else "Tests Locked (Stage 3b-4)"
+    elif has_design or has_physics_yaml:
+        stage, label = "designed", "Spec Drafted (physics.yaml)" if (has_physics_yaml and not has_design) else "Designed (Stage 2)"
     else:
         stage, label = "empty", "Empty (New)"
 
@@ -588,6 +690,7 @@ def task_progress(project: pathlib.Path, slug: str, active_task: str) -> dict[st
         "files": {
             "design": has_design,
             "spec": has_spec,
+            "physics_yaml": has_physics_yaml,
             "lock": has_local_lock or has_spec_lock,
             "lock_status": lock_status if lock_status != "missing" else (f"spec_{spec_lock_status}" if spec_lock_status in ("ok", "mismatch") else "missing"),
             "audit": has_audit,
@@ -663,16 +766,20 @@ def cmd_init(args: argparse.Namespace) -> int:
                 if stale.exists():
                     stale.unlink()
         active = args.task
+    profile = "strict" if getattr(args, "strict", False) else str(getattr(args, "profile", "default") or "default")
+    quiet_focus = bool(getattr(args, "quiet_focus", False))
     cfg.update({
         "version": VERSION,
         "initialized": True,
+        "profile": profile,
+        "quiet_focus": quiet_focus,
         "language": args.lang,
         "experience": args.level,
         "mode": args.mode,
         "active_task": active,
     })
     save_paper_config(project, cfg)
-    block = guardrail_block(args.lang, args.mode)
+    block = guardrail_block(args.lang, args.mode, profile=profile, quiet_focus=quiet_focus)
     all_clients = bool(getattr(args, "all_clients", False))
     guardrails: dict[str, str] = {}
     for name in GUARDRAIL_FILES:
@@ -758,11 +865,53 @@ def cmd_task(args: argparse.Namespace) -> int:
 
 
 
+def _physics_spec_allows_float32(project: pathlib.Path, solver_rels: list[str] | None = None, slug: str = "") -> bool:
+    """Return True if an applicable project or task physics.yaml explicitly declares numerics.allow_float32: true."""
+    ps = _load_physics_spec_module()
+    rel_set = {pathlib.PurePosixPath(r).as_posix() for r in (solver_rels or [])}
+    candidates: list[tuple[pathlib.Path, bool]] = []
+    if slug:
+        for nm in ("physics.yaml", "physics.yml"):
+            p = project / "physgate" / slug / nm
+            if p.is_file():
+                candidates.append((p, False))
+    for nm in ("physics.yaml", "physics.yml"):
+        p = project / nm
+        if p.is_file():
+            candidates.append((p, False))
+    tasks_root = project / "physgate"
+    if tasks_root.is_dir() and rel_set:
+        for d in sorted(p for p in tasks_root.iterdir() if p.is_dir() and KEBAB_RE.match(p.name)):
+            if d.name == slug:
+                continue
+            for nm in ("physics.yaml", "physics.yml"):
+                p = d / nm
+                if p.is_file():
+                    candidates.append((p, True))
+    for cand, require_target_match in candidates:
+        try:
+            data = ps.load_physics_spec(cand)
+        except Exception:
+            continue
+        numerics = data.get("numerics")
+        if not isinstance(numerics, dict) or numerics.get("allow_float32") is not True:
+            continue
+        if require_target_match:
+            target = data.get("target") if isinstance(data.get("target"), dict) else {}
+            sf = str(target.get("solver_file") or "").strip()
+            if sf and pathlib.PurePosixPath(sf).as_posix() in rel_set:
+                return True
+        else:
+            return True
+    return False
+
+
 def cmd_audit_solver(args: argparse.Namespace) -> int:
-    """Mechanically scan Python physics solver files for numerical safety traps (RNG, float32, cancellation, bare solve_ivp, bare fftfreq)."""
+    """Mechanically scan physics solver files for numerical safety traps (RNG, float32 unless waived, cancellation, bare solve_ivp, bare fftfreq)."""
     project = pathlib.Path(args.project).resolve()
     all_v: list[str] = []
     checked: list[str] = []
+    resolved_solvers: list[tuple[pathlib.Path, str]] = []
     for raw in args.solver_files:
         try:
             src, rel = check_safe_regular_file(project, raw)
@@ -770,9 +919,17 @@ def cmd_audit_solver(args: argparse.Namespace) -> int:
             print(json.dumps({"status": "error", "message": str(exc)}))
             return 1
         checked.append(rel)
-        all_v.extend(audit_solver_safety(src))
+        resolved_solvers.append((src, rel))
+    allow_f32 = bool(getattr(args, "allow_float32", False)) or _physics_spec_allows_float32(project, checked)
+    for src, _ in resolved_solvers:
+        all_v.extend(audit_solver_safety(src, allow_float32=allow_f32))
     ok = not all_v
-    print(json.dumps({"status": "ok" if ok else "violation", "files_checked": checked, "violations": all_v}, indent=2))
+    print(json.dumps({
+        "status": "ok" if ok else "violation",
+        "files_checked": checked,
+        "allow_float32": allow_f32,
+        "violations": all_v,
+    }, indent=2))
     return 0 if ok else 1
 
 
@@ -801,22 +958,97 @@ def cmd_audit_tolerances(args: argparse.Namespace) -> int:
 
 def cmd_lock(args: argparse.Namespace) -> int:
     project = pathlib.Path(args.project).resolve()
+    compiled_backups: list[tuple[pathlib.Path, bytes | None, list[pathlib.Path]]] = []
+    compiled_specs: list[dict[str, str]] = []
+    spec_target_solvers: list[str] = []
+
+    def _rollback_compiled() -> None:
+        for out_p, prev_bytes, created_dirs in reversed(compiled_backups):
+            try:
+                if prev_bytes is None:
+                    out_p.unlink(missing_ok=True)
+                else:
+                    out_p.write_bytes(prev_bytes)
+                for d in reversed(created_dirs):
+                    if d.is_dir() and not any(d.iterdir()):
+                        d.rmdir()
+            except OSError:
+                pass
+
     try:
         resolved_files: list[tuple[pathlib.Path, str]] = []
         seen_rels: set[str] = set()
+        yaml_inputs = [raw for raw in args.test_files if pathlib.Path(raw).suffix.lower() in (".yaml", ".yml")]
+        if len(yaml_inputs) > 1 and getattr(args, "out", ""):
+            print(json.dumps({"status": "error", "message": "Cannot use --out with multiple YAML spec inputs"}))
+            return 1
+        ps = _load_physics_spec_module() if yaml_inputs else None
         for raw in args.test_files:
             src, rel = check_safe_regular_file(project, raw)
-            if rel not in seen_rels:
-                seen_rels.add(rel)
-                resolved_files.append((src, rel))
-            # Auto-lock sibling conftest.py if present next to a locked test file.
-            sibling_conftest = src.parent / "conftest.py"
-            if sibling_conftest.is_file():
-                c_src, c_rel = check_safe_regular_file(project, str(sibling_conftest))
-                if c_rel not in seen_rels:
-                    seen_rels.add(c_rel)
-                    resolved_files.append((c_src, c_rel))
+            if src.suffix.lower() in (".yaml", ".yml"):
+                assert ps is not None
+                spec_data = ps.load_physics_spec(src)
+                spec_errs = ps.validate_physics_spec(spec_data)
+                if spec_errs:
+                    _rollback_compiled()
+                    print(json.dumps({"status": "error", "file": rel, "errors": spec_errs}, indent=2))
+                    return 1
+                compiled_code = ps.compile_physics_spec(spec_data)
+                out_opt = str(getattr(args, "out", "") or "").strip()
+                if out_opt:
+                    out_raw = pathlib.Path(out_opt)
+                else:
+                    spec_parts = pathlib.PurePosixPath(rel).parts
+                    if len(spec_parts) >= 3 and spec_parts[0] == "physgate" and KEBAB_RE.match(spec_parts[1]):
+                        out_raw = pathlib.Path("physgate") / spec_parts[1] / "tests" / "test_physics.py"
+                    elif args.task:
+                        out_raw = pathlib.Path("physgate") / args.task / "tests" / "test_physics.py"
+                    else:
+                        out_raw = pathlib.Path("tests") / "test_physics.py"
+                out_p = (project / out_raw).resolve() if not out_raw.is_absolute() else out_raw.resolve()
+                if not out_p.is_relative_to(project.resolve()) or out_p.is_symlink():
+                    _rollback_compiled()
+                    print(json.dumps({"status": "error", "message": f"Refusing compiled output outside project or symlink: {out_raw}"}))
+                    return 1
+                prev_bytes = out_p.read_bytes() if out_p.is_file() else None
+                created_dirs: list[pathlib.Path] = []
+                cur_d = out_p.parent
+                while cur_d != project.resolve() and not cur_d.exists():
+                    created_dirs.append(cur_d)
+                    cur_d = cur_d.parent
+                created_dirs.reverse()
+                atomic_write_text(out_p, compiled_code)
+                compiled_backups.append((out_p, prev_bytes, created_dirs))
+                out_rel = out_p.relative_to(project.resolve()).as_posix()
+                compiled_specs.append({"spec": rel, "spec_sha256": sha256_file(src), "output": out_rel})
+                t_solver = str((spec_data.get("target") or {}).get("solver_file") or "").strip()
+                if t_solver:
+                    spec_target_solvers.append(t_solver)
+                if out_rel not in seen_rels:
+                    seen_rels.add(out_rel)
+                    resolved_files.append((out_p, out_rel))
+                sibling_conftest = out_p.parent / "conftest.py"
+                if sibling_conftest.is_file():
+                    c_src, c_rel = check_safe_regular_file(project, str(sibling_conftest))
+                    if c_rel not in seen_rels:
+                        seen_rels.add(c_rel)
+                        resolved_files.append((c_src, c_rel))
+                if rel not in seen_rels:
+                    seen_rels.add(rel)
+                    resolved_files.append((src, rel))
+            else:
+                if rel not in seen_rels:
+                    seen_rels.add(rel)
+                    resolved_files.append((src, rel))
+                # Auto-lock sibling conftest.py if present next to a locked test file.
+                sibling_conftest = src.parent / "conftest.py"
+                if sibling_conftest.is_file():
+                    c_src, c_rel = check_safe_regular_file(project, str(sibling_conftest))
+                    if c_rel not in seen_rels:
+                        seen_rels.add(c_rel)
+                        resolved_files.append((c_src, c_rel))
     except Exception as exc:
+        _rollback_compiled()
         print(json.dumps({"status": "error", "message": str(exc)}))
         return 1
 
@@ -833,6 +1065,7 @@ def cmd_lock(args: argparse.Namespace) -> int:
                 has_pde_tier = True
     if has_pde_tier and getattr(args, "allow_single_grid_pde", False):
         if not _require_human_tty("lock --allow-single-grid-pde"):
+            _rollback_compiled()
             return 1
         _log_bypass_override(project, "lock", "--allow-single-grid-pde", ",".join(rel for _, rel in resolved_files))
     elif has_pde_tier:
@@ -841,6 +1074,7 @@ def cmd_lock(args: argparse.Namespace) -> int:
                 "pde-tier suite missing AST-verified multi-grid observed order-of-accuracy check (log(e1 / e2) ratio assigned and asserted inside def test_*; comments and unused logs are ignored; pass --allow-single-grid-pde only for non-mesh checks)"
             )
     if tol_violations:
+        _rollback_compiled()
         print(json.dumps({
             "status": "error",
             "message": "Tolerance policy violation in test suite before locking (see TOLERANCE_TIER_CEILINGS)",
@@ -848,21 +1082,32 @@ def cmd_lock(args: argparse.Namespace) -> int:
         }, indent=2))
         return 1
 
-    # Mandatory Stage 3b interlock: verify declared solver file does not yet contain real implementation before locking tests
-    # (unless --allow-existing-solver is explicitly passed for brownfield code, which is logged to audit_overrides.jsonl and blocked by the Claude runtime hook).
+    # Mandatory Stage 3b interlock: verify declared solver file does not yet contain real implementation before locking tests.
+    # For brownfield codebases, pass --baseline (logged cleanly as baseline in lock_provenance.json, not as a security override).
+    # Legacy --allow-existing-solver remains TTY-gated and logged to audit_overrides.jsonl.
     declared_solvers = list(args.solver_absent or [])
+    is_baseline = bool(getattr(args, "baseline", False))
     allow_existing = bool(getattr(args, "allow_existing_solver", False))
-    if not declared_solvers:
+    if not declared_solvers and not is_baseline and not allow_existing and spec_target_solvers:
+        declared_solvers = list(dict.fromkeys(spec_target_solvers))
+    lock_mode = "greenfield"
+    if is_baseline:
+        lock_mode = "baseline"
+        declared_solvers = []
+    elif not declared_solvers:
         if allow_existing:
             if not _require_human_tty("lock --allow-existing-solver"):
+                _rollback_compiled()
                 return 1
             _log_bypass_override(project, "lock", "--allow-existing-solver", ",".join(rel for _, rel in resolved_files))
+            lock_mode = "override_existing_solver"
         else:
+            _rollback_compiled()
             print(json.dumps({
                 "status": "error",
                 "message": (
                     "Stage 3b Iron Rule: 'gate.py lock' requires --solver-absent <solver_path> to prove tests are locked BEFORE solver code exists "
-                    "(for brownfield codebases, pass --allow-existing-solver, which is logged to .physgate_local/audit_overrides.jsonl)."
+                    "(for existing brownfield codebases, pass --baseline; legacy --allow-existing-solver requires a human TTY)."
                 ),
             }, indent=2))
             return 1
@@ -879,9 +1124,13 @@ def cmd_lock(args: argparse.Namespace) -> int:
                 has_code = any(ln.strip() for ln in stripped_code.splitlines())
                 is_stub_only = False
             if has_code and not is_stub_only:
+                _rollback_compiled()
                 print(json.dumps({
                     "status": "error",
-                    "message": f"Stage 3b interlock failed: solver '{raw_solver}' already contains implementation before tests were locked",
+                    "message": (
+                        f"Stage 3b interlock failed: solver '{raw_solver}' already contains implementation before tests were locked "
+                        "(pass --baseline to lock a brownfield baseline cleanly)."
+                    ),
                 }))
                 return 1
 
@@ -889,11 +1138,13 @@ def cmd_lock(args: argparse.Namespace) -> int:
     primary_rel = resolved_files[0][1]
     slug, err = resolve_task_slug(project, args.task, test_rel=primary_rel, for_verify=False)
     if err:
+        _rollback_compiled()
         print(json.dumps({"status": "error", "message": err}))
         return 1
     for _, rel in resolved_files[1:]:
         _, err_extra = resolve_task_slug(project, slug, test_rel=rel, for_verify=False)
         if err_extra:
+            _rollback_compiled()
             print(json.dumps({"status": "error", "message": err_extra}))
             return 1
 
@@ -907,29 +1158,35 @@ def cmd_lock(args: argparse.Namespace) -> int:
     lockfile = lockfile_for(project, slug)
     atomic_write_text(lockfile, "\n".join(lines) + "\n")
     prov_path = lockfile.with_name("lock_provenance.json")
-    atomic_write_text(
-        prov_path,
-        json.dumps(
-            {
-                "sha256": entries[0]["sha256"],
-                "files": entries,
-                "solver_absent_checked": bool(declared_solvers),
-                "solvers_verified_absent": declared_solvers,
-            },
-            indent=2,
-        ) + "\n",
-    )
+    prov_data: dict[str, object] = {
+        "sha256": entries[0]["sha256"],
+        "files": entries,
+        "lock_mode": lock_mode,
+        "brownfield_baseline": is_baseline,
+        "solver_absent_checked": bool(declared_solvers),
+        "solvers_verified_absent": declared_solvers,
+    }
+    if compiled_specs:
+        prov_data["compiled_from"] = compiled_specs[0]["spec"] if len(compiled_specs) == 1 else [c["spec"] for c in compiled_specs]
+        prov_data["compiled_specs"] = compiled_specs
+    atomic_write_text(prov_path, json.dumps(prov_data, indent=2) + "\n")
     lock_rel = lockfile.relative_to(project).as_posix()
-    print(json.dumps({
+    out_payload: dict[str, object] = {
         "status": "locked",
         "task": slug or None,
+        "lock_mode": lock_mode,
+        "brownfield_baseline": is_baseline,
         "file": entries[0]["file"],
         "sha256": entries[0]["sha256"],
         "files": entries,
         "lockfile": lock_rel,
         "solver_absent_checked": bool(declared_solvers),
         "solvers_verified_absent": declared_solvers,
-    }, indent=2))
+    }
+    if compiled_specs:
+        out_payload["compiled_from"] = compiled_specs[0]["spec"]
+        out_payload["spec_sha256"] = compiled_specs[0]["spec_sha256"]
+    print(json.dumps(out_payload, indent=2))
     return 0
 
 
@@ -969,7 +1226,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
                     if st != "ok":
                         any_bad = True
                     results.append({"task": d.name, "status": st, "audit_seal": aseal, "solver_seal": sseal, "files": entries})
-                elif (d / "SPEC.md").is_file() or any((d / "tests").glob("test_*.py")):
+                elif (d / "SPEC.md").is_file() or (d / "physics.yaml").is_file() or (d / "physics.yml").is_file() or any((d / "tests").glob("test_*.py")):
                     any_bad = True
                     results.append({"task": d.name, "status": "missing", "audit_seal": aseal, "solver_seal": sseal, "files": []})
         root_lf = lockfile_for(project, "")
@@ -1149,16 +1406,30 @@ def cmd_cross_check(args: argparse.Namespace) -> int:
             return 1
 
     try:
-        main_data = _load_numeric_dataset(_safe_cc_file(args.main))
-        ref_data = _load_numeric_dataset(_safe_cc_file(args.ref))
-        oracle_data = _load_numeric_dataset(_safe_cc_file(args.oracle)) if args.oracle else None
+        main_p = _safe_cc_file(args.main)
+        ref_p = _safe_cc_file(args.ref)
+        oracle_p = _safe_cc_file(args.oracle) if args.oracle else None
+        main_sha = sha256_file(main_p)
+        ref_sha = sha256_file(ref_p)
+        oracle_sha = sha256_file(oracle_p) if oracle_p is not None else ""
+        if main_p == ref_p or main_sha == ref_sha:
+            raise ValueError("Refusing self-comparison: --main and --ref resolve to identical file or SHA-256 digest")
+        if oracle_p is not None and (main_p == oracle_p or main_sha == oracle_sha):
+            raise ValueError("Refusing self-comparison: --main and --oracle resolve to identical file or SHA-256 digest")
+        if oracle_p is not None and (ref_p == oracle_p or ref_sha == oracle_sha):
+            raise ValueError("Refusing self-comparison: --ref and --oracle resolve to identical file or SHA-256 digest")
+        main_data = _load_numeric_dataset(main_p)
+        ref_data = _load_numeric_dataset(ref_p)
+        oracle_data = _load_numeric_dataset(oracle_p) if oracle_p is not None else None
     except Exception as exc:
         print(json.dumps({"status": "error", "verdict": "FAIL", "message": str(exc)}, indent=2))
         return 1
 
+    slug_cc, _ = resolve_task_slug(project, getattr(args, "task", "") or "", for_verify=True)
     pair = _compare_numeric_maps(main_data, ref_data, args.rtol, args.atol)
     result: dict[str, object] = {
         "status": "checked",
+        "task": slug_cc or None,
         "tier": args.tier or None,
         "rtol": args.rtol,
         "atol": args.atol,
@@ -1181,9 +1452,13 @@ def cmd_cross_check(args: argparse.Namespace) -> int:
     with cc_log.open("a", encoding="utf-8") as f:
         f.write(json.dumps({
             "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "task": slug_cc or None,
             "tier": args.tier,
             "verdict": verdict,
             "has_oracle": oracle_data is not None,
+            "main_sha256": main_sha,
+            "ref_sha256": ref_sha,
+            "oracle_sha256": oracle_sha or None,
         }) + "\n")
     print(json.dumps(result, indent=2))
     # Exit 0 ONLY on oracle-verified PASS; exit 2 on AGREE_NO_ORACLE (unverified agreement must not look like exit-0 PASS); exit 1 on FAIL!
@@ -1263,7 +1538,12 @@ def cmd_audit_seal(args: argparse.Namespace) -> int:
         ok = digest == expected
         print(json.dumps({"status": "ok" if ok else "tampered", "task": slug or None, "file": rel, "expected": expected, "actual": digest}, indent=2))
         return 0 if ok else 1
-    rc, payload = _write_or_verify_audit_seal(project, slug, rel, digest, args.force_override_reason or "")
+    override_reason = (args.force_override_reason or "").strip()
+    if override_reason:
+        if not _require_human_tty("audit-seal --force-override-reason"):
+            return 1
+        _log_bypass_override(project, "audit-seal", "--force-override-reason", rel)
+    rc, payload = _write_or_verify_audit_seal(project, slug, rel, digest, override_reason)
     print(json.dumps(payload, indent=2))
     return rc
 
@@ -1408,7 +1688,7 @@ def _run_single_mutant(
         return "timeout", -1, diff_text, f"pytest timed out after {timeout}s"
 
     combined = (r.stdout + "\n" + r.stderr).strip()
-    assertion_re = re.compile(r"^E\s+(?:AssertionError\b|assert\s|Failed:\s+DID NOT RAISE)", re.MULTILINE)
+    assertion_re = re.compile(r"^E\s+(?:AssertionError\b|assert\s|Failed:)", re.MULTILINE)
     # Positive kill whitelist: a mutant is 'killed' ONLY if pytest failed with a test-originated AssertionError or DID NOT RAISE
     # (any solver-raised RuntimeError/ValueError/ZeroDivisionError/AssertionError/etc. is classified 'invalid_crash'!).
     solver_norm = pathlib.PurePosixPath(solver_rel).as_posix()
@@ -1708,19 +1988,8 @@ def cmd_audit_import(args: argparse.Namespace) -> int:
         except SyntaxError as exc:
             print(json.dumps({"status": "error", "message": f"Staged exam '{exam_rel}' has SyntaxError: {exc}"}))
             return 1
-        ex_test_fns = [n for n in ast.walk(ex_tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
-        real_exam_asserts = 0
-        for fn_n in ex_test_fns:
-            for sub in ast.walk(fn_n):
-                if isinstance(sub, ast.Assert):
-                    # Require at least one runtime symbol/call/attribute in the assertion (rejects 'assert True' AND constant 'assert 1 == 1'!)
-                    if any(isinstance(x, (ast.Name, ast.Call, ast.Attribute, ast.Subscript)) for x in ast.walk(sub.test)):
-                        real_exam_asserts += 1
-                elif isinstance(sub, ast.Call):
-                    f_attr = sub.func.attr if isinstance(sub.func, ast.Attribute) else (sub.func.id if isinstance(sub.func, ast.Name) else "")
-                    if f_attr in {"raises", "assert_allclose", "assert_almost_equal", "assert_array_almost_equal"}:
-                        real_exam_asserts += 1
-        if not ex_test_fns or real_exam_asserts < 1:
+        n_ex_fns, real_exam_asserts = count_real_test_assertions(ex_tree)
+        if n_ex_fns < 1 or real_exam_asserts < 1:
             print(json.dumps({
                 "status": "error",
                 "message": f"Staged exam '{exam_rel}' rejected: must contain >= 1 test_* function with runtime-symbol assertions (tautological 'assert True' / 'assert 1 == 1' exams refused).",
@@ -1761,10 +2030,12 @@ def cmd_audit_import(args: argparse.Namespace) -> int:
 
     # Run static solver safety scan on staged Python solver(s)
     solver_safety_violations: list[str] = []
-    for s_rel in sorted({str(vk["solver"]) for vk in verified_kills}):
+    staged_solvers = sorted({str(vk["solver"]) for vk in verified_kills})
+    allow_f32_imp = _physics_spec_allows_float32(project, staged_solvers, slug=slug)
+    for s_rel in staged_solvers:
         sp = (stage_dir / s_rel).resolve()
         if sp.is_file() and sp.suffix.lower() == ".py":
-            solver_safety_violations.extend(audit_solver_safety(sp))
+            solver_safety_violations.extend(audit_solver_safety(sp, allow_float32=allow_f32_imp))
     if solver_safety_violations:
         print(json.dumps({
             "status": "error",
@@ -1783,7 +2054,11 @@ def cmd_audit_import(args: argparse.Namespace) -> int:
                 if not ln.strip():
                     continue
                 try:
-                    cc_verdicts.append(str(json.loads(ln).get("verdict") or ""))
+                    rec_cc = json.loads(ln)
+                    rec_task = rec_cc.get("task")
+                    if slug and rec_task and rec_task != slug:
+                        continue
+                    cc_verdicts.append(str(rec_cc.get("verdict") or ""))
                 except Exception:
                     continue
         if "PASS" not in cc_verdicts:
@@ -1797,20 +2072,25 @@ def cmd_audit_import(args: argparse.Namespace) -> int:
     digest = sha256_bytes(sec13.encode("utf-8"))
 
     seal = audit_seal_path(project, slug)
+    override_reason_imp = (args.force_override_reason or "").strip()
     if seal.is_file():
         prev_digest = seal.read_text(encoding="utf-8").strip().split()[0]
-        if prev_digest != digest and not (args.force_override_reason or "").strip():
-            print(json.dumps({
-                "status": "error",
-                "task": slug or None,
-                "message": "Audit seal is write-once and already exists with a different digest. Refusing silent overwrite; pass --force-override-reason '<reason>' to log an audited re-seal.",
-                "existing_sha256": prev_digest,
-                "candidate_sha256": digest,
-            }, indent=2))
-            return 1
+        if prev_digest != digest:
+            if not override_reason_imp:
+                print(json.dumps({
+                    "status": "error",
+                    "task": slug or None,
+                    "message": "Audit seal is write-once and already exists with a different digest. Refusing silent overwrite; pass --force-override-reason '<reason>' to log an audited re-seal.",
+                    "existing_sha256": prev_digest,
+                    "candidate_sha256": digest,
+                }, indent=2))
+                return 1
+            if not _require_human_tty("audit-import --force-override-reason"):
+                return 1
+            _log_bypass_override(project, "audit-import", "--force-override-reason", rel)
 
     atomic_write_text(dest, text)
-    rc, payload = _write_or_verify_audit_seal(project, slug, rel, digest, args.force_override_reason or "")
+    rc, payload = _write_or_verify_audit_seal(project, slug, rel, digest, override_reason_imp)
     payload["imported_from"] = str(src)
     payload["killed_mutants"] = killed_mutants
     payload["distinct_locations"] = len(distinct_locations)
@@ -1910,7 +2190,11 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
         for ln in cc_log.read_text(encoding="utf-8").splitlines():
             if ln.strip():
                 try:
-                    cc_verdicts.append(str(json.loads(ln).get("verdict") or ""))
+                    rec_cc = json.loads(ln)
+                    rec_task = rec_cc.get("task")
+                    if slug and rec_task and rec_task != slug:
+                        continue
+                    cc_verdicts.append(str(rec_cc.get("verdict") or ""))
                 except Exception:
                     continue
     has_oracle_pass = "PASS" in cc_verdicts
@@ -1955,6 +2239,12 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
     test_pairs_all = [(str(e["file"]), str(e["actual"])) for e in l_entries if e.get("actual")]
     spec_p_close = (project / "physgate" / slug / "SPEC.md") if slug else (project / "SPEC.md")
     spec_sha_close = sha256_file(spec_p_close) if spec_p_close.is_file() else ""
+    physics_p_close = _find_physics_yaml(project, slug)
+    physics_rel_close = ""
+    physics_sha_close = ""
+    if physics_p_close is not None:
+        p_src, physics_rel_close = check_safe_regular_file(project, str(physics_p_close))
+        physics_sha_close = sha256_file(p_src)
     sec5_sha = sha256_bytes(extract_stage7_body(text).encode("utf-8"))
     closure_digest = compute_closure_digest(
         test_pairs_all,
@@ -1962,11 +2252,14 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
         spec_sha_close,
         actual_seal,
         sec5_sha,
+        physics_sha=physics_sha_close,
     )
     solver_tag = ", ".join(f"`{d['file']}` ({d['sha256']})" for d in solver_digests)
+    physics_line = f"- **Physics-Spec**: `{physics_rel_close}` ({physics_sha_close})\n" if physics_sha_close else ""
     updated = (
         text.rstrip()
         + f"\n- **Sealed-Solvers**: {solver_tag}\n"
+        + physics_line
         + f"- **Human-Confirmed: YES** *(Challenge: {expected_token}; Closure-Digest: {closure_digest})*\n"
     )
     atomic_write_text(report_path, updated)
@@ -1976,7 +2269,7 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
         ch_path.unlink(missing_ok=True)
     except OSError:
         pass
-    print(json.dumps({
+    out_close: dict[str, object] = {
         "status": "closed",
         "task": slug or None,
         "file": rel,
@@ -1984,7 +2277,10 @@ def cmd_close_gate5(args: argparse.Namespace) -> int:
         "closure_digest": closure_digest,
         "sec5_sha256": sec5_sha,
         "sealed_solvers": solver_digests,
-    }, indent=2))
+    }
+    if physics_sha_close:
+        out_close["physics_spec"] = {"file": physics_rel_close, "sha256": physics_sha_close}
+    print(json.dumps(out_close, indent=2))
     return 0
 
 
@@ -2115,50 +2411,48 @@ def cmd_guide(args: argparse.Namespace) -> int:
     if args.lang == "zh":
         print(
             "====================================================================\n"
-            " PhysGate 1 屏速查指南（5 命令 · 5 组确认门 / 6 次暂停确认）\n"
+            " PhysGate 1 屏速查指南（默认 3 步 physics.yaml · --strict 7 阶段审计）\n"
             "====================================================================\n"
-            "1. 论文目录与任务隔离：\n"
-            "   - 你的物理求解代码留在 src/，数据留在 data/（绝不改动原目录结构）。\n"
-            "   - 每个独立小任务存放在 physgate/<task>/（DESIGN.md / SPEC.md / tests/ / AUDIT_REPORT.md）。\n"
-            "   - .physgate_local/ 仅存本机 SHA-256 锁、考官收据与你的私密 holdout/（自动 gitignore）。\n"
-            "2. 核心 5 命令闭环：\n"
-            "   - /physgate-init   初始化论文专注护栏、语言与保密模式，管理独立小任务\n"
-            "   - /physgate-design [GATE 1 & 2]  零代码物理问答，定死单位、边界与近似 -> DESIGN.md\n"
-            "   - /physgate-build  [GATE 3a/3b]  先写并逐行审完 tests/test_physics.py，SHA-256 锁死后再写求解器\n"
-            "   - /physgate-audit  [GATE 4 & 5]  独立空白考官实跑变异体 + 人工逐行读代码公式才结项\n"
-            "   - /physgate-packs  调用领域校验包，或手动将验证过的陷阱沉淀为可复用 .pack.md\n"
-            "3. 常用终端快捷命令（直接运行 ./physgate <subcommand>）：\n"
-            "   - ./physgate status                 查看当前论文所有小任务的实时进度与锁状态\n"
-            "   - ./physgate test                   先校 SPEC/SHA-256 锁，再跑物理测试\n"
-            "   - ./physgate audit-tolerances <py>  AST 扫描容差档位 (# physgate-tier:) 与原始 abs/norm\n"
-            "   - ./physgate verify --all           全任务一次性校验测试锁、审计封条与求解器封条\n"
+            "1. 默认 3 步日常工作流（physics.yaml 单一事实源）：\n"
+            "   - ./physgate spec-init                   生成带 $schema 的 physics.yaml 物理契约\n"
+            "   - ./physgate lock physics.yaml           原子校验 + 编译 tests/test_physics.py + SHA-256 锁死\n"
+            "     (已有旧代码仓库加 --baseline 温和建立基线，不触发安全覆写日志)\n"
+            "   - ./physgate test --canary src/solver.py 校验锁 -> 跑测试 -> 注入 NaN 金丝雀防假绿\n"
+            "   - ./physgate audit-solver src/solver.py  静态扫描数值陷阱（自动读取 numerics.allow_float32）\n"
+            "2. 发表级严格模式（./physgate init --profile strict）：\n"
+            "   - /physgate-init   初始化语言、模式与可选 --quiet-focus 专注护栏，管理独立任务\n"
+            "   - /physgate-design 1-2 轮物理访谈，定死单位、坐标符号与边界 -> physics.yaml / DESIGN.md\n"
+            "   - /physgate-build  锁死物理测试后再写求解器，严禁边改求解器边改测试\n"
+            "   - /physgate-audit  独立空白考官实跑变异体 + 人工逐行读代码公式 -> GATE 5 结项\n"
+            "   - /physgate-packs  调用领域校验包，或将验证过的陷阱沉淀为可复用 .pack.md\n"
+            "3. 常用终端快捷命令：\n"
+            "   - ./physgate status / verify --all / demo / doctor\n"
             "4. 两条铁律：\n"
             "   - 写求解器期间严禁修改锁死测试；私密留底算例放 .physgate_local/holdout/（仅由你亲自运行）。\n"
-            "   - 结项前由你亲自查看 gate5_challenge.txt（或运行 --interactive），切勿跳过 GATE 5。"
+            "   - 严格模式结项前由你亲自查看 gate5_challenge.txt（或运行 --interactive），切勿跳过 GATE 5。"
         )
     else:
         print(
             "====================================================================\n"
-            " PhysGate 1-Screen Quick-Start Guide (5 Commands · 5 Gates / 6 Pauses)\n"
+            " PhysGate 1-Screen Quick-Start Guide (3-Step physics.yaml · --strict)\n"
             "====================================================================\n"
-            "1. Workspace & Per-Task Isolation:\n"
-            "   - Keep your solver in src/ and datasets in data/ (existing layout untouched).\n"
-            "   - Each isolated small task lives in physgate/<task>/ (DESIGN.md, SPEC.md, tests/, AUDIT_REPORT.md).\n"
-            "   - .physgate_local/ stores local SHA-256 locks, receipts, and private holdout/ tests (gitignored).\n"
-            "2. Core 5-Command Loop:\n"
-            "   - /physgate-init   Set quiet-focus guardrails, language, open/confidential default, and task panel\n"
-            "   - /physgate-design [GATE 1 & 2]  Zero-code physics interview (units, BCs, approximations) -> DESIGN.md\n"
-            "   - /physgate-build  [GATE 3a/3b]  Write & audit tests/test_physics.py, lock SHA-256 BEFORE coding\n"
-            "   - /physgate-audit  [GATE 4 & 5]  Decoupled Blank Examiner + live mutants + human code-reading closure\n"
-            "   - /physgate-packs  Run domain packs or manually distill verified pitfalls into portable .pack.md\n"
-            "3. Everyday CLI Shortcuts (run ./physgate <subcommand>):\n"
-            "   - ./physgate status                 Live table of every task's stage, lock, and Gate 5 state\n"
-            "   - ./physgate test                   Verify SPEC/SHA-256 lock first, then run pytest\n"
-            "   - ./physgate audit-tolerances <py>  AST-check # physgate-tier:, tolerances, and abs/norm bounds\n"
-            "   - ./physgate verify --all           Verify test locks, audit seals, and sealed solvers across tasks\n"
+            "1. Default 3-Step Daily Workflow (`physics.yaml` Single Source of Truth):\n"
+            "   - ./physgate spec-init                   Create a schema-backed physics.yaml contract\n"
+            "   - ./physgate lock physics.yaml           Atomically validate + compile tests/test_physics.py + SHA-256 lock\n"
+            "     (For existing brownfield repos, add --baseline to lock cleanly without override flags)\n"
+            "   - ./physgate test --canary src/solver.py Verify SHA-256 lock, run pytest, & kill NaN canary\n"
+            "   - ./physgate audit-solver src/solver.py  Static numerical-safety audit (honors numerics.allow_float32)\n"
+            "2. Publication Strict Profile (`./physgate init --profile strict`):\n"
+            "   - /physgate-init   Configure profile, language, mode, optional --quiet-focus, and tasks\n"
+            "   - /physgate-design 1-2 turn physics interview (units, signs, BCs) -> physics.yaml / DESIGN.md\n"
+            "   - /physgate-build  Lock physics tests BEFORE coding the solver; never relax locked tests\n"
+            "   - /physgate-audit  Decoupled Blank Examiner + live mutants + human code-reading Gate 5 closure\n"
+            "   - /physgate-packs  Apply domain packs or distill verified pitfalls into portable .pack.md\n"
+            "3. Everyday CLI Shortcuts:\n"
+            "   - ./physgate status / verify --all / demo / doctor\n"
             "4. Two Iron Rules:\n"
-            "   - Never edit locked tests during Stage 4; keep unseen edge cases in .physgate_local/holdout/.\n"
-            "   - Supply Gate 5 tokens out of band from gate5_challenge.txt (or run --interactive in a TTY)."
+            "   - Never edit locked tests while implementing solvers; keep unseen cases in .physgate_local/holdout/.\n"
+            "   - In strict mode, supply Gate 5 tokens out of band via gate5_challenge.txt or --interactive."
         )
     return 0
 
@@ -2174,18 +2468,36 @@ def cmd_status(args: argparse.Namespace) -> int:
     if tasks_root.is_dir():
         for d in sorted(p for p in tasks_root.iterdir() if p.is_dir() and KEBAB_RE.match(p.name)):
             items.append(task_progress(project, d.name, active))
+    root_spec = next((p for p in (project / "physics.yaml", project / "physics.yml") if p.is_file()), None)
+    root_lock_st, _ = verify_lockfile(project, lockfile_for(project, ""))
+    profile = str(cfg.get("profile") or "default")
     if args.json:
-        print(json.dumps({"project": str(project), "paper": cfg, "tasks": items}, indent=2, ensure_ascii=False))
+        print(json.dumps({
+            "project": str(project),
+            "profile": profile,
+            "physics_yaml": root_spec.name if root_spec else None,
+            "root_lock_status": root_lock_st,
+            "paper": cfg,
+            "tasks": items,
+        }, indent=2, ensure_ascii=False))
         return 0
     lines = [
         f"PhysGate v{VERSION} | Project: {project.name}",
-        f"Mode: {cfg.get('mode', 'open')} | Language: {cfg.get('language', 'en')} | Initialized: {bool(cfg.get('initialized'))}",
+        f"Profile: {profile} | Mode: {cfg.get('mode', 'open')} | Language: {cfg.get('language', 'en')} | Initialized: {bool(cfg.get('initialized'))}",
+    ]
+    if root_spec is not None:
+        lines.append(f"Spec: {root_spec.name} | Root Lock: {root_lock_st}")
+    lines.extend([
         "",
         "| Task | Active | Stage | Lock | Gate 5 |",
         "| :--- | :---: | :--- | :---: | :---: |",
-    ]
+    ])
     if not items:
-        lines.append("| (none) | — | Run `gate.py task new <slug>` | — | — |")
+        if root_spec is not None:
+            stage_msg = "Locked (`physics.yaml` ✓)" if root_lock_st == "ok" else "Run `physgate lock physics.yaml`"
+            lines.append(f"| `(standalone)` | * | {stage_msg} | `{root_lock_st}` | — |")
+        else:
+            lines.append("| (none) | — | Run `physgate spec-init` or `gate.py task new <slug>` | — | — |")
     else:
         for it in items:
             f = it["files"]
@@ -2261,20 +2573,34 @@ def cmd_test(args: argparse.Namespace) -> int:
 
 
 def _sabotage_python_solver_canary(source: str) -> str:
-    """Replace top-level function bodies with `return float('nan')` to detect stale-cache / no-op tests."""
+    """Replace top-level function bodies and class method bodies with `return float('nan')` to detect stale-cache / no-op tests."""
     tree = ast.parse(source)
     lines = source.splitlines(keepends=True)
     edits: list[tuple[int, int, str]] = []
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("__"):
-            if not node.body:
-                continue
-            start_ln = node.body[0].lineno - 1
-            end_ln = (node.end_lineno or node.body[-1].lineno)
-            indent = " " * (node.col_offset + 4)
-            edits.append((start_ln, end_ln, f"{indent}return float('nan')\n"))
+
+    def _collect(body: list[ast.stmt]) -> None:
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.name.startswith("__") and node.name.endswith("__") and node.name != "__call__":
+                    continue
+                if not node.body:
+                    continue
+                start_ln = node.body[0].lineno - 1
+                end_ln = node.end_lineno or node.body[-1].lineno
+                if node.body[0].lineno == node.lineno:
+                    prefix = lines[start_ln][: node.body[0].col_offset]
+                    edits.append((start_ln, end_ln, f"{prefix}return float('nan')\n"))
+                else:
+                    body_col = node.body[0].col_offset
+                    indent = " " * (body_col if body_col > node.col_offset else node.col_offset + 4)
+                    edits.append((start_ln, end_ln, f"{indent}return float('nan')\n"))
+            elif isinstance(node, ast.ClassDef):
+                _collect(node.body)
+
+    _collect(tree.body)
     if not edits:
         return "raise RuntimeError('PHYSGATE_CANARY_SABOTAGE')\n"
+    edits.sort(key=lambda item: item[0])
     for s_ln, e_ln, repl in reversed(edits):
         lines[s_ln:e_ln] = [repl]
     return "".join(lines)
@@ -2291,12 +2617,32 @@ def _run_canary_liveness_check(project: pathlib.Path, solver_raw: str, test_targ
     td = pathlib.Path(tempfile.mkdtemp(prefix="physgate_canary_"))
     try:
         work = td / "proj"
+        heavy_ignores = (
+            ".git", "__pycache__", ".pytest_cache", ".physgate_local",
+            ".venv", "venv", "node_modules", ".mypy_cache", ".ruff_cache",
+            ".tox", ".worktrees", "build", "dist", "data", "datasets",
+            "*.nc", "*.nc4", "*.h5", "*.hdf", "*.hdf5", "*.grib", "*.grib2",
+            "*.zarr", "*.parquet", "*.pt", "*.pth", "*.ckpt",
+        )
         shutil.copytree(
             project,
             work,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", ".physgate_local"),
+            ignore=shutil.ignore_patterns(*heavy_ignores),
+            symlinks=True,
         )
+        # Symlink read-only data directories without duplicating gigabytes of scientific datasets
+        for data_dir_name in ("data", "datasets"):
+            orig_data = project / data_dir_name
+            dst_data = work / data_dir_name
+            if orig_data.is_dir() and not dst_data.exists() and not solver_rel.startswith(f"{data_dir_name}/"):
+                try:
+                    os.symlink(orig_data, dst_data, target_is_directory=True)
+                except OSError:
+                    pass
         sab_path = work / solver_rel
+        sab_path.parent.mkdir(parents=True, exist_ok=True)
+        if sab_path.is_symlink():
+            sab_path.unlink()
         sab_path.write_text(_sabotage_python_solver_canary(solver_src.read_text(encoding="utf-8")), encoding="utf-8")
         rel_test = test_target.resolve().relative_to(project.resolve())
         c_out = td / "out"
@@ -3021,11 +3367,11 @@ def cmd_stage(args: argparse.Namespace) -> int:
         for raw in all_inputs:
             src, rel = check_safe_regular_file(project, raw)
             if args.role == "blind" and not (BLIND_ALLOWED_RE.search(rel) or rel in test_helpers):
-                raise PermissionError(f"Role violation: --for blind refuses '{rel}' (only SPEC.md, tests/test_*.py, tests/conftest.py, and --test-helper under tests/ allowed)")
+                raise PermissionError(f"Role violation: --for blind refuses '{rel}' (only SPEC.md, physics.yaml, tests/test_*.py, tests/conftest.py, and --test-helper under tests/ allowed)")
             if args.role == "examiner" and not examiner_allowed(rel, explicit_solvers, test_helpers):
                 raise PermissionError(
                     f"Role violation: --for examiner positive allowlist refuses '{rel}' "
-                    "(only SPEC.md, tests/test_*.py, tests/conftest.py, --test-helper, and declared --solver code allowed)"
+                    "(only SPEC.md, physics.yaml, tests/test_*.py, tests/conftest.py, --test-helper, and declared --solver code allowed)"
                 )
             dst = stage_dir / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -3371,36 +3717,73 @@ def cmd_demo(_args: argparse.Namespace) -> int:
             return r
 
         _step("1/7 Init isolated paper folder", ["init", "--lang", "en", "--level", "beginner", "--mode", "open", "--project", str(paper)])
-        _step("2/7 Create isolated task 'radiative-demo'", ["task", "new", "radiative-demo", "--project", str(paper)])
+        _step("2/7 Create isolated task 'radiative-demo' with physics.yaml", ["task", "new", "radiative-demo", "--project", str(paper)])
         tdir = paper / "physgate/radiative-demo"
-        (tdir / "DESIGN.md").write_text("# DESIGN.md\nSingle-layer radiative equilibrium $T_e = (S_0(1-\\alpha)/(4\\sigma))^{1/4}$.\n", encoding="utf-8")
-        (tdir / "tests/test_physics.py").write_text(
-            "import math\nfrom src.demo_solver import emission_temp\n\n"
-            "# physgate-tier: analytical\n"
-            "def test_pc01_earth_te():\n"
-            "    te = emission_temp(1361.0, 0.30)\n"
-            "    expected = (1361.0 * 0.70 / (4.0 * 5.670374419e-8)) ** 0.25\n"
-            "    assert math.isclose(te, expected, rel_tol=1e-12, abs_tol=1e-12)\n",
+        (tdir / "physics.yaml").write_text(
+            '# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json\n'
+            'schema_version: "1.0"\n'
+            'name: "radiative-demo"\n'
+            'domain: "atmosphere"\n'
+            'target:\n'
+            '  module: "src.demo_solver"\n'
+            '  solver_file: "src/demo_solver.py"\n'
+            'quantities:\n'
+            '  - name: "s0"\n'
+            '    units: "W/m^2"\n'
+            '    bounds: {strict_min: 0.0}\n'
+            '  - name: "alpha"\n'
+            '    units: "1"\n'
+            '    bounds: {min: 0.0, max: 1.0}\n'
+            'conventions:\n'
+            '  coordinate_system: "Global-mean planetary energy balance"\n'
+            '  sign_conventions: "Absorbed SW flux = s0*(1-alpha)/4; emitted LW = sigma*Te^4"\n'
+            'validity:\n'
+            '  boundary_rejects:\n'
+            '    - id: "VR-01"\n'
+            '      description: "Albedo alpha > 1 must raise ValueError"\n'
+            '      call: "emission_temp(1361.0, 1.5)"\n'
+            '      raises: "ValueError"\n'
+            'invariants:\n'
+            '  - id: "INV-01"\n'
+            '    kind: "monotonicity"\n'
+            '    description: "Higher albedo strictly lowers emission temperature"\n'
+            '    tier: "analytical"\n'
+            '    expr_low: "emission_temp(1361.0, 0.20)"\n'
+            '    expr_high: "emission_temp(1361.0, 0.40)"\n'
+            '    direction: "decreasing"\n'
+            'limits:\n'
+            '  - id: "LIM-01"\n'
+            '    kind: "analytical_limit"\n'
+            '    description: "Earth effective emission temperature matches (S0*(1-alpha)/(4*sigma))^(1/4)"\n'
+            '    tier: "analytical"\n'
+            '    expr: "emission_temp(1361.0, 0.30) - (1361.0 * 0.70 / (4.0 * 5.670374419e-8)) ** 0.25"\n'
+            '    max_abs: 1.0e-12\n'
+            'numerics:\n'
+            '  tolerance_tier: "analytical"\n',
             encoding="utf-8",
         )
-        r_lk = _step("3/7 AST-audit & SHA-256 lock tests BEFORE solver exists (--solver-absent)", ["lock", "physgate/radiative-demo/tests/test_physics.py", "--solver-absent", "src/demo_solver.py", "--project", str(paper)])
+        r_lk = _step("3/7 Validate, compile & SHA-256 lock physics.yaml BEFORE solver exists", ["lock", "physgate/radiative-demo/physics.yaml", "--project", str(paper)])
         t_sha = json.loads(r_lk.stdout)["sha256"]
-        (tdir / "SPEC.md").write_text(f"# SPEC.md\n- **Locked Test Suite**: `physgate/radiative-demo/tests/test_physics.py` | **SHA-256**: `{t_sha}`\n", encoding="utf-8")
         (paper / "src").mkdir()
         (paper / "src/demo_solver.py").write_text(
             "SIGMA = 5.670374419e-8\n"
             "def emission_temp(s0: float, alpha: float) -> float:\n"
+            "    if s0 <= 0.0 or not (0.0 <= alpha <= 1.0):\n"
+            "        raise ValueError('Invalid radiative parameters')\n"
             "    flux = s0 * (1.0 - alpha) / 4.0\n"
             "    return (flux / SIGMA) ** 0.25\n",
             encoding="utf-8",
         )
-        _step("4/7 Verify SHA-256 lock & run locked physics suite", ["test", "--project", str(paper)])
-        r_st = _step("5/7 Stage isolated Examiner directory", ["stage", "--for", "examiner", "--project", str(paper), "--solver", "src/demo_solver.py", "physgate/radiative-demo/SPEC.md", "physgate/radiative-demo/tests/test_physics.py"])
+        _step("4/7 Verify SHA-256 lock, run compiled suite + NaN canary & audit-solver", ["test", "--canary", "src/demo_solver.py", "--project", str(paper)])
+        _step("4b/7 Static numerical safety audit", ["audit-solver", "src/demo_solver.py", "--project", str(paper)])
+        r_st = _step("5/7 Stage isolated Examiner directory (with physics.yaml)", ["stage", "--for", "examiner", "--project", str(paper), "--solver", "src/demo_solver.py", "physgate/radiative-demo/physics.yaml", "physgate/radiative-demo/tests/test_physics.py"])
         stage_dir = json.loads(r_st.stdout)["stage_dir"]
         mut_p = pathlib.Path(stage_dir) / "m1_drop4.py"
         mut_p.write_text(
             "SIGMA = 5.670374419e-8\n"
             "def emission_temp(s0: float, alpha: float) -> float:\n"
+            "    if s0 <= 0.0 or not (0.0 <= alpha <= 1.0):\n"
+            "        raise ValueError('Invalid radiative parameters')\n"
             "    flux = s0 * (1.0 - alpha)\n"
             "    return (flux / SIGMA) ** 0.25\n",
             encoding="utf-8",
@@ -3411,7 +3794,7 @@ def cmd_demo(_args: argparse.Namespace) -> int:
         stage_dir = ""
         r_stat = _step("Status table", ["status", "--project", str(paper)])
         print(r_stat.stdout.strip())
-        print(f"[demo] Complete! Locked SHA-256={t_sha[:12]}..., mutant verdict={verdict}. Next step in a real paper: run '/physgate-init' in your paper folder.")
+        print(f"[demo] Complete! Locked SHA-256={t_sha[:12]}..., mutant verdict={verdict}. Next step in a real repo: run 'physgate spec-init' then 'physgate lock physics.yaml'.")
         return 0
     finally:
         if stage_dir:
@@ -3431,6 +3814,9 @@ def main() -> int:
     p_init.add_argument("--lang", choices=("zh", "en"), default="en")
     p_init.add_argument("--level", choices=("beginner", "experienced"), default="experienced")
     p_init.add_argument("--mode", choices=("open", "confidential"), default="open")
+    p_init.add_argument("--profile", choices=("default", "strict"), default="default", help="Workflow profile: default (3-step physics.yaml) or strict (full 7-stage publication audit)")
+    p_init.add_argument("--strict", action="store_true", help="Shorthand for --profile strict")
+    p_init.add_argument("--quiet-focus", action="store_true", help="Opt-in: add Quiet Focus skill-muting guardrail to AGENTS.md/CLAUDE.md/GEMINI.md (default OFF)")
     p_init.add_argument("--task", default="")
     p_init.add_argument("--all-clients", action="store_true", help="Also create CLAUDE.md and GEMINI.md even if absent")
     p_init.add_argument("--project", default=".")
@@ -3444,10 +3830,12 @@ def main() -> int:
 
     p_lock = sub.add_parser("lock")
     p_lock.add_argument("test_files", nargs="+")
+    p_lock.add_argument("--out", default="", help="Compiled test output path when locking a physics.yaml spec")
     p_lock.add_argument("--task", default="")
     p_lock.add_argument("--tier", choices=tuple(TOLERANCE_TIER_CEILINGS.keys()), default="")
     p_lock.add_argument("--allow-single-grid-pde", action="store_true")
     p_lock.add_argument("--solver-absent", dest="solver_absent", action="append", default=[])
+    p_lock.add_argument("--baseline", action="store_true", help="Brownfield baseline mode: lock tests cleanly against an existing solver codebase")
     p_lock.add_argument("--allow-existing-solver", action="store_true")
     p_lock.add_argument("--project", default=".")
     p_lock.set_defaults(fn=cmd_lock)
@@ -3464,6 +3852,7 @@ def main() -> int:
 
     p_asv = sub.add_parser("audit-solver")
     p_asv.add_argument("solver_files", nargs="+")
+    p_asv.add_argument("--allow-float32", action="store_true", help="Allow explicit float32/f4 computations (also auto-enabled when physics.yaml sets numerics.allow_float32: true)")
     p_asv.add_argument("--project", default=".")
     p_asv.set_defaults(fn=cmd_audit_solver)
 
@@ -3487,6 +3876,7 @@ def main() -> int:
     p_cc.add_argument("--main", required=True)
     p_cc.add_argument("--ref", required=True)
     p_cc.add_argument("--oracle", default="")
+    p_cc.add_argument("--task", default="")
     p_cc.add_argument("--tier", choices=tuple(TOLERANCE_TIER_CEILINGS.keys()), required=True)
     p_cc.add_argument("--rtol", type=float, default=1e-6)
     p_cc.add_argument("--atol", type=float, default=1e-12)
@@ -3643,7 +4033,7 @@ def main() -> int:
     args = p.parse_args()
     try:
         return args.fn(args)
-    except ValueError as exc:
+    except (ValueError, FileNotFoundError, PermissionError, OSError) as exc:
         print(json.dumps({"status": "error", "message": str(exc)}, indent=2))
         return 1
 

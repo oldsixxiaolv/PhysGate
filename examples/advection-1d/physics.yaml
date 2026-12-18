@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "advection-1d"
+domain: "pde-numerics"
+target:
+  module: "src.advection_1d"
+  solver_file: "src/advection_1d.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "u0"
+    units: "1 (scalar concentration)"
+    finite: true
+  - name: "velocity"
+    units: "m/s"
+    finite: true
+  - name: "t_end"
+    units: "s"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "1D periodic cell grid x in [0, 1) m with dx = 1/N"
+  sign_conventions: "du/dt + c * du/dx = S(x, t); c > 0 advects rightward (+x), Courant nu = c*dt/dx"
+  integration_direction: "Forward in time (+dt) subject to explicit CFL |nu| <= 1"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "1D periodic linear hyperbolic advection in float64 with strict CFL enforcement"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Illegal CFL |nu| = 1.05 > 1 must raise ValueError by default"
+      call: "solve_advection_1d(np.sin(2.0 * math.pi * np.arange(32) / 32.0), velocity=1.05, t_end=1.0, n_steps=32, method='upwind')"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Non-finite NaN entry in u0 must raise ValueError"
+      call: "solve_advection_1d(np.array([1.0, np.nan] * 4), velocity=1.0, t_end=0.1, n_steps=4)"
+      raises: "ValueError"
+
+# 4. Invariants (Discrete Mass Conservation & 2nd-Order Lax-Wendroff Convergence)
+invariants:
+  - id: "INV-01"
+    kind: "conservation"
+    description: "Conservative flux form preserves discrete integral sum(u)*dx to machine precision"
+    tier: "analytical"
+    setup: "x0 = np.arange(128, dtype=np.float64) / 128.0; u0 = np.exp(-60.0 * ((x0 - 0.35) ** 2)) + 0.25; _, uf, _ = solve_advection_1d(u0, 1.0, 0.75, 192, method='lax-wendroff')"
+    expr: "float(np.sum(uf) - np.sum(u0)) / 128.0"
+    max_abs: 1.0e-12
+  - id: "INV-02"
+    kind: "convergence"
+    description: "Lax-Wendroff achieves O(h^2) convergence at fixed Courant number nu = 0.5 on smooth periodic wave"
+    tier: "pde"
+    grids: [64, 128, 256]
+    error_expr: "float(np.sqrt(np.mean((solve_advection_1d(np.sin(2.0 * math.pi * np.arange(n, dtype=np.float64) / n), 1.0, 0.5, n, method='lax-wendroff')[1] - np.sin(2.0 * math.pi * (np.arange(n, dtype=np.float64) / n - 0.5))) ** 2)))"
+    expected_order: 2.0
+    order_tol: 0.15
+    max_fine_err: 1.0e-3
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Exact unit-CFL translation (|nu| = 1) over one period reproduces initial profile identically"
+    tier: "analytical"
+    setup: "x0 = np.arange(64, dtype=np.float64) / 64.0; u0 = np.sin(2.0 * math.pi * x0) + 0.5 * np.cos(4.0 * math.pi * x0); _, uf, _ = solve_advection_1d(u0, -1.0, 1.0, 64, method='upwind')"
+    expr: "float(np.max(np.abs(uf - u0)))"
+    max_abs: 1.0e-12
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "pde"
+  stability_bounds: "Strict explicit CFL barrier |c*dt/dx| <= 1; 1st-order upwind is TVD monotone while Lax-Wendroff is dispersive"
+  library_traps:
+    - "Reversing upwind stencil direction for negative velocity c < 0 causes immediate exponential blow-up"
+    - "Omitting the diffusive Lax-Wendroff 0.5*nu^2*(u_{i+1}-2u_i+u_{i-1}) term reduces to unconditionally unstable FTCS"

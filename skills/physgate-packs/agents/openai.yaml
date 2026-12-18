@@ -1,7 +1,7 @@
 interface:
   display_name: "PhysGate Packs"
-  short_description: "Run 6 built-in packs (Atmosphere, Geoscience Data, PDE, Quantum, Symplectic, Equation X-Ray) or create local/PR domain packs"
-  default_prompt: "Use $physgate-packs to run built-in physics packs (Atmosphere, Geoscience Data, PDE, Quantum, Symplectic, Equation X-Ray) or distill subfield pitfalls into a portable .pack.md."
+  short_description: "Attach 6 built-in packs (Atmosphere, Geoscience Data, PDE, Quantum, Symplectic, Equation X-Ray) to physics.yaml or create custom packs"
+  default_prompt: "Use $physgate-packs to attach built-in physics packs to your physics.yaml contract or distill verified subfield pitfalls into a portable .pack.md."
 
 policy:
   allow_implicit_invocation: false

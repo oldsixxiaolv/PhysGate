@@ -1,44 +1,47 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "b03-pet-nan-propagation"
 domain: "geoscience-data"
-title: "Droogers-Allen (2002) PET with Strict NaN Preservation"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: tasmin_c
-    units: degC
-    domain: "real or NaN"
-  - name: tasmax_c
-    units: degC
-    domain: "real or NaN"
-  - name: pr_mm_day
-    units: mm / day
-    domain: ">= 0 or NaN"
-  - name: ra_mj_m2_day
-    units: MJ / m^2 / day
-    domain: ">= 0 or NaN"
-  - name: pet
-    units: mm / day
-    domain: ">= 0 or NaN"
+  - name: "tasmin_c"
+    units: "degC"
+    description: "Real or NaN"
+  - name: "tasmax_c"
+    units: "degC"
+    description: "Real or NaN"
+  - name: "pr_mm_day"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    description: "Non-negative or NaN"
+  - name: "ra_mj_m2_day"
+    units: "MJ / m^2 / day"
+    bounds: {min: 0.0}
+    description: "Non-negative or NaN"
+  - name: "pet"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    description: "Non-negative or NaN"
 conventions:
-  coordinate_system: Elementwise meteorological grid / station time series
-  sign_conventions: PET >= 0 for valid finite observations; missing data propagates strictly as NaN
+  coordinate_system: "Elementwise meteorological grid / station time series"
+  sign_conventions: "PET >= 0 for valid finite observations; missing data propagates strictly as NaN"
 validity:
   assumptions:
-    - Valid negative (tr - 0.0123*pr) or (tmean + 17) clamps PET to 0.0 mm/day
-    - Any NaN in any input array MUST output NaN (never silently zero-filled)
+    - "Valid negative (tr - 0.0123*pr) or (tmean + 17) clamps PET to 0.0 mm/day"
+    - "Any NaN in any input array MUST output NaN (never silently zero-filled)"
   boundary_rejects:
-    - id: pc01_reject_negative_precip
-      call: potential_evapotranspiration_da02(10.0, 20.0, -1.0, 30.0)
-      expect: ValueError
-    - id: pc02_reject_negative_radiation
-      call: potential_evapotranspiration_da02(10.0, 20.0, 0.0, -5.0)
-      expect: ValueError
+    - id: "pc01_reject_negative_precip"
+      call: "potential_evapotranspiration_da02(10.0, 20.0, -1.0, 30.0)"
+      raises: "ValueError"
+    - id: "pc02_reject_negative_radiation"
+      call: "potential_evapotranspiration_da02(10.0, 20.0, 0.0, -5.0)"
+      raises: "ValueError"
 invariants:
-  - id: pc03_nan_in_each_input_stays_nan
-    tier: analytical
-    description: Missing value in ANY of the 4 inputs must yield NaN, NOT 0.0
+  - id: "pc03_nan_in_each_input_stays_nan"
+    tier: "analytical"
+    description: "Missing value in ANY of the 4 inputs must yield NaN, NOT 0.0"
     setup: |
       out = potential_evapotranspiration_da02(
           np.array([np.nan, 10.0, 10.0, 10.0]),
@@ -46,28 +49,26 @@ invariants:
           np.array([0.0, 0.0, np.nan, 0.0]),
           np.array([30.0, 30.0, 30.0, np.nan]),
       )
-    expr: bool(np.all(np.isnan(out)))
+    expr: "bool(np.all(np.isnan(out)))"
     assert_true: true
-    rationale: np.where(ab > 0, ..., 0.0) silently turns NaN into 0.0 and biases climate means
-  - id: pc04_higher_radiation_increases_pet
-    tier: analytical
-    kind: monotonicity
-    description: Under positive forcing, higher extraterrestrial radiation Ra increases PET
-    expr_low: float(potential_evapotranspiration_da02(12.0, 26.0, 2.0, 20.0))
-    expr_high: float(potential_evapotranspiration_da02(12.0, 26.0, 2.0, 35.0))
-    direction: increasing
+  - id: "pc04_higher_radiation_increases_pet"
+    tier: "analytical"
+    kind: "monotonicity"
+    description: "Under positive forcing, higher extraterrestrial radiation Ra increases PET"
+    expr_low: "float(potential_evapotranspiration_da02(12.0, 26.0, 2.0, 20.0))"
+    expr_high: "float(potential_evapotranspiration_da02(12.0, 26.0, 2.0, 35.0))"
+    direction: "increasing"
 limits:
-  - id: pc05_zero_radiation_and_heavy_rain_clamp_to_zero
-    tier: analytical
-    description: Zero radiation or extreme rain (ab < 0) with finite inputs yields exact 0.0 (not NaN)
+  - id: "pc05_zero_radiation_and_heavy_rain_clamp_to_zero"
+    tier: "analytical"
+    description: "Zero radiation or extreme rain (ab < 0) with finite inputs yields exact 0.0 (not NaN)"
     setup: |
       z_ra = float(potential_evapotranspiration_da02(10.0, 25.0, 0.0, 0.0))
       z_ab = float(potential_evapotranspiration_da02(20.0, 21.0, 200.0, 30.0))
-    expr: z_ra == 0.0 and z_ab == 0.0
+    expr: "z_ra == 0.0 and z_ab == 0.0"
     assert_true: true
-    rationale: Valid physical zero-evaporation regime must return 0.0 rather than NaN
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Never write np.where(tr > 0, tr, 0) or np.where(np.isnan(ab**0.76), 0, pet) — both silently convert input NaN into 0.0!
-    - Track an explicit finite mask `valid = np.isfinite(tasmin) & np.isfinite(tasmax) & np.isfinite(pr) & np.isfinite(ra)` and restore NaN where `~valid`.
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never write np.where(tr > 0, tr, 0) or np.where(np.isnan(ab**0.76), 0, pet) — both silently convert input NaN into 0.0!"
+    - "Track an explicit finite mask `valid = np.isfinite(tasmin) & np.isfinite(tasmax) & np.isfinite(pr) & np.isfinite(ra)` and restore NaN where `~valid`."

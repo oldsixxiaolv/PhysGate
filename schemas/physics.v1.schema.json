@@ -1,0 +1,659 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json",
+  "title": "PhysGate Physics Spec v1",
+  "description": "Canonical machine-checkable scientific specification (physics.yaml) covering physical quantities, coordinate/sign conventions, validity boundaries, invariants, degenerate limits, and numerical contracts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "domain",
+    "target",
+    "quantities",
+    "conventions",
+    "validity",
+    "invariants",
+    "limits",
+    "numerics"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional JSON Schema URI for editor validation."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Physics Spec schema version (must be \"1.0\")."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short task or model identifier (kebab-case recommended)."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional human-readable title for the physical specification."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional concise summary of the physical system."
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "atmosphere",
+        "atmospheric-physics",
+        "classical-mechanics",
+        "computational-pde",
+        "fluid-dynamics",
+        "general",
+        "geoscience-data",
+        "numerical-methods",
+        "pde-numerics",
+        "quantum-mechanics"
+      ],
+      "description": "Scientific domain slug used for documentation and domain-pack alignment."
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "quantities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/quantity"
+      },
+      "description": "Section 1: Physical quantities with explicit units, hard numeric bounds, and finiteness contracts."
+    },
+    "conventions": {
+      "$ref": "#/$defs/conventions"
+    },
+    "validity": {
+      "$ref": "#/$defs/validity"
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/checkItem"
+      },
+      "description": "Section 4: Conservation laws, symmetries, monotonicity, and numerical convergence checks."
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/checkItem"
+      },
+      "description": "Section 5: Degenerate analytical limits, exact solutions, and regime-boundary checks."
+    },
+    "numerics": {
+      "$ref": "#/$defs/numerics"
+    }
+  },
+  "$defs": {
+    "nonPlaceholderString": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "pattern": "^\\s*(?:[Tt][Bb][Dd]|[Tt][Oo][Dd][Oo]|[Dd][Ee][Ff][Aa][Uu][Ll][Tt][Ss]?|待核|[Pp][Ll][Aa][Cc][Ee][Hh][Oo][Ll][Dd][Ee][Rr])\\s*$"
+      }
+    },
+    "toleranceTier": {
+      "type": "string",
+      "enum": [
+        "analytical",
+        "quadrature",
+        "pde",
+        "validation"
+      ],
+      "description": "Verification tolerance tier (ceilings: analytical<=1e-12, quadrature<=1e-6, pde<=1e-3, validation<=1e-1)."
+    },
+    "target": {
+      "type": "object",
+      "description": "Target solver module and source file compiled into locked pytest tests.",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "solver_file"
+      ],
+      "properties": {
+        "module": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+          "description": "Strict dotted Python import path for the solver module (e.g. 'src.solver')."
+        },
+        "solver_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Project-relative path to the solver implementation file (e.g. 'src/solver.py')."
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "description": "Numeric domain bounds for a physical quantity.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "min": {
+          "type": "number",
+          "description": "Inclusive lower bound (x >= min)."
+        },
+        "max": {
+          "type": "number",
+          "description": "Inclusive upper bound (x <= max)."
+        },
+        "strict_min": {
+          "type": "number",
+          "description": "Exclusive lower bound (x > strict_min)."
+        },
+        "strict_max": {
+          "type": "number",
+          "description": "Exclusive upper bound (x < strict_max)."
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "units"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Quantity variable name or physical symbol."
+        },
+        "units": {
+          "$ref": "#/$defs/nonPlaceholderString",
+          "description": "Explicit physical units (SI or UDUNITS; placeholders like 'TBD' or 'default' are forbidden)."
+        },
+        "bounds": {
+          "$ref": "#/$defs/bounds"
+        },
+        "finite": {
+          "type": "boolean",
+          "description": "Whether the quantity must remain finite (no NaN or +/-inf)."
+        },
+        "dtype": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional expected numerical dtype (e.g. 'float64', 'float32')."
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "description": "Optional symbolic or concrete array dimensions (e.g. ['nlat', 'nlon'])."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional physical note or structural constraint."
+        }
+      }
+    },
+    "conventions": {
+      "type": "object",
+      "description": "Section 2: Coordinate systems, sign conventions, integration orientation, and missing-value rules.",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_system",
+        "sign_conventions"
+      ],
+      "properties": {
+        "coordinate_system": {
+          "$ref": "#/$defs/nonPlaceholderString",
+          "description": "Explicit coordinate system, axis ordering, and domain geometry."
+        },
+        "sign_conventions": {
+          "$ref": "#/$defs/nonPlaceholderString",
+          "description": "Explicit sign and orientation conventions for fluxes, forces, velocities, and integrals."
+        },
+        "integration_direction": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional time/space integration orientation."
+        },
+        "missing_value_policy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional policy for NaN / _FillValue handling."
+        },
+        "boundary_conditions": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional boundary condition specification."
+        },
+        "calendar": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional climate/geoscience calendar convention (e.g. 'proleptic_gregorian')."
+        },
+        "units_system": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional unit system designation (e.g. 'SI', 'CGS', 'atomic')."
+        }
+      }
+    },
+    "boundaryReject": {
+      "type": "object",
+      "description": "Executable out-of-domain rejection check.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "call"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique check identifier (e.g. 'VR-01')."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable explanation of the invalid physical regime."
+        },
+        "call": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Safe Python call expression expected to raise the configured exception."
+        },
+        "raises": {
+          "type": "string",
+          "enum": [
+            "ValueError",
+            "TypeError",
+            "ZeroDivisionError",
+            "RuntimeError",
+            "ArithmeticError",
+            "AssertionError",
+            "KeyError",
+            "IndexError",
+            "OverflowError",
+            "FloatingPointError"
+          ],
+          "default": "ValueError",
+          "description": "Safe allowlisted Python exception expected from the out-of-domain call."
+        }
+      }
+    },
+    "validity": {
+      "type": "object",
+      "description": "Section 3: Physical regime assumptions and mandatory out-of-domain rejections.",
+      "additionalProperties": false,
+      "required": [
+        "boundary_rejects"
+      ],
+      "properties": {
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Explicit physical modeling assumptions."
+        },
+        "boundary_rejects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/boundaryReject"
+          },
+          "description": "At least one out-of-domain input call that must raise a safe exception."
+        }
+      }
+    },
+    "checkItem": {
+      "type": "object",
+      "description": "Executable physical invariant or degenerate-limit check compiled into pytest.",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique check identifier (e.g. 'INV-01', 'LIM-01')."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "conservation",
+            "analytical_limit",
+            "monotonicity",
+            "convergence",
+            "data_contract",
+            "symmetry",
+            "invariance",
+            "positivity",
+            "bound",
+            "residual",
+            "consistency",
+            "exact"
+          ],
+          "description": "Check kind; 'monotonicity' and 'convergence' emit specialized assertions."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable statement of the physical law or degenerate limit."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional physical justification for the check or tolerance."
+        },
+        "tier": {
+          "$ref": "#/$defs/toleranceTier",
+          "default": "quadrature"
+        },
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional safe Python setup block executed before evaluating the check expression."
+        },
+        "expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Python expression returning either a scalar residual (checked against max_abs) or boolean (when assert_true: true)."
+        },
+        "max_abs": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Maximum allowed absolute residual |expr| <= max_abs (must respect tier ceiling)."
+        },
+        "assert_true": {
+          "type": "boolean",
+          "description": "When true, asserts bool(expr) directly (for structural/dtype/NaN invariants)."
+        },
+        "expr_low": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Lower-parameter scalar expression for kind: monotonicity."
+        },
+        "expr_high": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Higher-parameter scalar expression for kind: monotonicity."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "increasing",
+            "decreasing"
+          ],
+          "description": "Expected strict monotonic ordering between expr_low and expr_high."
+        },
+        "grids": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "description": "At least 3 mesh/step resolutions for kind: convergence."
+        },
+        "expected_order": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Expected formal order of convergence p (checked one-sided p_obs >= expected_order - order_tol unless strict_order: true)."
+        },
+        "order_tol": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.15,
+          "description": "Allowed tolerance around expected_order (default 0.15)."
+        },
+        "strict_order": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, also enforces upper bound p_obs <= expected_order + order_tol (default false so higher-order schemes pass)."
+        },
+        "error_expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Python expression evaluated for each grid size n in grids returning a positive error scalar."
+        },
+        "max_fine_err": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Optional fine-grid Roache GCI ceiling overriding the tier default."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "monotonicity"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "expr_low",
+              "expr_high",
+              "direction"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "convergence"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "grids",
+              "expected_order",
+              "error_expr"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "monotonicity",
+                    "convergence"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "expr"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "max_abs"
+                ]
+              },
+              {
+                "required": [
+                  "assert_true"
+                ],
+                "properties": {
+                  "assert_true": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "const": "analytical"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-12
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "tier"
+                ],
+                "properties": {
+                  "tier": {
+                    "const": "quadrature"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "type": "object",
+                  "required": [
+                    "tier"
+                  ]
+                }
+              }
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-6
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "const": "pde"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "const": "validation"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "max_abs": {
+                "maximum": 1e-1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "numerics": {
+      "type": "object",
+      "description": "Section 6: Default tolerance tier, precision policy, stability bounds, and known library traps.",
+      "additionalProperties": false,
+      "required": [
+        "tolerance_tier"
+      ],
+      "properties": {
+        "tolerance_tier": {
+          "$ref": "#/$defs/toleranceTier"
+        },
+        "formal_order": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Expected formal order of accuracy of the discretization or integrator."
+        },
+        "allow_float32": {
+          "type": "boolean",
+          "default": false,
+          "description": "Explicit waiver permitting intentional float32 computation in `physgate audit-solver`."
+        },
+        "stability_bounds": {
+          "type": "string",
+          "minLength": 1,
+          "description": "CFL, timestep, or numerical stability criteria."
+        },
+        "library_traps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Known library or numerical pitfalls to audit against."
+        }
+      }
+    }
+  }
+}

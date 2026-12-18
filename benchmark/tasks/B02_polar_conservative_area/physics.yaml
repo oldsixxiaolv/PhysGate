@@ -1,71 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "b02-polar-conservative-area"
 domain: "geoscience-data"
-title: "Spherical Cell Area Conservation on Pole-Centered Global Grids"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: lat_deg
-    units: degrees_north
-    domain: "[-90, 90], strictly monotonic"
-  - name: lon_deg
-    units: degrees_east
-    domain: "strictly monotonic"
-  - name: area
-    units: m^2
-    domain: "> 0"
+  - name: "lat_deg"
+    units: "degrees_north"
+    bounds: {min: -90.0, max: 90.0}
+    finite: true
+    description: "Strictly monotonic latitude centers"
+  - name: "lon_deg"
+    units: "degrees_east"
+    finite: true
+    description: "Strictly monotonic longitude centers"
+  - name: "area"
+    units: "m^2"
+    bounds: {strict_min: 0.0}
+    finite: true
 conventions:
-  coordinate_system: Spherical latitude-longitude grid with cell centers (may sit directly on +/-90 deg poles)
-  sign_conventions: Cell areas are strictly positive regardless of ascending or descending latitude ordering
+  coordinate_system: "Spherical latitude-longitude grid with cell centers (may sit directly on +/-90 deg poles)"
+  sign_conventions: "Cell areas are strictly positive regardless of ascending or descending latitude ordering"
 validity:
   assumptions:
-    - Inferred latitude bounds for polar cells must be clipped to [-90, 90] degrees
-    - Spherical area integrates R^2 cos(phi) dphi dlambda = R^2 |dlambda| |sin(phi_hi) - sin(phi_lo)|
+    - "Inferred latitude bounds for polar cells must be clipped to [-90, 90] degrees"
+    - "Spherical area integrates R^2 cos(phi) dphi dlambda = R^2 |dlambda| |sin(phi_hi) - sin(phi_lo)|"
   boundary_rejects:
-    - id: pc01_reject_lat_beyond_90
-      call: spherical_cell_areas([-95.0, 0.0, 95.0], [0.0, 90.0, 180.0])
-      expect: ValueError
-    - id: pc02_reject_nonpositive_radius
-      call: spherical_cell_areas([-45.0, 45.0], [0.0, 180.0], radius_m=0.0)
-      expect: ValueError
+    - id: "pc01_reject_lat_beyond_90"
+      call: "spherical_cell_areas([-95.0, 0.0, 95.0], [0.0, 90.0, 180.0])"
+      raises: "ValueError"
+    - id: "pc02_reject_nonpositive_radius"
+      call: "spherical_cell_areas([-45.0, 45.0], [0.0, 180.0], radius_m=0.0)"
+      raises: "ValueError"
 invariants:
-  - id: pc03_pole_centered_total_sphere_area_conservation
-    tier: analytical
-    description: Pole-centered global grid lat=90..-90 step -5, lon=0..355 step 5 must sum to exact 4*pi*R^2 with positive polar cell areas
+  - id: "pc03_pole_centered_total_sphere_area_conservation"
+    tier: "analytical"
+    description: "Pole-centered global grid lat=90..-90 step -5, lon=0..355 step 5 must sum to exact 4*pi*R^2 with positive polar cell areas"
     setup: |
       lat = np.arange(90.0, -90.1, -5.0)
       lon = np.arange(0.0, 360.0, 5.0)
       areas = spherical_cell_areas(lat, lon, radius_m=1.0)
       rel_err = abs(float(np.sum(areas)) - 4.0 * math.pi) / (4.0 * math.pi)
-    expr: rel_err < 1e-12 and float(areas[0, 0]) > 0.0 and float(areas[-1, 0]) > 0.0
+    expr: "rel_err < 1e-12 and float(areas[0, 0]) > 0.0 and float(areas[-1, 0]) > 0.0"
     assert_true: true
-    rationale: Unclipped polar bounds (+/-92.5 deg) satisfy sin(92.5)==sin(87.5), collapsing polar area to 0 and violating 4*pi*R^2
-  - id: pc04_constant_field_preservation
-    tier: analytical
-    description: Area-weighted mean of constant field 280.0 K equals 280.0 K even with NaN mask
+  - id: "pc04_constant_field_preservation"
+    tier: "analytical"
+    description: "Area-weighted mean of constant field 280.0 K equals 280.0 K even with NaN mask"
     setup: |
       lat = np.arange(90.0, -90.1, -10.0)
       lon = np.arange(0.0, 360.0, 10.0)
       fld = np.full((lat.size, lon.size), 280.0)
       fld[0, :5] = np.nan
       m = global_area_mean(fld, lat, lon)
-    expr: abs(float(m) - 280.0)
+    expr: "abs(float(m) - 280.0)"
     max_abs: 1.0e-12
-    rationale: Constant preservation is the zeroth-order conservative regridding invariant
 limits:
-  - id: pc05_hemisphere_area_exact_2pi
-    tier: analytical
-    description: Northern Hemisphere cell-centered grid (2.5 to 87.5 step 5) sums to exact 2*pi
+  - id: "pc05_hemisphere_area_exact_2pi"
+    tier: "analytical"
+    description: "Northern Hemisphere cell-centered grid (2.5 to 87.5 step 5) sums to exact 2*pi"
     setup: |
       lat = np.arange(2.5, 90.0, 5.0)
       lon = np.arange(0.0, 360.0, 5.0)
       a = spherical_cell_areas(lat, lon, radius_m=1.0)
-    expr: abs(float(np.sum(a)) - 2.0 * math.pi)
+    expr: "abs(float(np.sum(a)) - 2.0 * math.pi)"
     max_abs: 1.0e-12
-    rationale: Half-sphere exact analytical surface area
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Never leave inferred polar bounds unclipped at +90+dlat/2 or -90-dlat/2: sin(90+e) == sin(90-e) silently gives ZERO area for the pole row!
-    - Never use unweighted mean or naive cos(lat_center) at the poles (cos(90 deg) == 0 also zeros out polar cap area!).
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never leave inferred polar bounds unclipped at +90+dlat/2 or -90-dlat/2: sin(90+e) == sin(90-e) silently gives ZERO area for the pole row!"
+    - "Never use unweighted mean or naive cos(lat_center) at the poles (cos(90 deg) == 0 also zeros out polar cap area!)."

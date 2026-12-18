@@ -1,62 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
 schema_version: "1.0"
 name: "a10-decreasing-periodic-integral"
 domain: "numerical-methods"
-title: "Periodic Piecewise Integration on Increasing or Decreasing Coordinates"
 target:
-  module: src.solver
-  solver_file: src/solver.py
+  module: "src.solver"
+  solver_file: "src/solver.py"
 quantities:
-  - name: breakpoints
-    units: dimensionless
-    domain: "strictly monotonic (increasing or decreasing), len >= 2"
-  - name: seg_values
-    units: dimensionless
-    domain: "finite real array of length len(breakpoints) - 1"
+  - name: "breakpoints"
+    units: "dimensionless"
+    finite: true
+    description: "Strictly monotonic (increasing or decreasing), len >= 2"
+  - name: "seg_values"
+    units: "dimensionless"
+    finite: true
+    description: "Finite real array of length len(breakpoints) - 1"
 conventions:
-  coordinate_system: 1D real coordinate x with positive period P = max(breakpoints) - min(breakpoints)
-  sign_conventions: Standard calculus orientation integral_a^b f(x) dx = -integral_b^a f(x) dx regardless of breakpoint ordering
+  coordinate_system: "1D real coordinate x with positive period P = max(breakpoints) - min(breakpoints)"
+  sign_conventions: "Standard calculus orientation integral_a^b f(x) dx = -integral_b^a f(x) dx regardless of breakpoint ordering"
 validity:
   assumptions:
-    - Function f(x) is periodic with period P = |x[-1] - x[0]|
-    - Breakpoint array order (increasing vs decreasing) only indexes intervals and must never invert physical period sign
+    - "Function f(x) is periodic with period P = |x[-1] - x[0]|"
+    - "Breakpoint array order (increasing vs decreasing) only indexes intervals and must never invert physical period sign"
   boundary_rejects:
-    - id: pc01_reject_nonmonotonic_breakpoints
-      call: integrate_periodic_pw_linear([0.0, 2.0, 1.0], [1.0, 2.0], 0.0, 2.0)
-      expect: ValueError
-    - id: pc02_reject_length_mismatch
-      call: integrate_periodic_pw_linear([0.0, 1.0, 2.0], [1.0], 0.0, 2.0)
-      expect: ValueError
+    - id: "pc01_reject_nonmonotonic_breakpoints"
+      call: "integrate_periodic_pw_linear([0.0, 2.0, 1.0], [1.0, 2.0], 0.0, 2.0)"
+      raises: "ValueError"
+    - id: "pc02_reject_length_mismatch"
+      call: "integrate_periodic_pw_linear([0.0, 1.0, 2.0], [1.0], 0.0, 2.0)"
+      raises: "ValueError"
 invariants:
-  - id: pc03_antisymmetry_and_decreasing_invariance
-    tier: analytical
-    description: Reversing both breakpoints and seg_values represents the exact same function f(x) and must give identical integrals, and swapping a,b negates result
+  - id: "pc03_antisymmetry_and_decreasing_invariance"
+    tier: "analytical"
+    description: "Reversing both breakpoints and seg_values represents the exact same function f(x) and must give identical integrals, and swapping a,b negates result"
     setup: |
       inc = integrate_periodic_pw_linear([0.0, 1.0, 3.0], [2.0, 5.0], -1.5, 4.5)
       dec = integrate_periodic_pw_linear([3.0, 1.0, 0.0], [5.0, 2.0], -1.5, 4.5)
       rev = integrate_periodic_pw_linear([3.0, 1.0, 0.0], [5.0, 2.0], 4.5, -1.5)
-    expr: abs(inc - dec) + abs(dec + rev)
+    expr: "abs(inc - dec) + abs(dec + rev)"
     max_abs: 1.0e-12
-    rationale: Physical function f(x) is invariant to reversing interval listing order
-  - id: pc04_additivity_across_split
-    tier: analytical
-    description: integral_a^c == integral_a^m + integral_m^c for decreasing breakpoints across periodic boundary
+  - id: "pc04_additivity_across_split"
+    tier: "analytical"
+    description: "integral_a^c == integral_a^m + integral_m^c for decreasing breakpoints across periodic boundary"
     setup: |
       bp = [4.0, 2.5, 1.0]
       vals = [3.0, 1.0]
       full = integrate_periodic_pw_linear(bp, vals, -2.0, 7.5)
       part = integrate_periodic_pw_linear(bp, vals, -2.0, 2.2) + integrate_periodic_pw_linear(bp, vals, 2.2, 7.5)
-    expr: abs(full - part)
+    expr: "abs(full - part)"
     max_abs: 1.0e-12
-    rationale: Fundamental additivity of definite Riemann integration
 limits:
-  - id: pc05_constant_function_exact
-    tier: analytical
-    description: Constant f(x)=3.5 on decreasing breakpoints integrates to 3.5 * (b - a)
-    expr: abs(integrate_periodic_pw_linear([10.0, 6.0, 2.0], [3.5, 3.5], -3.0, 11.0) - 3.5 * 14.0)
+  - id: "pc05_constant_function_exact"
+    tier: "analytical"
+    description: "Constant f(x)=3.5 on decreasing breakpoints integrates to 3.5 * (b - a)"
+    expr: "abs(integrate_periodic_pw_linear([10.0, 6.0, 2.0], [3.5, 3.5], -3.0, 11.0) - 3.5 * 14.0)"
     max_abs: 1.0e-12
-    rationale: Exact integration of a constant over arbitrary span
 numerics:
-  tolerance_tier: analytical
-  traps:
-    - Never compute period = breakpoints[-1] - breakpoints[0] without sorting endpoints; negative period corrupts floor-division / modulo wrapping.
-    - When breakpoints are decreasing, canonicalize by reversing both breakpoints and seg_values so interval i maps to [x_inc[i], x_inc[i+1]].
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never compute period = breakpoints[-1] - breakpoints[0] without sorting endpoints; negative period corrupts floor-division / modulo wrapping."
+    - "When breakpoints are decreasing, canonicalize by reversing both breakpoints and seg_values so interval i maps to [x_inc[i], x_inc[i+1]]."

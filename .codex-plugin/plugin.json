@@ -1,7 +1,7 @@
 {
   "name": "physgate",
   "version": "0.10.1",
-  "description": "PhysGate — Instant $physgate-{init,design,build,audit,packs} commands for CLI & Desktop backed by gate.py: quiet paper workspaces, isolated per-task SHA-256 test locking, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and portable Domain Packs.",
+  "description": "PhysGate — $physgate-{init,design,build,audit,packs} unified around physics.yaml: 1-2 turn AI-interviewed spec, atomic lock physics.yaml, anti-stale-cache test --canary + audit-solver, brownfield --baseline, optional --strict publication audit, and 6 Domain Packs.",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
@@ -12,6 +12,7 @@
   "keywords": [
     "research",
     "physics",
+    "physics-yaml",
     "scientific-computing",
     "mutation-testing",
     "domain-packs",
@@ -20,6 +21,6 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "PhysGate",
-    "shortDescription": "Turn AI into a Physicist — Instant /physgate-* Tasks & Portable Physics Domain Packs"
+    "shortDescription": "Executable physics.yaml Standard — $physgate-* Skills, Canary Gates & Domain Packs"
   }
 }

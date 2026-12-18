@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "geoscience-data"
+domain: "geoscience-data"
+target:
+  module: "src.climate_metrics"
+  solver_file: "src/climate_metrics.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "latitude"
+    units: "degrees_north"
+    bounds: {min: -90.0, max: 90.0}
+    finite: true
+  - name: "precipitation"
+    units: "mm/day"
+    bounds: {min: 0.0}
+  - name: "pet"
+    units: "mm/day"
+    bounds: {min: 0.0}
+  - name: "cell_area"
+    units: "m^2"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates, Calendar & Missing-Value Conventions
+conventions:
+  coordinate_system: "Spherical lat-lon grid (lat in [-90, 90] ascending or ERA5 descending; lon in degrees_east); standard Gregorian calendar"
+  sign_conventions: "Area A = R^2 |dlon| |sin(lat+)-sin(lat-)| >= 0; precipitation >= 0; PET >= 0"
+  missing_value_policy: "Mask _FillValue (-9999, 1e20) as NaN and strictly propagate NaN; never silent zero-fill"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Spherical Earth R = 6,371,000 m in float64"
+    - "Full standard calendar preserving 31st days (e.g. July 31 extreme storms)"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Latitude edge outside [-90, 90] must raise ValueError"
+      call: "spherical_cell_area(np.array([-95.0, 0.0, 90.0]), np.array([0.0, 180.0]))"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Truncated 30-day July slice (day <= 30 bug) must raise ValueError"
+      call: "monthly_precip_summary(np.full(30, 5.0), np.arange(1, 31), month_days=31)"
+      raises: "ValueError"
+    - id: "VR-03"
+      description: "Negative valid precipitation must raise ValueError"
+      call: "monthly_precip_summary(np.concatenate([[-1.0], np.full(30, 2.0)]), np.arange(1, 32), month_days=31)"
+      raises: "ValueError"
+    - id: "VR-04"
+      description: "Inverted temperature bounds tmax < tmin in PET must raise ValueError"
+      call: "potential_evapotranspiration_hargreaves(np.array([20.0]), np.array([25.0]), np.array([15.0]), np.array([15.0]))"
+      raises: "ValueError"
+
+# 4. Invariants (Spherical Conservation, Calendar Completeness, NaN Propagation, ERA5 Direction)
+invariants:
+  - id: "INV-01"
+    kind: "conservation"
+    description: "Global sum of spherical cell areas equals exact 4*pi*R^2 for both ascending and descending ERA5 latitudes"
+    tier: "analytical"
+    setup: "a_asc = spherical_cell_area(np.linspace(-90.0, 90.0, 181), np.linspace(0.0, 360.0, 361)); a_desc = spherical_cell_area(np.linspace(90.0, -90.0, 181), np.linspace(0.0, 360.0, 361)); exact = 4.0 * math.pi * (6371000.0 ** 2)"
+    expr: "max(abs(float(np.sum(a_asc)) - exact), abs(float(np.sum(a_desc)) - exact)) / exact"
+    max_abs: 1.0e-12
+  - id: "INV-02"
+    kind: "conservation"
+    description: "Area-weighted spherical mean of cos(lat) on 0.25 deg grid matches exact pi/4 to 1e-6 (catching unweighted ~19% bias)"
+    tier: "quadrature"
+    setup: "lat_e = np.linspace(-90.0, 90.0, 721); lon_e = np.linspace(0.0, 360.0, 37); lat_c = 0.5 * (lat_e[:-1] + lat_e[1:]); field = np.repeat(np.cos(np.deg2rad(lat_c))[:, None], 36, axis=1)"
+    expr: "area_weighted_mean(field, lat_e, lon_e) - (math.pi / 4.0)"
+    max_abs: 1.0e-6
+  - id: "INV-03"
+    kind: "data_contract"
+    description: "Hargreaves PET strictly propagates NaN on missing days rather than zero-filling"
+    tier: "analytical"
+    setup: "pet = potential_evapotranspiration_hargreaves(np.array([25.0, np.nan, 18.0]), np.array([20.0, 15.0, 12.0]), np.array([30.0, 25.0, 24.0]), np.array([15.0, 15.0, 15.0]))"
+    expr: "bool(np.isnan(pet[1]) and np.isfinite(pet[0]) and pet[0] > 0.0 and np.isfinite(pet[2]) and pet[2] > 0.0)"
+    assert_true: true
+  - id: "INV-04"
+    kind: "data_contract"
+    description: "July 1-31 summary retains July 31 extreme storm (280 mm) and masks _FillValue (-9999) without silent zero-fill"
+    tier: "analytical"
+    setup: "p = np.concatenate([np.full(28, 5.0), np.array([-9999.0, 10.0, 280.0])]); s = monthly_precip_summary(p, np.arange(1, 32), month_days=31)"
+    expr: "abs(s['total_mm'] - 430.0) + abs(s['valid_days'] - 30.0) + abs(s['mean_mm'] - (430.0 / 30.0))"
+    max_abs: 1.0e-12
+  - id: "INV-05"
+    kind: "symmetry"
+    description: "Latitude band slicing yields identical count on descending ERA5 (90 -> -90) and ascending (-90 -> 90) grids"
+    tier: "analytical"
+    setup: "lat_d = np.linspace(90.0, -90.0, 181); lat_s, _ = slice_latitude_band(np.ones(181), lat_d, 35.0, 42.0)"
+    expr: "abs(int(lat_s.size) - 8)"
+    max_abs: 1.0e-12
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Uniform constant field 12.5 with _FillValue=-9999 cells yields exact area-weighted mean 12.5"
+    tier: "analytical"
+    setup: "f = np.full((6, 8), 12.5); f[0, 0] = -9999.0; f[-1, -1] = np.nan"
+    expr: "area_weighted_mean(f, np.linspace(-90.0, 90.0, 7), np.linspace(0.0, 360.0, 9)) - 12.5"
+    max_abs: 1.0e-12
+  - id: "LIM-02"
+    kind: "analytical_limit"
+    description: "Zero diurnal temperature range tmax == tmin gives exact zero Hargreaves PET"
+    tier: "analytical"
+    setup: "pet0 = potential_evapotranspiration_hargreaves(np.array([20.0]), np.array([20.0]), np.array([20.0]), np.array([15.0]))"
+    expr: "float(pet0[0])"
+    max_abs: 1.0e-12
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  stability_bounds: "Exact sin(lat+)-sin(lat-) pole-safe areas in float64; explicit NaN/FillValue masks before reduction"
+  library_traps:
+    - "Never use day <= 30 monthly filters (silently drops July 31 extreme storm peaks)"
+    - "Never use unweighted np.mean() over lat-lon grids (~19% polar over-weighting bias)"
+    - "Never use np.nan_to_num(x, nan=0.0) or naively clip NaN PET inputs to 0.0"
+    - "Never call np.searchsorted() on descending ERA5 latitudes (90 -> -90)"

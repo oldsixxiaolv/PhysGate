@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "heat-1d-mms"
+domain: "pde-numerics"
+target:
+  module: "src.diffusion_1d"
+  solver_file: "src/diffusion_1d.py"
+
+# 1. Physical Quantities (units & hard bounds)
+quantities:
+  - name: "u0"
+    units: "K"
+    finite: true
+  - name: "diffusivity"
+    units: "m^2/s"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "t_final"
+    units: "s"
+    bounds: {strict_min: 0.0}
+    finite: true
+
+# 2. Coordinates & Sign Conventions
+conventions:
+  coordinate_system: "1D uniform spatial domain x in [0, 1] m with Dirichlet BCs at x=0, 1"
+  sign_conventions: "du/dt = +D * d^2u/dx^2 + S(x, t) with diffusivity D > 0"
+  integration_direction: "Forward in time (+dt) via unconditionally stable Crank-Nicolson"
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "Linear 1D parabolic heat equation in float64 with Dirichlet boundary conditions"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Non-positive diffusivity D <= 0 must raise ValueError"
+      call: "solve_diffusion_1d(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), diffusivity=-0.1, t_final=0.1, n_steps=5)"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Non-1D initial condition u0 must raise ValueError"
+      call: "solve_diffusion_1d(np.zeros((5, 5)), diffusivity=0.1, t_final=0.1, n_steps=5)"
+      raises: "ValueError"
+
+# 4. Invariants (2nd-Order Convergence & Diffusivity Monotonicity)
+invariants:
+  - id: "INV-01"
+    kind: "convergence"
+    description: "Crank-Nicolson achieves 2nd-order O(dx^2 + dt^2) convergence on exact eigenmode sin(pi*x)*exp(-D*pi^2*t)"
+    tier: "pde"
+    grids: [33, 65, 129]
+    error_expr: "float(np.sqrt(np.mean((solve_diffusion_1d(np.sin(math.pi * np.linspace(0.0, 1.0, n)), 0.25, 0.4, (n - 1) * 2)[1] - np.sin(math.pi * np.linspace(0.0, 1.0, n)) * math.exp(-0.25 * (math.pi ** 2) * 0.4))[1:-1] ** 2)))"
+    expected_order: 2.0
+    order_tol: 0.15
+    max_fine_err: 1.0e-3
+  - id: "INV-02"
+    kind: "monotonicity"
+    description: "Larger thermal diffusivity D produces faster amplitude decay (strictly smaller peak u)"
+    tier: "pde"
+    setup: "u0 = np.sin(math.pi * np.linspace(0.0, 1.0, 33))"
+    expr_low: "float(np.max(solve_diffusion_1d(u0, 0.2, 0.1, 20)[1]))"
+    expr_high: "float(np.max(solve_diffusion_1d(u0, 0.8, 0.1, 20)[1]))"
+    direction: "decreasing"
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "Zero initial condition with homogeneous zero Dirichlet BCs remains identically zero"
+    tier: "analytical"
+    setup: "_, u_z, res_z = solve_diffusion_1d(np.zeros(33), 0.25, 0.2, 10)"
+    expr: "float(np.max(np.abs(u_z))) + float(res_z)"
+    max_abs: 1.0e-12
+  - id: "LIM-02"
+    kind: "analytical_limit"
+    description: "Stiff Crank-Nicolson regime (r = 50 >> 0.5) remains finite with machine-precision tridiagonal residual"
+    tier: "analytical"
+    setup: "_, u_st, res_st = solve_diffusion_1d(np.sin(math.pi * np.linspace(0.0, 1.0, 51)), 1.0, 0.2, 10, scheme='crank-nicolson')"
+    expr: "float(res_st) if (np.all(np.isfinite(u_st)) and float(np.max(np.abs(u_st))) < 1.0) else 1.0"
+    max_abs: 1.0e-12
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "pde"
+  stability_bounds: "Crank-Nicolson unconditionally stable for all r = D*dt/dx^2 > 0 (Explicit Euler blows up for r > 0.5)"
+  library_traps:
+    - "Do not lag time-dependent Dirichlet BCs or source terms to t_n (degrades CN from O(dt^2) to O(dt))"
+    - "Verify tridiagonal algebraic residual stays orders of magnitude below discretization error"

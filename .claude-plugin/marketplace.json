@@ -4,17 +4,18 @@
     "name": "oldsixxiaolv",
     "email": "lvyihang200411@outlook.com"
   },
-  "description": "PhysGate — Turn AI into a Physicist: 5 instant /physgate-* commands, quiet paper workspaces & isolated tasks, deterministic gate.py test locking, decoupled empirical breaker, and portable Physics Domain Packs.",
+  "description": "PhysGate — Executable physics.yaml standard & verification toolkit for AI coding agents: 3-step default path (physics.yaml -> lock -> test --canary), brownfield --baseline, optional --strict publication audit, and portable Domain Packs.",
   "plugins": [
     {
       "name": "physgate",
       "version": "0.10.1",
       "source": "./",
-      "description": "PhysGate — Instant /physgate-{init,design,build,audit,packs} commands for CLI & Desktop backed by gate.py: quiet paper workspaces, isolated per-task SHA-256 test locking, decoupled Blank Examiner + parallel Multi-Family blind solve, Stage 7 closure, and Domain Packs.",
+      "description": "PhysGate — /physgate-{init,design,build,audit,packs} unified around physics.yaml: 1-2 turn AI-interviewed spec, atomic lock physics.yaml, anti-stale-cache test --canary + audit-solver, brownfield --baseline, optional --strict multi-family audit + replay bundle, and 6 Domain Packs.",
       "category": "research",
       "keywords": [
         "research",
         "physics",
+        "physics-yaml",
         "scientific-computing",
         "mutation-testing",
         "domain-packs",

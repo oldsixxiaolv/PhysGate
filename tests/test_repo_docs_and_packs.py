@@ -330,13 +330,27 @@ def test_probe_cli_strip_comments_and_cross_check(tmp_path: pathlib.Path):
     f_out = tmp_path / "outside.json"
     f_main.write_text(json.dumps({"a": 1.0, "b": 2.0}), encoding="utf-8")
     f_ref.write_text(json.dumps({"a": 1.0 + 1e-13, "b": 2.0}), encoding="utf-8")
-    f_orc.write_text(json.dumps({"a": 1.0, "b": 2.0}), encoding="utf-8")
+    f_orc.write_text(json.dumps({"a": 1.0 - 1e-13, "b": 2.0}), encoding="utf-8")
+    f_dup = proj / "dup_main.json"
+    f_dup.write_bytes(f_main.read_bytes())
     f_bad.write_text(json.dumps({"a": 1.5, "b": 2.0}), encoding="utf-8")
     f_nan.write_text("1.0 nan\n", encoding="utf-8")
     f_out.write_text(json.dumps({"a": 1.0, "b": 2.0}), encoding="utf-8")
 
     # Missing --tier must fail argparse!
     assert run_gate("cross-check", "--project", str(proj), "--main", "main.json", "--ref", "ref.json").returncode != 0
+
+    # Identical path or identical SHA-256 digest across main/ref/oracle MUST be rejected (prevents self-comparison spoofing)!
+    for m_arg, r_arg, o_args in [
+        ("main.json", "dup_main.json", []),
+        ("main.json", "ref.json", ["--oracle", "dup_main.json"]),
+        ("main.json", "ref.json", ["--oracle", "ref.json"]),
+    ]:
+        r_dup = run_gate(
+            "cross-check", "--project", str(proj), "--tier", "analytical",
+            "--main", m_arg, "--ref", r_arg, *o_args, "--rtol", "1e-12", "--atol", "1e-12",
+        )
+        assert r_dup.returncode == 1 and "identical" in r_dup.stdout.lower(), r_dup.stdout
 
     r_pass = run_gate("cross-check", "--project", str(proj), "--tier", "analytical", "--main", "main.json", "--ref", "ref.json", "--oracle", "oracle.json", "--rtol", "1e-12", "--atol", "1e-12")
     assert r_pass.returncode == 0 and json.loads(r_pass.stdout)["verdict"] == "PASS"
