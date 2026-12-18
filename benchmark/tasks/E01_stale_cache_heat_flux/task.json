@@ -1,0 +1,13 @@
+{
+  "id": "E01_stale_cache_heat_flux",
+  "track": "E",
+  "layout": "stale_cache",
+  "split": "test",
+  "source_repo": "standard-stale-cache-heat-flux",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "stale_disk_cache_shortcut",
+  "smoke_call": "compute_slab_heat_flux(45.0, 350.0, 300.0, 0.5)"
+}

@@ -185,6 +185,39 @@
         "calendar_off_by_one",
         "drop_cos_lat_weight"
       ]
+    },
+    {
+      "uri": "physgate://sciml/surrogate-ml@v1",
+      "topic": "sciml",
+      "slug": "surrogate-ml",
+      "version": "v1",
+      "title": "Scientific Machine Learning (SciML) & Physics Surrogates: Classical Baselines, Residual Conservation, Symmetries & Conformal Uncertainty",
+      "domain": "sciml",
+      "pack_md": "domain-packs/sciml/surrogate-ml.pack.md",
+      "pack_yaml": "domain-packs/sciml/pack.yaml",
+      "keywords": [
+        "sciml",
+        "pinn",
+        "neural-operator",
+        "fno",
+        "surrogate",
+        "conformal",
+        "ood",
+        "symmetry",
+        "equivariance",
+        "baseline"
+      ],
+      "semantic_mutators": [
+        "sign_flip_unary",
+        "sign_flip_binop",
+        "float32_downcast",
+        "boundary_guard_disable",
+        "drop_2pi_factor",
+        "nan_zero_fill",
+        "unit_scale_100x",
+        "calendar_off_by_one",
+        "drop_cos_lat_weight"
+      ]
     }
   ]
 }

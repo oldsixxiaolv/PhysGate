@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "n04-clean-stochastic-langevin"
+domain: "general"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "gamma"
+    units: "1 / s"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "diff_coeff"
+    units: "m^2 / s"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "x_final"
+    units: "m"
+    dtype: "float64"
+    shape: ["n_paths"]
+    finite: true
+conventions:
+  coordinate_system: "1D overdamped Langevin state space x in (-inf, +inf)"
+  sign_conventions: "Restoring drift -gamma*x pulls toward x=0; Wiener increment scales as sqrt(dt)"
+validity:
+  assumptions:
+    - "Clean locally seeded Euler-Maruyama SDE negative control verifying 0% FPR on stochastic tier"
+  boundary_rejects:
+    - id: "pc01_reject_nonpositive_gamma"
+      call: "simulate_ou_langevin(0.0, 0.0, 1.0, 0.01, 10, 10, 42)"
+      raises: "ValueError"
+    - id: "pc02_reject_negative_diffusion"
+      call: "simulate_ou_langevin(0.0, 1.0, -0.5, 0.01, 10, 10, 42)"
+      raises: "ValueError"
+invariants:
+  - id: "pc03_stationary_mean_and_seed_check"
+    kind: "statistical"
+    tier: "stochastic"
+    description: "Clean OU ensemble matches zero stationary mean within 3.5 SE and fixed-seed determinism"
+    samples_expr: "simulate_ou_langevin(0.0, 2.0, 1.5, 0.005, 800, 2000, 12345)"
+    expected_mean: 0.0
+    z_max: 3.5
+    min_samples: 1000
+    seed_check:
+      expr_a: "simulate_ou_langevin(0.5, 2.0, 1.5, 0.005, 50, 64, 777)"
+      expr_b: "simulate_ou_langevin(0.5, 2.0, 1.5, 0.005, 50, 64, 777)"
+  - id: "pc04_stationary_variance_fdt"
+    kind: "statistical"
+    tier: "stochastic"
+    description: "Clean OU ensemble satisfies fluctuation-dissipation variance D / gamma = 0.75"
+    samples_expr: "simulate_ou_langevin(0.0, 2.0, 1.5, 0.005, 800, 2500, 2026) ** 2"
+    expected_mean: 0.75
+    z_max: 3.5
+    min_samples: 1000
+limits:
+  - id: "pc05_zero_noise_equilibrium"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Zero initial condition with zero noise remains identically zero"
+    setup: |
+      xf = simulate_ou_langevin(0.0, 2.0, 0.0, 0.005, 100, 32, 11)
+    expr: "float(np.max(np.abs(xf)))"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 1
+  tolerance_tier: "stochastic"
+  stability_bounds: "gamma * dt < 1.0"
+  library_traps:
+    - "Use local np.random.default_rng(seed) and sqrt(dt) Wiener scaling."

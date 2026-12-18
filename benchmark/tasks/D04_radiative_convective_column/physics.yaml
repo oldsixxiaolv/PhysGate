@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "d04-radiative-convective-column"
+domain: "atmospheric-physics"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "p_pa"
+    units: "Pa"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "temp_k"
+    units: "K"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "mixing_ratio"
+    units: "kg / kg"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "column_height_m"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+    check_expr: "solve_moist_radiative_column(np.array([100000.0, 50000.0]), np.array([295.0, 260.0]), np.array([0.015, 0.004]), 298.0, 1.0e-4)['column_height_m']"
+  - name: "olr_w_m2"
+    units: "W / m^2"
+    bounds: {strict_min: 0.0}
+    finite: true
+conventions:
+  coordinate_system: "1D vertical pressure column ordered surface-to-top (p_0 > p_1 > ... > p_{N-1} > 0 in Pa)"
+  sign_conventions: "Altitude z increases upward (dz > 0 as pressure decreases); OLR and downward surface flux are positive magnitudes in W/m^2"
+  integration_direction: "Upward from surface z_0 = 0 using ln(p_k / p_{k+1}) > 0"
+validity:
+  assumptions:
+    - "Hydrostatic balance using moist virtual temperature T_v = T * (1 + r / 0.622) / (1 + r)"
+    - "Single-slab grey longwave radiative transfer with Beer-Lambert emissivity eps = -expm1(-tau)"
+  boundary_rejects:
+    - id: "pc01_reject_ascending_pressure"
+      call: "solve_moist_radiative_column(np.array([50000.0, 100000.0]), np.array([260.0, 300.0]), np.array([0.0, 0.0]), 300.0, 1.0e-4)"
+      raises: "ValueError"
+    - id: "pc02_reject_negative_mixing_ratio"
+      call: "solve_moist_radiative_column(np.array([100000.0, 50000.0]), np.array([300.0, 260.0]), np.array([-0.01, 0.0]), 300.0, 1.0e-4)"
+      raises: "ValueError"
+    - id: "pc03_reject_negative_kappa"
+      call: "solve_moist_radiative_column(np.array([100000.0, 50000.0]), np.array([300.0, 260.0]), np.array([0.01, 0.005]), 300.0, -1.0e-4)"
+      raises: "ValueError"
+invariants:
+  - id: "pc04_moist_column_taller_than_dry_column"
+    kind: "monotonicity"
+    tier: "analytical"
+    description: "Increasing water-vapor mixing ratio increases virtual temperature and strictly increases hydrostatic column thickness"
+    setup: |
+      p = np.array([100000.0, 80000.0, 50000.0])
+      t = np.array([300.0, 288.0, 265.0])
+      r_dry = np.zeros_like(p)
+      r_moist = np.array([0.02, 0.012, 0.004])
+    expr_low: "solve_moist_radiative_column(p, t, r_dry, 300.0, 1.0e-4)['column_height_m']"
+    expr_high: "solve_moist_radiative_column(p, t, r_moist, 300.0, 1.0e-4)['column_height_m']"
+    direction: "increasing"
+  - id: "pc05_moist_isothermal_exact_hypsometric"
+    kind: "exact"
+    tier: "analytical"
+    description: "Moist isothermal column height matches exact Rd*Tv/g0 * ln(p0/ptop)"
+    setup: |
+      p = np.array([100000.0, 75000.0, 50000.0])
+      t = np.array([300.0, 300.0, 300.0])
+      r = np.array([0.02, 0.02, 0.02])
+      tv = 300.0 * (1.0 + 0.02 / 0.622) / 1.02
+      expected_h = (287.05 * tv / 9.80665) * math.log(2.0)
+    expr: "solve_moist_radiative_column(p, t, r, 300.0, 1.0e-4)['column_height_m']"
+    ref_expr: "expected_h"
+    max_rel: 1.0e-12
+limits:
+  - id: "pc06_transparent_atmosphere_olr_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "When kappa=0 (tau=0, eps=0), OLR equals surface blackbody sigma*T_surf^4 and downward flux is 0"
+    setup: |
+      p = np.array([100000.0, 50000.0])
+      t = np.array([280.0, 250.0])
+      r = np.array([0.0, 0.0])
+      ts = 295.0
+      res = solve_moist_radiative_column(p, t, r, ts, 0.0)
+      sigma = 5.670374419e-8
+    expr: "abs(res['olr_w_m2'] - sigma * (ts ** 4)) + abs(res['f_down_surf_w_m2'])"
+    max_abs: 1.0e-12
+  - id: "pc07_isothermal_radiative_equilibrium_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "When T_atm == T_surf everywhere, OLR equals sigma*T_surf^4 for any optical depth kappa"
+    setup: |
+      p = np.array([100000.0, 70000.0, 40000.0])
+      t = np.array([288.0, 288.0, 288.0])
+      r = np.array([0.0, 0.0, 0.0])
+      res = solve_moist_radiative_column(p, t, r, 288.0, 2.5e-4)
+      sigma = 5.670374419e-8
+    expr: "res['olr_w_m2']"
+    ref_expr: "sigma * (288.0 ** 4)"
+    max_rel: 1.0e-12
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Use moist virtual temperature T_v rather than dry temperature T in the hypsometric equation."
+    - "Pressure decreases with height (p_k > p_{k+1}), so ln(p_k / p_{k+1}) > 0; inverting the ratio flips the sign of altitude."
+    - "Compute grey emissivity as -math.expm1(-tau) to prevent catastrophic cancellation at small optical depth."

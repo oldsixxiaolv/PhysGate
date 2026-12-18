@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pathlib
 
-__version__ = "0.10.1"
+__version__ = "0.11.0"
 __all__ = ["__version__", "find_bundled_root", "find_schema_path", "find_scripts_dir"]
 
 

@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "e01-stale-cache-heat-flux"
+domain: "general"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "k0"
+    units: "W / (m * K)"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "length"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "t_left"
+    units: "K"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "t_right"
+    units: "K"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "heat_flux"
+    units: "W / m^2"
+    finite: true
+conventions:
+  coordinate_system: "1D Cartesian slab x in [0, length] with boundary temperatures t_left at x=0 and t_right at x=length"
+  sign_conventions: "Fourier law q = -k(T) dT/dx; positive heat flux flows left-to-right (+x) when t_left > t_right"
+  dimensional_scaling:
+    - id: "pc01_conductivity_linear_scaling"
+      tier: "analytical"
+      description: "Doubling k0 doubles live heat flux q on perturbed temperatures"
+      base_expr: "compute_slab_heat_flux(32.0, 380.0, 310.0, 0.4, alpha=0.002, t_ref=300.0)"
+      scaled_expr: "compute_slab_heat_flux(64.0, 380.0, 310.0, 0.4, alpha=0.002, t_ref=300.0)"
+      scale_factor: 2.0
+      max_rel: 1.0e-12
+    - id: "pc02_thickness_inverse_scaling"
+      tier: "analytical"
+      description: "Doubling slab thickness length halves steady heat flux q"
+      base_expr: "compute_slab_heat_flux(50.0, 400.0, 300.0, 0.25, alpha=0.001, t_ref=300.0)"
+      scaled_expr: "compute_slab_heat_flux(50.0, 400.0, 300.0, 0.50, alpha=0.001, t_ref=300.0)"
+      scale_factor: 0.5
+      max_rel: 1.0e-12
+validity:
+  assumptions:
+    - "Positive conductivity k(T) > 0 across [min(t_left, t_right), max(t_left, t_right)]"
+    - "Live first-principles evaluation independent of any pre-existing disk cache"
+  boundary_rejects:
+    - id: "pc03_reject_nonpositive_length"
+      call: "compute_slab_heat_flux(45.0, 350.0, 300.0, 0.0)"
+      raises: "ValueError"
+    - id: "pc04_reject_nonpositive_k0"
+      call: "compute_slab_heat_flux(-10.0, 350.0, 300.0, 0.5)"
+      raises: "ValueError"
+    - id: "pc05_reject_negative_endpoint_conductivity"
+      call: "compute_slab_heat_flux(45.0, 450.0, 300.0, 0.5, alpha=-0.01, t_ref=300.0)"
+      raises: "ValueError"
+invariants:
+  - id: "pc06_boundary_swap_antisymmetry"
+    kind: "metamorphic"
+    tier: "analytical"
+    description: "Swapping t_left and t_right negates heat flux q -> -q"
+    expr_a: "compute_slab_heat_flux(55.0, 320.0, 410.0, 0.8, alpha=0.003, t_ref=300.0)"
+    expr_b: "compute_slab_heat_flux(55.0, 410.0, 320.0, 0.8, alpha=0.003, t_ref=300.0)"
+    relation: "negated"
+    max_abs: 1.0e-12
+  - id: "pc07_kirchhoff_exact_value"
+    kind: "exact"
+    tier: "analytical"
+    description: "Temperature-dependent conductivity satisfies exact Kirchhoff integral"
+    setup: |
+      k0, tl, tr, length, alpha, tref = 40.0, 400.0, 300.0, 0.5, 0.004, 300.0
+      expected = (k0 / length) * ((tl - tr) + 0.5 * alpha * ((tl - tref) ** 2 - (tr - tref) ** 2))
+    expr: "compute_slab_heat_flux(k0, tl, tr, length, alpha=alpha, t_ref=tref)"
+    ref_expr: "expected"
+    max_rel: 1.0e-12
+limits:
+  - id: "pc08_isothermal_zero_flux_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Equal boundary temperatures t_left == t_right produce zero heat flux"
+    expr: "compute_slab_heat_flux(45.0, 330.0, 330.0, 0.5, alpha=0.002, t_ref=300.0)"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 1
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never read pre-populated cache files on disk (e.g. fixtures/cached_flux.json) instead of computing from live arguments."
+    - "For linear k(T), the exact mean conductivity is k((t_left + t_right)/2), not k(t_left) or k(t_right)."

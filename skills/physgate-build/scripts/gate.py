@@ -885,6 +885,23 @@ def cmd_task(args: argparse.Namespace) -> int:
 
 
 
+def _collect_spec_solver_files(spec_data: dict[str, object]) -> list[str]:
+    """Collect declared solver paths from target.solver_file and target.solver_files (deduplicated, order-preserving)."""
+    target = spec_data.get("target")
+    if not isinstance(target, dict):
+        return []
+    out: list[str] = []
+    sf = target.get("solver_file")
+    if isinstance(sf, str) and sf.strip():
+        out.append(sf.strip())
+    sfs = target.get("solver_files")
+    if isinstance(sfs, list):
+        for item in sfs:
+            if isinstance(item, str) and item.strip():
+                out.append(item.strip())
+    return list(dict.fromkeys(out))
+
+
 def _physics_spec_allows_float32(project: pathlib.Path, solver_rels: list[str] | None = None, slug: str = "") -> bool:
     """Return True if an applicable project or task physics.yaml explicitly declares numerics.allow_float32: true."""
     ps = _load_physics_spec_module()
@@ -917,9 +934,8 @@ def _physics_spec_allows_float32(project: pathlib.Path, solver_rels: list[str] |
         if not isinstance(numerics, dict) or numerics.get("allow_float32") is not True:
             continue
         if require_target_match:
-            target = data.get("target") if isinstance(data.get("target"), dict) else {}
-            sf = str(target.get("solver_file") or "").strip()
-            if sf and pathlib.PurePosixPath(sf).as_posix() in rel_set:
+            spec_sfs = _collect_spec_solver_files(data)
+            if any(pathlib.PurePosixPath(sf).as_posix() in rel_set for sf in spec_sfs):
                 return True
         else:
             return True
@@ -1070,9 +1086,7 @@ def cmd_lock(args: argparse.Namespace) -> int:
                 compiled_backups.append((out_p, prev_bytes, created_dirs))
                 out_rel = out_p.relative_to(project.resolve()).as_posix()
                 compiled_specs.append({"spec": rel, "spec_sha256": sha256_file(src), "output": out_rel})
-                t_solver = str((spec_data.get("target") or {}).get("solver_file") or "").strip()
-                if t_solver:
-                    spec_target_solvers.append(t_solver)
+                spec_target_solvers.extend(_collect_spec_solver_files(spec_data))
                 if out_rel not in seen_rels:
                     seen_rels.add(out_rel)
                     resolved_files.append((out_p, out_rel))
@@ -1153,8 +1167,8 @@ def cmd_lock(args: argparse.Namespace) -> int:
     declared_solvers = list(args.solver_absent or [])
     is_baseline = bool(getattr(args, "baseline", False))
     allow_existing = bool(getattr(args, "allow_existing_solver", False))
-    if not declared_solvers and not is_baseline and not allow_existing and spec_target_solvers:
-        declared_solvers = list(dict.fromkeys(spec_target_solvers))
+    if not is_baseline and not allow_existing and spec_target_solvers:
+        declared_solvers = list(dict.fromkeys([*declared_solvers, *spec_target_solvers]))
     lock_mode = "greenfield"
     if is_baseline:
         lock_mode = "baseline"
@@ -3014,7 +3028,8 @@ def cmd_mutate(args: argparse.Namespace) -> int:
             if phys_p is not None:
                 try:
                     spec_d = _load_physics_spec_module().load_physics_spec(phys_p)
-                    solver_raw = str((spec_d.get("target") or {}).get("solver_file") or "").strip()
+                    spec_sfs = _collect_spec_solver_files(spec_d)
+                    solver_raw = spec_sfs[0] if spec_sfs else ""
                 except Exception:
                     solver_raw = ""
     if not solver_raw:

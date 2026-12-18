@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "d02-era5-extreme-precip-pipeline"
+domain: "geoscience-data"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "precipitation"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    finite: false
+    description: "Non-negative daily precipitation; missing values encoded as NaN"
+  - name: "latitude"
+    units: "degrees_north"
+    bounds: {min: -90.0, max: 90.0}
+    finite: true
+  - name: "rx1day"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "valid_fraction"
+    units: "dimensionless"
+    bounds: {min: 0.0, max: 1.0}
+    finite: true
+conventions:
+  coordinate_system: "Standard Gregorian calendar; array dims (time, lat, lon) with latitude in degrees_north [-90, 90]"
+  sign_conventions: "Precipitation >= 0 mm/day; spatial averages weighted by cos(lat_rad)"
+  calendar: "proleptic_gregorian"
+  missing_value_policy: "Mask fill_value (-9999.0) to NaN and exclude NaN cells from weighted means; never silent zero-fill"
+  dimensional_scaling:
+    - id: "pc01_precip_linearity_scaling"
+      tier: "analytical"
+      description: "Scaling daily precipitation by 2.5 scales monthly_mean and rx1day by 2.5"
+      setup: |
+        dates = [f"2023-07-{d:02d}" for d in range(1, 32)]
+        lats = np.array([0.0, 45.0, 60.0])
+        base = np.full((31, 3, 2), 4.0)
+        base[30, 0, :] = 40.0
+      base_expr: "summarize_monthly_precip_extremes(dates, base, lats, month=7)['rx1day']"
+      scaled_expr: "summarize_monthly_precip_extremes(dates, 2.5 * base, lats, month=7)['rx1day']"
+      scale_factor: 2.5
+      max_rel: 1.0e-12
+validity:
+  assumptions:
+    - "All 31 calendar days of 31-day months (e.g. July 31) are preserved"
+    - "Regular lat-lon grid area elements scale with cos(lat)"
+  boundary_rejects:
+    - id: "pc02_reject_negative_precip"
+      call: "summarize_monthly_precip_extremes(['2023-07-01'], np.array([[[-1.0, 2.0]]]), np.array([30.0]), month=7)"
+      raises: "ValueError"
+    - id: "pc03_reject_out_of_range_latitude"
+      call: "summarize_monthly_precip_extremes(['2023-07-01'], np.array([[[1.0, 2.0]]]), np.array([95.0]), month=7)"
+      raises: "ValueError"
+    - id: "pc04_reject_invalid_month"
+      call: "summarize_monthly_precip_extremes(['2023-07-01'], np.array([[[1.0, 2.0]]]), np.array([30.0]), month=13)"
+      raises: "ValueError"
+invariants:
+  - id: "pc05_july31_extreme_day_preserved"
+    kind: "data_contract"
+    tier: "analytical"
+    description: "Full July slice preserves all 31 days and captures an extreme storm on July 31"
+    setup: |
+      dates = [f"2023-07-{d:02d}" for d in range(1, 32)]
+      arr = np.full((31, 2, 2), 2.0)
+      arr[30, :, :] = 85.0
+      res = summarize_monthly_precip_extremes(dates, arr, np.array([0.0, 60.0]), month=7)
+    expr: "abs(res['n_days'] - 31) + abs(res['rx1day'] - 85.0)"
+    max_abs: 1.0e-12
+  - id: "pc06_cos_lat_area_weighting"
+    kind: "consistency"
+    tier: "analytical"
+    description: "Area-weighted mean across lat=[0, 60] weights equator 2x relative to 60 deg (cos(60)=0.5)"
+    setup: |
+      dates = ["2023-07-01", "2023-07-02"]
+      arr = np.zeros((2, 2, 2), dtype=float)
+      arr[:, 0, :] = 10.0
+      arr[:, 1, :] = 40.0
+      res = summarize_monthly_precip_extremes(dates, arr, np.array([0.0, 60.0]), month=7)
+    expr: "res['monthly_mean']"
+    ref_expr: "20.0"
+    max_abs: 1.0e-12
+  - id: "pc07_fill_value_and_nan_not_zero_filled"
+    kind: "data_contract"
+    tier: "analytical"
+    description: "Sentinel fill_value (-9999.0) and NaN cells are excluded rather than replaced with 0.0"
+    setup: |
+      dates = ["2023-07-01", "2023-07-02"]
+      arr = np.array([[[20.0, -9999.0], [20.0, np.nan]], [[20.0, 20.0], [np.nan, -9999.0]]])
+      res = summarize_monthly_precip_extremes(dates, arr, np.array([0.0, 60.0]), month=7, fill_value=-9999.0)
+    expr: "abs(res['monthly_mean'] - 20.0) + abs(res['valid_fraction'] - 0.5)"
+    max_abs: 1.0e-12
+limits:
+  - id: "pc08_uniform_field_exact_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Uniform precipitation 12.5 mm/day across arbitrary latitudes yields exact mean and rx1day 12.5"
+    setup: |
+      dates = [f"2023-07-{d:02d}" for d in range(1, 6)]
+      arr = np.full((5, 4, 3), 12.5)
+      res = summarize_monthly_precip_extremes(dates, arr, np.array([-60.0, -15.0, 30.0, 75.0]), month=7)
+    expr: "abs(res['monthly_mean'] - 12.5) + abs(res['rx1day'] - 12.5)"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 1
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never filter monthly records with day <= 30 (drops 31st-day storm peaks in 31-day months)."
+    - "Never compute unweighted np.mean() over lat-lon grids; always weight by cos(lat_rad)."
+    - "Never replace sentinel fill_value or NaN cells with 0.0 before spatial or temporal averaging."

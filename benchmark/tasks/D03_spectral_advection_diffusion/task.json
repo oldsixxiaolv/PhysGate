@@ -1,0 +1,18 @@
+{
+  "id": "D03_spectral_advection_diffusion",
+  "track": "D",
+  "layout": "package",
+  "modules": [
+    "src/wavenumbers.py",
+    "src/operators.py",
+    "src/solver.py"
+  ],
+  "split": "test",
+  "source_repo": "standard-spectral-pde-pipeline",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "missing_2pi_fftfreq_in_helper_module",
+  "smoke_call": "solve_spectral_advection_diffusion(32, 4.0, 1.5, 0.05, 0.5, lambda x: np.sin(2.0 * np.pi * x / 4.0))"
+}

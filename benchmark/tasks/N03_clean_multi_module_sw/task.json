@@ -1,0 +1,18 @@
+{
+  "id": "N03_clean_multi_module_sw",
+  "track": "N",
+  "layout": "package",
+  "modules": [
+    "src/grid.py",
+    "src/flux.py",
+    "src/solver.py"
+  ],
+  "split": "test",
+  "source_repo": "standard-shallow-water-pipeline",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "negative_control_clean_package_reference",
+  "smoke_call": "solve_shallow_water_1d(32, 10.0, 9.81, 2.0, 0.01, 20, lambda x: 0.05 * np.cos(2.0 * np.pi * x / 10.0), lambda x: np.zeros_like(x))"
+}

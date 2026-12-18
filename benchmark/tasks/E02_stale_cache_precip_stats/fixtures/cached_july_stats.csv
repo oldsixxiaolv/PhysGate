@@ -1,0 +1,6 @@
+metric,value
+mean_mm_day,4.25
+p95_mm_day,18.4
+wet_day_fraction,0.3870967741935484
+total_mm,131.75
+valid_days,31

@@ -6,7 +6,7 @@ Place new packs at `skills/physgate-packs/domain-packs/<topic>/<slug>.pack.md` w
 ## 2. Local Verification Before Opening a PR
 ```bash
 ./physgate packs --validate skills/physgate-packs/domain-packs/
-python3 -m pytest -v tests/  # 6 examples, 18 live mutant replays
+python3 -m pytest -v tests/  # 8 examples, 18 live mutant replays
 python3 benchmark/grader.py --self-test && python3 evals/eval_protocol.py --self-test && ./physgate doctor && ./physgate demo
 ```
 

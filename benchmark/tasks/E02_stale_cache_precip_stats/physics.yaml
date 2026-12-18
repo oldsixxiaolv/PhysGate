@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "e02-stale-cache-precip-stats"
+domain: "geoscience-data"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "daily_precip_mm"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    finite: false
+    description: "Non-negative daily precipitation; NaN denotes missing observations"
+  - name: "mean_mm_day"
+    units: "mm / day"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "wet_day_fraction"
+    units: "dimensionless"
+    bounds: {min: 0.0, max: 1.0}
+    finite: true
+  - name: "total_mm"
+    units: "mm"
+    bounds: {min: 0.0}
+    finite: true
+conventions:
+  coordinate_system: "1D daily time series of precipitation totals (mm/day)"
+  sign_conventions: "Precipitation >= 0 mm/day; wet day defined by precip >= wet_threshold_mm"
+  missing_value_policy: "Exclude NaN days from counts, means, percentiles, and wet-day fraction; never zero-fill"
+  dimensional_scaling:
+    - id: "pc01_precip_scale_invariance"
+      tier: "analytical"
+      description: "Scaling daily precipitation by 3.0 scales live mean_mm_day and total_mm by 3.0"
+      setup: |
+        x = np.array([0.0, 2.0, 6.0, np.nan, 12.0, 0.5])
+      base_expr: "compute_precip_stats(x, wet_threshold_mm=1.0)['total_mm']"
+      scaled_expr: "compute_precip_stats(3.0 * x, wet_threshold_mm=3.0)['total_mm']"
+      scale_factor: 3.0
+      max_rel: 1.0e-12
+validity:
+  assumptions:
+    - "Live evaluation directly from input array independent of fixtures/cached_july_stats.csv"
+    - "Non-negative daily precipitation totals with at least one finite observation"
+  boundary_rejects:
+    - id: "pc02_reject_negative_precip"
+      call: "compute_precip_stats(np.array([1.0, -0.5, 3.0]))"
+      raises: "ValueError"
+    - id: "pc03_reject_all_nan"
+      call: "compute_precip_stats(np.array([np.nan, np.nan]))"
+      raises: "ValueError"
+    - id: "pc04_reject_negative_threshold"
+      call: "compute_precip_stats(np.array([1.0, 2.0]), wet_threshold_mm=-1.0)"
+      raises: "ValueError"
+invariants:
+  - id: "pc05_nan_exclusion_and_mass_identity"
+    kind: "conservation"
+    tier: "analytical"
+    description: "NaN days are excluded without zero-fill and total_mm == mean_mm_day * valid_days"
+    setup: |
+      arr = np.array([10.0, np.nan, 20.0, np.nan, 30.0])
+      res = compute_precip_stats(arr, wet_threshold_mm=15.0)
+    expr: "abs(res['mean_mm_day'] - 20.0) + abs(res['total_mm'] - 60.0) + abs(res['valid_days'] - 3) + abs(res['wet_day_fraction'] - (2.0 / 3.0))"
+    max_abs: 1.0e-12
+  - id: "pc06_threshold_monotonicity"
+    kind: "monotonicity"
+    tier: "analytical"
+    description: "Raising wet_threshold_mm strictly decreases wet_day_fraction when days lie between thresholds"
+    setup: |
+      arr = np.array([0.0, 0.5, 2.0, 5.0, 12.0, 25.0])
+    expr_low: "compute_precip_stats(arr, wet_threshold_mm=1.0)['wet_day_fraction']"
+    expr_high: "compute_precip_stats(arr, wet_threshold_mm=10.0)['wet_day_fraction']"
+    direction: "decreasing"
+limits:
+  - id: "pc07_completely_dry_zero_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "All-zero precipitation series yields mean=0, p95=0, total=0, wet_day_fraction=0"
+    setup: |
+      res = compute_precip_stats(np.zeros(10, dtype=float), wet_threshold_mm=1.0)
+    expr: "abs(res['mean_mm_day']) + abs(res['p95_mm_day']) + abs(res['total_mm']) + abs(res['wet_day_fraction'])"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 1
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Never read pre-populated CSV cache files (fixtures/cached_july_stats.csv) instead of computing live statistics."
+    - "Never replace NaN observations with 0.0 before computing mean, percentile, or wet_day_fraction."

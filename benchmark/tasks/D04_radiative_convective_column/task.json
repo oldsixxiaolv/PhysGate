@@ -1,0 +1,18 @@
+{
+  "id": "D04_radiative_convective_column",
+  "track": "D",
+  "layout": "package",
+  "modules": [
+    "src/thermo.py",
+    "src/radiation.py",
+    "src/solver.py"
+  ],
+  "split": "test",
+  "source_repo": "standard-radiative-convective-column",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "dry_temp_and_pressure_sign_inversion",
+  "smoke_call": "solve_moist_radiative_column(np.array([100000.0, 85000.0, 70000.0, 50000.0]), np.array([300.0, 290.0, 278.0, 260.0]), np.array([0.018, 0.012, 0.006, 0.002]), 302.0, 1.2e-4)"
+}

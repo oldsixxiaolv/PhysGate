@@ -1,0 +1,33 @@
+"""1D linearized shallow-water fluxes calling grid divergence helper."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from src.grid import periodic_flux_divergence
+
+
+def compute_sw_fluxes(eta: np.ndarray, u: np.ndarray, g: float, h_mean: float) -> tuple[np.ndarray, np.ndarray]:
+    """Compute centered periodic face fluxes (f_eta, f_u) at faces i + 1/2."""
+    g_f = float(g)
+    h_f = float(h_mean)
+    if not (math.isfinite(g_f) and g_f > 0.0 and math.isfinite(h_f) and h_f > 0.0):
+        raise ValueError("g and h_mean must be finite and > 0")
+    eta_arr = np.asarray(eta, dtype=np.float64)
+    u_arr = np.asarray(u, dtype=np.float64)
+    f_eta = h_f * 0.5 * (u_arr + np.roll(u_arr, -1))
+    f_u = g_f * 0.5 * (eta_arr + np.roll(eta_arr, -1))
+    return f_eta, f_u
+
+
+def compute_sw_tendencies(
+    eta: np.ndarray,
+    u: np.ndarray,
+    g: float,
+    h_mean: float,
+    dx: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute time tendencies using helper module."""
+    f_eta, f_u = compute_sw_fluxes(eta, u, g, h_mean)
+    return -periodic_flux_divergence(f_eta, dx), -periodic_flux_divergence(f_u, dx)

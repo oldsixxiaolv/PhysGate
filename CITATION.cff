@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "PhysGate: Executable Physics Specification Standard and Verification Toolkit for Scientific AI Agents"
+message: "If you use PhysGate or the physics.yaml specification standard in your research, please cite it using the metadata from this file."
+type: software
+version: "0.11.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/oldsixxiaolv/PhysGate"
+url: "https://github.com/oldsixxiaolv/PhysGate"
+authors:
+  - name: "oldsixxiaolv"
+    website: "https://github.com/oldsixxiaolv"
+  - name: "PhysGate Contributors"
+abstract: >-
+  PhysGate is an executable physics specification standard (physics.yaml) and
+  verification toolkit for scientific computing and AI coding agents. It
+  compiles physical quantities, SI/CF unit contracts, Buckingham-Pi dimensional
+  scaling, coordinate and sign conventions, validity-domain rejections,
+  conservation laws, multi-grid convergence orders, metamorphic, property-based,
+  and stochastic invariants, and degenerate analytical limits into
+  SHA-256-locked pytest suites before solver implementation. PhysGate supports
+  single-module Python, multi-module pipelines, and polyglot CLI or compiled
+  solvers, combining anti-stale-cache canary checks, static AST numerical
+  safety audits, and domain physics semantic mutation testing.
+keywords:
+  - physics
+  - scientific-computing
+  - verification-and-validation
+  - physics-yaml
+  - executable-specification
+  - mutation-testing
+  - ai-agents
+  - computational-science

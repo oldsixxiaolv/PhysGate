@@ -1,0 +1,54 @@
+pack_version: "1.0"
+uri: "physgate://sciml/surrogate-ml@v1"
+topic: "sciml"
+slug: "surrogate-ml"
+domain: "sciml"
+title: "Scientific Machine Learning (SciML) & Physics Surrogates: Classical Baselines, Residual Conservation, Symmetries & Conformal Uncertainty"
+
+quantities:
+  - name: "diffusivity"
+    units: "m^2/s"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "time"
+    units: "s"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "predicted_field"
+    units: "1"
+    finite: true
+  - name: "pde_residual_l2"
+    units: "1"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "conformal_miscoverage"
+    units: "1"
+    bounds: {strict_min: 0.0, strict_max: 1.0}
+    finite: true
+  - name: "conformal_coverage"
+    units: "1"
+    bounds: {min: 0.0, max: 1.0}
+    finite: true
+
+conventions:
+  coordinate_system: "Uniform 1D/ND Cartesian grid with explicit float64 coordinates, boundary specification, and matched classical numerical baseline grid"
+  sign_conventions: "Dissipative PDE energy decays monotonically (dE/dt <= 0); PDE residual R = du/dt - L[u] approaches zero; nonconformity score s = |y - y_hat| >= 0"
+  units_system: "SI or explicit dimensionless PDE scaling in float64 (declare numerics.allow_float32: true only for intentional float32 inference waivers)"
+  missing_value_policy: "Reject NaN/inf inputs, non-positive diffusivity, negative time, and conformal miscoverage alpha outside (0, 1) with ValueError"
+
+validity:
+  assumptions:
+    - "Surrogate accuracy is benchmarked apples-to-apples against a locked classical numerical solver (e.g. 2nd-order Crank-Nicolson or spectral reference) on both in-distribution and OOD modes (McGreivy & Hakim 2024)"
+    - "Physical conservation, energy dissipation (dE/dt <= 0), boundary adherence, and independent finite-difference PDE residuals are verified directly rather than relying solely on training MSE"
+    - "Linearity, spatial reflection/shift symmetries, and Buckingham-Pi dimensional similarity are enforced via metamorphic and dimensional-scaling invariants"
+    - "Uncertainty intervals use finite-sample split conformal prediction calibrated with explicit local np.random.default_rng(seed) handles achieving marginal coverage >= 1 - alpha"
+
+numerics:
+  tolerance_tier: "pde"
+  stability_bounds: "Compare surrogate predictions against a converged classical solver (Crank-Nicolson / spectral) in float64; verify discrete PDE residual, dE/dt <= 0, and finite-sample split conformal quantile index ceil((1 - alpha) * (n_cal + 1))"
+  library_traps:
+    - "McGreivy & Hakim (2024) weak-baseline trap: never benchmark surrogate speed or accuracy against an over-refined explicit Euler solver; lock a matched-accuracy 2nd-order implicit Crank-Nicolson or spectral reference"
+    - "Training-MSE illusion: low point-wise MSE on in-distribution modes does not guarantee PDE residual smallness, boundary adherence, or OOD generalization"
+    - "Silent float32 truncation in ML frameworks (PyTorch/JAX default dtype) degrades stiff PDE residuals and masks fine-scale errors; verify in float64 or declare numerics.allow_float32: true explicitly"
+    - "Omitting the finite-sample (n_cal + 1) correction in split conformal prediction quantiles causes systematic under-coverage on finite calibration sets"
+    - "Unseeded train/calibration splits or global np.random.seed() leak mutable state and make coverage tests non-reproducible; always pass explicit np.random.default_rng(seed)"

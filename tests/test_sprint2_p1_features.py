@@ -688,9 +688,9 @@ def test_p1_1_draft_2020_12_schema_all_specs_pack_starters_and_invalid_sprint2()
         errs = [e.message for e in validator.iter_errors(raw_data)]
         assert not errs, f"Draft 2020-12 schema failed on {yf.relative_to(ROOT)}: {errs}"
 
-    # All 6 rendered domain pack starter specs
+    # All 7 rendered domain pack starter specs
     catalog = preg.load_pack_catalog()
-    assert len(catalog) == 6
+    assert len(catalog) == 7
     for entry in catalog:
         rendered = preg.render_pack_starter_spec(entry["slug"], name=f"starter-{entry['slug']}")
         parsed = yaml.safe_load(rendered)
@@ -817,9 +817,9 @@ def test_p1_2_sarif_converters_and_ci_action_precommit_manifests():
 def test_p1_3_packs_catalog_extends_diamond_cycle_and_geoscience(tmp_path: pathlib.Path):
     packs_dir = preg.find_packs_dir()
     catalog = preg.load_pack_catalog()
-    assert len(catalog) == 6
+    assert len(catalog) == 7
 
-    # All 6 pack.yaml files have exact PyYAML == _parse_yaml_stdlib parity
+    # All 7 pack.yaml files have exact PyYAML == _parse_yaml_stdlib parity
     for entry in catalog:
         assert entry["uri"].startswith("physgate://") and entry["uri"].endswith("@v1")
         py_path = preg.resolve_pack_uri(entry["uri"])
@@ -1134,7 +1134,7 @@ def test_p1_2_mcp_server_live_stdio_both_framings_all_8_tools_and_security(tmp_p
     assert tool_names == expected_tools
 
     assert by_id[4]["result"]["isError"] is False
-    assert by_id[4]["result"]["structuredContent"]["count"] == 6
+    assert by_id[4]["result"]["structuredContent"]["count"] == 7
     assert by_id[5]["result"]["structuredContent"]["status"] == "ok"
     assert "project" in by_id[6]["result"]["structuredContent"]
     assert by_id[7]["result"]["structuredContent"]["status"] == "locked"
@@ -1263,7 +1263,7 @@ def test_p1_2_sarif_cli_output_across_all_4_commands(tmp_path: pathlib.Path):
 
 @pytest.mark.integration
 def test_p1_3_packs_stdlib_subprocess_spec_init_and_live_semantic_mutate(tmp_path: pathlib.Path):
-    # 1. Pure-stdlib subprocess (PyYAML hard-blocked via sys.modules['yaml'] = None) parses all 6 pack.yaml
+    # 1. Pure-stdlib subprocess (PyYAML hard-blocked via sys.modules['yaml'] = None) parses all 7 pack.yaml
     probe = (
         "import pathlib, sys\n"
         "sys.modules['yaml'] = None\n"
@@ -1271,7 +1271,7 @@ def test_p1_3_packs_stdlib_subprocess_spec_init_and_live_semantic_mutate(tmp_pat
         "import pack_registry as preg\n"
         "import physics_spec as ps\n"
         "cat = preg.load_pack_catalog()\n"
-        "assert len(cat) == 6\n"
+        "assert len(cat) == 7\n"
         "for e in cat:\n"
         "    p = preg.resolve_pack_uri(e['uri'])\n"
         "    d = ps.load_physics_spec(p)\n"
@@ -1289,13 +1289,13 @@ def test_p1_3_packs_stdlib_subprocess_spec_init_and_live_semantic_mutate(tmp_pat
         encoding="utf-8",
     )
     assert r_std.returncode == 0, r_std.stdout + r_std.stderr
-    assert r_std.stdout.strip() == "6"
+    assert r_std.stdout.strip() == "7"
 
-    # 2. Live CLI `packs` + `spec-init --pack` across all 6 slugs + a physgate:// URI -> valid Draft 2020-12 & spec-validate
+    # 2. Live CLI `packs` + `spec-init --pack` across all 7 slugs + a physgate:// URI -> valid Draft 2020-12 & spec-validate
     r_pk = run_gate("packs")
     assert r_pk.returncode == 0, r_pk.stdout
     bundled_packs = [p for p in json.loads(r_pk.stdout)["packs"] if p["tier"] == "bundled"]
-    assert len(bundled_packs) == 6
+    assert len(bundled_packs) == 7
     assert all(str(p.get("uri", "")).startswith("physgate://") and p.get("pack_yaml") for p in bundled_packs)
 
     schema = json.loads((ROOT / "schemas/physics.v1.schema.json").read_text(encoding="utf-8"))

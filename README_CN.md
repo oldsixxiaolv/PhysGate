@@ -7,7 +7,7 @@
 <br/>
 
 [![CI](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml/badge.svg)](https://github.com/oldsixxiaolv/PhysGate/actions/workflows/ci.yml)
-[![Version: v0.10.1](https://img.shields.io/badge/版本-v0.10.1-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
+[![Version: v0.11.0](https://img.shields.io/badge/版本-v0.11.0-22C55E?style=flat-square&labelColor=0F172A)](./.claude-plugin/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0EA5E9?style=flat-square&labelColor=0F172A)](./LICENSE)
 [![CLI与桌面端: /physgate-*](https://img.shields.io/badge/CLI与桌面端-%2Fphysgate--*-F59E0B?style=flat-square&labelColor=0F172A)](./skills/physgate-build/SKILL.md)
 
@@ -43,7 +43,7 @@
 
 ## 一页纸《物理说明书标准》（`physics.yaml`）— 默认 3 步主路径
 
-就像软件工程有 OpenAPI 让 AI 一看就懂接口、不会乱猜字段，**`physics.yaml` v1** 现已**全量编译全部 6 个板块**（`quantities` 边界/单位/契约、Buckingham-$\Pi$ `dimensional_scaling` 与 `xarray_contracts`、`validity`、`invariants`、`limits`、`numerics`），配合 JSON Schema IDE 补全、可组合 `extends: ["physgate://..."]` 领域包继承、`custom_tests`、`max_rel`、多种校验类型（`metamorphic`、`regime_shift`、`property`、`statistical`）与分档容差上限（`analytical <= 1e-12`、`quadrature <= 1e-6`、`pde <= 1e-3`、`validation|stochastic <= 1e-1`）把专家物理约束直接变成可执行红线：
+就像软件工程有 OpenAPI 让 AI 一看就懂接口、不会乱猜字段，**`physics.yaml` v1** 现已**全量编译全部 6 个板块**（`quantities` 边界/单位/契约、Buckingham-$\Pi$ `dimensional_scaling` 与 `xarray_contracts`、`validity`、`invariants`、`limits`、`numerics`），支持单模块 Python、多模块管线（`target.modules`）与 C/C++/Fortran/Julia 多语言 CLI/编译型求解器（`target.command`），配合 JSON Schema IDE 补全、可组合 `extends: ["physgate://..."]` 领域包继承、`custom_tests`、`max_rel`、多种校验类型（`metamorphic`、`regime_shift`、`property`、`statistical`）与分档容差上限（`analytical <= 1e-12`、`quadrature <= 1e-6`、`pde <= 1e-3`、`validation|stochastic <= 1e-1`）把专家物理约束直接变成可执行红线：
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
@@ -131,7 +131,7 @@ foreach ($s in "physgate-init","physgate-design","physgate-build","physgate-audi
 | **[`/physgate-design`](./skills/physgate-design/SKILL.md)** | `默认：1–2 轮采访`<br>`--strict: GATE 1 & 2` | 结合 `spec-init --pack` / `extends: ["physgate://..."]` 领域包，用 1–2 轮问答把物理量、标度/xarray 契约、边界与不变量定透（**不写任何代码**）。 | **`physics.yaml`** *（`--strict` 同步产出 `DESIGN.md`）* |
 | **[`/physgate-build`](./skills/physgate-build/SKILL.md)** | `默认：原子锁死`<br>`--strict: GATE 3a/3b` | 执行 `physgate lock physics.yaml`（`--solver-absent` 或 `--baseline`，含 `custom_tests`）一键校验编译并锁死 SHA-256，写完后跑 `--canary`、`audit-solver` 与 `mutate --semantic`（`--format sarif`）。 | 锁死 `tests/test_physics.py` + **求解器** *（`--strict` 附 `SPEC.md`）* |
 | **[`/physgate-audit`](./skills/physgate-audit/SKILL.md)** | `--strict`<br>`STOP GATE 4 / 5` | 针对 `physics.yaml`/`SPEC.md` 启用零上下文空白考官（绝非写码 AI）+ 可选多家族盲算，打包可复算归档包，并在读完代码真实公式后签字结项。 | **`AUDIT_REPORT.md`** + 可复算归档包 |
-| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用 | 通过 `pack.yaml` 混入（`catalog.json`、`extends: ["physgate://..."]`）接入 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)、[`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md)、[`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md)、[`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md)、[`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md) 或 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md)，或手动沉淀新包（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | `physics.yaml` 规则、**`EQUATION_CHECK.md`** 或 `.pack.md`/`pack.yaml` |
+| **[`/physgate-packs`](./skills/physgate-packs/SKILL.md)** | 随时可用 | 通过 `pack.yaml` 混入（`catalog.json`、`extends: ["physgate://..."]`）接入 [`atmosphere/atmospheric-physics`](./skills/physgate-packs/domain-packs/atmosphere/atmospheric-physics.pack.md)、[`geoscience-data/scientific-data-pipeline`](./skills/physgate-packs/domain-packs/geoscience-data/scientific-data-pipeline.pack.md)、[`pde-numerics/pde-verification`](./skills/physgate-packs/domain-packs/pde-numerics/pde-verification.pack.md)、[`quantum-mechanics/quantum-mechanics`](./skills/physgate-packs/domain-packs/quantum-mechanics/quantum-mechanics.pack.md)、[`classical-mechanics/symplectic-dynamics`](./skills/physgate-packs/domain-packs/classical-mechanics/symplectic-dynamics.pack.md)、[`sciml/surrogate-ml`](./skills/physgate-packs/domain-packs/sciml/surrogate-ml.pack.md) 或 [`general/equation-xray`](./skills/physgate-packs/domain-packs/general/equation-xray.pack.md)，或手动沉淀新包（[`CONTRIBUTING.md`](./CONTRIBUTING.md)）。 | `physics.yaml` 规则、**`EQUATION_CHECK.md`** 或 `.pack.md`/`pack.yaml` |
 
 ---
 
@@ -151,13 +151,14 @@ python3 benchmark/grader.py --replay benchmark/results/pilot_v1_300trials_replay
 | **C3a** | 专家审核的 1 页 `physics.yaml`（纯文本） | **1.7%** (`1/60`) | 96.7% | 95.0% | 1.7% | 72.3s |
 | **C3b** | **同一 `physics.yaml` + PhysGate（锁测试 + 金丝雀 + AST）** | **3.3%** (`2/60`) | **96.7%** | **95.0%** | **0.0%** | **55.0s**（比 C0 快 `40%`） |
 
-- **核心结论与坦诚局限**：(1) **`C3b` 将静默物理错误率从 `21.7%` 降至 `3.3%`，且中位耗时比裸跑 `C0` 还快 `40%`**（`55.0s` vs `91.9s`，零崩溃）。(2) **AI 自写不审核（`C2`）带来零收益**（`21.7% == C0`、耗时反而慢 `2.8×`），实证人工审签 `physics.yaml` 不可或缺。(3) **坦诚报告单函数（~80 行）任务上 `C3b` 与 `C3a` 的 Pass@1 打平**：两者同为 `96.7%`（`C3b` 快 `24%` 且零崩溃，其仅有的 2 次失误源于 `A04` 中 CIN 约束写得过宽）；回放复盘还暴露并已在本次发布中修复了 2 处 P0 误杀（单侧 `min_order` 收敛阶与按需豁免 `allow_float32`）。**Phase 2** 将扩展至 300–600 行多文件迭代与旧缓存管线，更清晰地拉开可执行闸门（`C3b`）与纯文本规范（`C3a`）的差距。
+- **核心结论与坦诚局限**：(1) **`C3b` 将静默物理错误率从 `21.7%` 降至 `3.3%`，且中位耗时比裸跑 `C0` 还快 `40%`**（`55.0s` vs `91.9s`，零崩溃）。(2) **AI 自写不审核（`C2`）带来零收益**（`21.7% == C0`、耗时反而慢 `2.8×`），实证人工审签 `physics.yaml` 不可或缺。(3) **坦诚报告单函数（~80 行）任务上 `C3b` 与 `C3a` 的 Pass@1 打平**：两者同为 `96.7%`（`C3b` 快 `24%` 且零崩溃，其仅有的 2 次失误源于 `A04` 中 CIN 约束写得过宽）；回放复盘还修复了 2 处 P0 误杀（单侧 `min_order` 收敛阶与按需豁免 `allow_float32`）。
+- **PhysGate-Bench v2（`24` 道预注册已验真题）**：扩展覆盖多文件三模块管线（Track D）、旧缓存金丝雀与存量回归（Track E）、随机/蜕变定量检验（Track F）及 `4` 组洁净阴性对照（`0.0%` 误报率），并在 `benchmark/grader.py` 集成 **Miller (2024) 任务聚类置换与自助法显著性检验**（`24/24` `--self-test` 通过，详见 [`PREREGISTRATION_V2.md`](./benchmark/PREREGISTRATION_V2.md)）。
 
 ---
 
-## 跨学科真实样板（7 个可运行项目均配 `physics.yaml`）
+## 跨学科真实样板（8 个可运行项目均配 `physics.yaml`）
 
-下面 7 个示例均自带通过 Schema 校验的 `physics.yaml` 且克隆后即可一键复跑（`physgate test --project examples/<slug>`），CI 同步复验 **18 个真实物理变异体**与 `benchmark/grader.py --self-test`（如需浏览覆盖 6 大学科的 24 个经典陷阱交互演示——非 LLM 评测——可运行 `python3 examples/trap_catalog_demo.py`）：
+下面 8 个示例均自带通过 Schema 校验的 `physics.yaml` 且克隆后即可一键复跑（`physgate test --project examples/<slug>`），CI 同步复验 **18 个真实物理变异体**与 `benchmark/grader.py --self-test`（`24/24` 题；如需浏览覆盖 6 大学科的 24 个经典陷阱交互演示——非 LLM 评测——可运行 `python3 examples/trap_catalog_demo.py`）：
 
 | 样板项目 | 真实物理或科研数据问题 | 普通 AI 典型静默翻车（`exit 0`） | PhysGate 锁死验货结果 | 样板入口 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -168,12 +169,13 @@ python3 benchmark/grader.py --replay benchmark/results/pilot_v1_300trials_replay
 | **一维平流激波** | 周期迎风与 Lax–Wendroff | CFL $|\nu|=1.05$ 发散；Lax–Wendroff 产生 `[-0.20, 1.20]` 振荡 | 严格 $|\nu|\le 1$ 边界，Godunov TVD 单调保形，质量守恒 `1e-13` | [`physics.yaml`](./examples/advection-1d/physics.yaml) · [`AUDIT`](./examples/advection-1d/physgate/advection-1d/AUDIT_REPORT.md) |
 | **二维非线性泊松** | $-\nabla^2 u + \beta u^3 = S$ 牛顿求解 | 错写雅可比失去二次收敛；迭代残差污染离散误差 | 精确雅可比 `1.02e-12`，2D MMS $p_{L_2}=2.0004$，GCI `1.248x` | [`physics.yaml`](./examples/poisson-2d-nl/physics.yaml) · [`AUDIT`](./examples/poisson-2d-nl/physgate/poisson-2d-nl/AUDIT_REPORT.md) |
 | **地学与气候数据** | 极区安全球面面积、PET 与 ERA5 指标 | `day<=30` 丢 7 月 31 日暴雨（`-65%`）；NaN 填零；ERA5 降序纬度 | 实时 `extends:` 继承 + `check_expr`、$R^2$ 标度律、蜕变 ERA5/线性检验与金丝雀 | [`physics.yaml`](./examples/geoscience-data/physics.yaml) · [`climate_metrics.py`](./examples/geoscience-data/src/climate_metrics.py) |
+| **SciML 物理代理模型** | 一维谱热传导代理 vs CN 基线与分裂共形区间 | 弱显式欧拉基线假加速（McGreivy & Hakim 2024）；OOD 残差与未校准置信区间 | 锁死 CN 基线 `<=1e-3`、OOD 差分残差、标度/反射等变、90% 共形覆盖、**`8/8` 语义变异全杀** | [`physics.yaml`](./examples/sciml-surrogate/physics.yaml) · [`heat_surrogate.py`](./examples/sciml-surrogate/src/heat_surrogate.py) |
 
 <details>
-<summary><b>展开查看完整 V&amp;V 硬核审计指标与 CI 机制（7 示例 · 18 变异体实跑 · Pilot v1 自检）</b></summary>
+<summary><b>展开查看完整 V&amp;V 硬核审计指标与 CI 机制（8 示例 · 18 变异体实跑 · Bench v2 24 题自检）</b></summary>
 
-- **CI 实跑硬机制**：`physgate lock physics.yaml` 原子完成 6 板块全量编译、`extends:` 与 `custom_tests` 锁死（`--solver-absent` 或 `--baseline`，写入 `lock_provenance.json`）并卡死含 `stochastic` 在内的全档位 AST 容差上限；`physgate test --canary <solver>` 封杀读旧缓存假通过；`physgate mutate --semantic` 计算领域物理语义变异得分；`audit-solver`、`--format sarif`、`action.yml`、`.pre-commit-hooks.yaml` 与 `physgate mcp` 打通编辑器与 GitHub PR；`bundle`/`replay` 归档可复算包；`packs --validate` 执行 OS 沙盒自检；CI 同步运行 `benchmark/grader.py --self-test`。
-- **7 个工作示例硬核实测**：`grey-slab`（`verify-xray` 核验 `EQUATION_CHECK.md`、地球 $\varepsilon_{\text{eff}}=0.77$ 强迫 `+1.103 K`、火星 `209.83 K`、COESA `<=0.01%` 对比常重力 `0.242%`）；`heat-1d-mms`（$p_x\approx 2.00$、$p_t\approx 2.00$、$p_{L_2}=2.001$、GCI `1.247x`）；`advection-1d`（$p_{\text{upw}}=0.978$、$p_{\text{lw}}=2.001$、GCI `1.261x`）；`quantum-1d`（拉伸网格有限体积 $E_1$ 相对误差 `7.3e-6`、Ehrenfest `1e-12`）；`poisson-2d-nl`（各向异性 `17x25` 二次收敛、残差分离 `>10^8x`）；`kepler-symplectic`（5 周期可逆 `7.5e-13`、`2.3e-12`、GCI `1.246x`）；`geoscience-data`（`extends:` 混入、`cell_area` `check_expr`、$R^2$ `dimensional_scaling`、ERA5 翻转与 3.5× 线性 `metamorphic`、精确 $4\pi R^2$、$0.25^\circ$ 球面均值 `6.2e-7`、NaN PET、31 天暴雨红线）。
+- **CI 实跑硬机制**：`physgate lock physics.yaml` 原子完成 6 板块全量编译、`extends:` 与 `custom_tests` 锁死（支持单模块 Python、多模块 `target.modules` 及多语言 CLI `target.command`；`--solver-absent` 或 `--baseline`，写入 `lock_provenance.json`）并卡死含 `stochastic` 在内的全档位 AST 容差上限；`physgate test --canary <solver>` 封杀读旧缓存假通过；`physgate mutate --semantic` 计算领域物理语义变异得分；`audit-solver`、`--format sarif`、`action.yml`、`.pre-commit-hooks.yaml` 与 `physgate mcp` 打通编辑器与 GitHub PR；`bundle`/`replay` 归档可复算包；`packs --validate` 执行 OS 沙盒自检；CI 同步运行 `benchmark/grader.py --self-test`（`24/24`）。
+- **8 个工作示例硬核实测**：`grey-slab`（`verify-xray` 核验 `EQUATION_CHECK.md`、地球 $\varepsilon_{\text{eff}}=0.77$ 强迫 `+1.103 K`、火星 `209.83 K`、COESA `<=0.01%` 对比常重力 `0.242%`）；`heat-1d-mms`（$p_x\approx 2.00$、$p_t\approx 2.00$、$p_{L_2}=2.001$、GCI `1.247x`）；`advection-1d`（$p_{\text{upw}}=0.978$、$p_{\text{lw}}=2.001$、GCI `1.261x`）；`quantum-1d`（拉伸网格有限体积 $E_1$ 相对误差 `7.3e-6`、Ehrenfest `1e-12`）；`poisson-2d-nl`（各向异性 `17x25` 二次收敛、残差分离 `>10^8x`）；`kepler-symplectic`（5 周期可逆 `7.5e-13`、`2.3e-12`、GCI `1.246x`）；`geoscience-data`（`extends:` 混入、`cell_area` `check_expr`、$R^2$ `dimensional_scaling`、ERA5 翻转与 3.5× 线性 `metamorphic`、精确 $4\pi R^2$、$0.25^\circ$ 球面均值 `6.2e-7`、NaN PET、31 天暴雨红线）；`sciml-surrogate`（`extends: physgate://sciml/surrogate-ml@v1`、`23/23` 测试 + 金丝雀全杀、`8/8` 语义变异全杀、OOD CN 基线与差分残差 `<= 1e-3`、标度/反射等变 `<= 1e-12`、90% 分裂共形覆盖与 `seed_check`）。
 - **交互式教学陷阱目录**（`python3 examples/trap_catalog_demo.py`，仅作教学演示，非 LLM 基准评测）：覆盖地学数据、大气物理、PDE 与数值、辛几何力学、量子力学、流体与热力学共 24 组“静默翻车 vs. 正确公式”现场对比。
 
 </details>
@@ -183,7 +185,7 @@ python3 benchmark/grader.py --replay benchmark/results/pilot_v1_300trials_replay
 ## 协议蓝图（`physics.yaml` 默认主路径 + `--strict` 7 阶段投稿审计）
 
 <p align="center">
-  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.10.1 physics.yaml 默认主路径与 --strict 7 阶段协议蓝图" />
+  <img src="./assets/protocol_flowchart.svg" width="100%" alt="PhysGate v0.11.0 physics.yaml 默认主路径与 --strict 7 阶段协议蓝图" />
 </p>
 
 ---
@@ -199,4 +201,4 @@ PhysGate 写给真正懂自己物理模型或科研数据管线、希望借助 A
 
 ---
 
-**设计灵感致谢**：*AlphaCodium* · [`mattpocock/skills`](https://github.com/mattpocock/skills) · [`ARIS`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)。基于 [MIT License](./LICENSE) 开源。
+**学术引用**：科研论文中使用 PhysGate 请通过 [`CITATION.cff`](./CITATION.cff) 引用（支持 GitHub *"Cite this repository"* 与 [`.zenodo.json`](./.zenodo.json)）。**设计灵感致谢**：*AlphaCodium* · [`mattpocock/skills`](https://github.com/mattpocock/skills) · [`ARIS`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)。基于 [MIT License](./LICENSE) 开源。

@@ -4,7 +4,7 @@ Canonical JSON Schema (Draft 2020-12) definitions for the PhysGate `physics.yaml
 
 | File | Schema Version | Purpose |
 | :--- | :--- | :--- |
-| [`physics.v1.schema.json`](./physics.v1.schema.json) | `1.0` | Validates all 6 executable sections (`quantities`, `conventions`, `validity`, `invariants`, `limits`, `numerics`), `extends:` domain-pack composition, `custom_tests`, safe `raises` exception allowlists, `monotonicity` / `convergence` / `metamorphic` / `regime_shift` / `property` / `statistical` checks, tolerance-tier ceilings (`analytical`, `quadrature`, `pde`, `validation`, `stochastic`), and `additionalProperties: false` drift protection. |
+| [`physics.v1.schema.json`](./physics.v1.schema.json) | `1.0` | Validates all 6 executable sections (`quantities`, `conventions`, `validity`, `invariants`, `limits`, `numerics`), single/multi-module Python (`target.module`, `target.modules`, `target.solver_files`) and polyglot CLI/compiled targets (`target.command`, `target.build_cmd`, `target.output_format`), `extends:` domain-pack composition, `custom_tests`, safe `raises` exception allowlists, `monotonicity` / `convergence` / `metamorphic` / `regime_shift` / `property` / `statistical` checks, tolerance-tier ceilings (`analytical`, `quadrature`, `pde`, `validation`, `stochastic`), and `additionalProperties: false` drift protection. |
 
 ## Executable Sections & `extends:` Composition
 
@@ -16,6 +16,30 @@ Every section of `physics.yaml` compiles into AST-audited pytest checks (or enfo
 4. **Section 3 (`validity`)**: Compiles `boundary_rejects` out-of-domain checks with a strict exception allowlist.
 5. **Sections 4 & 5 (`invariants`, `limits`)**: Supports `max_abs`, `max_rel`, `ref_expr`, strict `assert_true` anti-bypass (rejects loose `abs(...)`/`isclose(...)` exceeding tier ceilings), `monotonicity`, `convergence`, `metamorphic` (`equal`, `negated`, `scaled` as `expr_a ≈ scale * expr_b`, `greater`, `less`), `regime_shift` (`greater`, `less`, `ratio_min`, `ratio_max`, `diff_min`), `property` (Hypothesis when installed, deterministic seeded NumPy sweep fallback), and `statistical` (SE confidence interval `|mean - expected_mean| <= z_max * se` under `tier: stochastic` plus optional fixed-seed `seed_check`).
 6. **Section 6 (`numerics`) & `custom_tests`**: Configures `tolerance_tier`, `allow_float32` solver-audit waivers, `library_traps`, and optional relative `.py` `custom_tests` locked alongside compiled `tests/test_physics.py`.
+
+## Multi-Module Python & Polyglot Targets (`target`)
+
+`target` must specify at least one of `module`, `modules`, or `command` (single-module `module` + `solver_file` remains 100% backward-compatible):
+
+- **Multi-Module Python (`target.modules` + `target.solver_files`)**: Declares a non-empty list of dotted Python modules with unique leaf names (e.g. `modules: ["src.grid", "src.flux", "src.integrator"]`). Compiled tests emit explicit `import src.grid as grid` bindings so expressions call `grid.make_grid(32)` / `flux.step(u)` directly, and `physgate lock` checks every file listed in `solver_file` and `solver_files` during pre-code `--solver-absent` verification.
+- **Polyglot CLI / Compiled Solvers (`target.command`, `target.build_cmd`, `target.output_format`)**: Declares a safe argv list executed with `shell=False` (shell operators such as `;`, `&&`, `|`, `` ` ``, `$(` and raw shell strings are rejected). Compiled tests expose `run_target(args=None, stdin_data=None, timeout=30)`:
+  - Runs optional `build_cmd` lazily once before the first invocation.
+  - Parses stdout via `json.loads` when `output_format: "json"` (default) or returns stripped stdout when `output_format: "text"`.
+  - Raises `ValueError` on non-zero exit codes so `validity.boundary_rejects` with `raises: ValueError` works natively for C/C++/Fortran/Julia/Rust/CLI binaries.
+
+```yaml
+# Multi-module Python example
+target:
+  modules: ["src.grid", "src.flux"]
+  solver_files: ["src/grid.py", "src/flux.py"]
+
+# Polyglot compiled / CLI solver example
+target:
+  command: ["./build/solver"]
+  build_cmd: ["gcc", "-O2", "-o", "build/solver", "src/solver.c", "-lm"]
+  solver_file: "src/solver.c"
+  output_format: "json"
+```
 
 ## VS Code / Cursor / JetBrains / Neovim YAML Autocomplete
 

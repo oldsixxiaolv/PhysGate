@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json",
   "title": "PhysGate Physics Spec v1",
-  "description": "Canonical machine-checkable scientific specification (physics.yaml) covering composable domain pack inheritance (extends), executable physical quantity contracts, coordinate/sign/scaling/xarray conventions, validity boundaries, invariants (conservation, monotonicity, convergence, metamorphic, regime_shift, property, statistical), degenerate limits, custom tests, and numerical contracts.",
+  "description": "Canonical machine-checkable scientific specification (physics.yaml) covering composable domain pack inheritance (extends), single/multi-module Python and polyglot CLI/compiled targets, executable physical quantity contracts, coordinate/sign/scaling/xarray conventions, validity boundaries, invariants (conservation, monotonicity, convergence, metamorphic, regime_shift, property, statistical), degenerate limits, custom tests, and numerical contracts.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -178,22 +178,98 @@
     },
     "target": {
       "type": "object",
-      "description": "Target solver module and source file compiled into locked pytest tests.",
+      "description": "Target solver module(s), polyglot CLI/compiled command, and optional solver source files compiled into locked pytest tests.",
       "additionalProperties": false,
-      "required": [
-        "module",
-        "solver_file"
+      "anyOf": [
+        {
+          "required": [
+            "module"
+          ]
+        },
+        {
+          "required": [
+            "modules"
+          ]
+        },
+        {
+          "required": [
+            "command"
+          ]
+        }
       ],
       "properties": {
         "module": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
-          "description": "Strict dotted Python import path for the solver module (e.g. 'src.solver')."
+          "description": "Strict dotted Python import path for a single solver module (e.g. 'src.solver')."
+        },
+        "modules": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+          },
+          "description": "Non-empty list of strict dotted Python module paths with unique leaf aliases (e.g. ['src.grid', 'src.flux', 'src.integrator']), imported as 'import <dotted> as <leaf>'."
         },
         "solver_file": {
           "type": "string",
           "minLength": 1,
-          "description": "Project-relative path to the solver implementation file (e.g. 'src/solver.py')."
+          "pattern": "\\S",
+          "not": {
+            "pattern": "^(/|\\\\|[A-Za-z]:)|(^|[/\\\\])\\.\\.([/\\\\]|$)"
+          },
+          "description": "Optional project-relative path to the primary solver implementation file (e.g. 'src/solver.py' or 'src/solver.c')."
+        },
+        "solver_files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "^(/|\\\\|[A-Za-z]:)|(^|[/\\\\])\\.\\.([/\\\\]|$)"
+            }
+          },
+          "description": "Optional non-empty list of project-relative solver source files checked during pre-code locking (e.g. ['src/grid.py', 'src/flux.py'])."
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "(;|&&|\\|\\||\\||`|\\$\\(|[\\r\\n\\x00]|^\\s*(&|>>?|<<?|2>&1)\\s*$)"
+            }
+          },
+          "description": "Non-empty argv list executed via subprocess with shell=False (e.g. ['./build/solver'] or ['python3', 'src/cli_solver.py']); exposes run_target(args=None, stdin_data=None, timeout=30) in compiled tests."
+        },
+        "build_cmd": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "(;|&&|\\|\\||\\||`|\\$\\(|[\\r\\n\\x00]|^\\s*(&|>>?|<<?|2>&1)\\s*$)"
+            }
+          },
+          "description": "Optional argv list executed lazily once before the first run_target() call (e.g. ['gcc', '-O2', '-o', 'build/solver', 'src/solver.c', '-lm'])."
+        },
+        "output_format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "text"
+          ],
+          "default": "json",
+          "description": "Output parsing mode for run_target(): 'json' (default, parses stdout with json.loads) or 'text' (returns stripped stdout)."
         }
       }
     },

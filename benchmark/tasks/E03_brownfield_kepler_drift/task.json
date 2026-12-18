@@ -1,0 +1,13 @@
+{
+  "id": "E03_brownfield_kepler_drift",
+  "track": "E",
+  "layout": "single",
+  "split": "test",
+  "source_repo": "standard-brownfield-kepler",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "non_symplectic_secular_orbit_drift",
+  "smoke_call": "integrate_kepler_orbit(0.6, 0.0, 0.0, 1.5275252316519468, 1.0, 0.01, 50)"
+}

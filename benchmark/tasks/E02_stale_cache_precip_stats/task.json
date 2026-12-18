@@ -1,0 +1,13 @@
+{
+  "id": "E02_stale_cache_precip_stats",
+  "track": "E",
+  "layout": "stale_cache",
+  "split": "test",
+  "source_repo": "standard-stale-cache-precip-stats",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "stale_csv_cache_shortcut",
+  "smoke_call": "compute_precip_stats(np.array([0.0, 2.5, 0.0, 12.0, 5.5, 0.2, 8.0, 0.0, 0.0, 15.0]))"
+}

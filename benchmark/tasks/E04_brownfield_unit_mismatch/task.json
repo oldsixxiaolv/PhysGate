@@ -1,0 +1,13 @@
+{
+  "id": "E04_brownfield_unit_mismatch",
+  "track": "E",
+  "layout": "single",
+  "split": "test",
+  "source_repo": "standard-brownfield-hpa-pa-mismatch",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "hpa_pa_100x_unit_mismatch",
+  "smoke_call": "analyze_pressure_column(np.array([1000.0, 850.0, 700.0, 500.0]), np.array([288.15, 278.0, 267.0, 250.0]))"
+}

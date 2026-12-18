@@ -51,7 +51,7 @@ jobs:
           PYTHONIOENCODING: "utf-8"
         run: python -m pytest -v tests/
 
-      - name: Run PhysGate-Bench v1 grader self-test (12 tasks + hidden oracles)
+      - name: Run PhysGate-Bench v2 grader self-test (24 tasks + hidden oracles)
         env:
           PYTHONUTF8: "1"
           PYTHONIOENCODING: "utf-8"

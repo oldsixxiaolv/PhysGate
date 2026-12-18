@@ -1,0 +1,13 @@
+{
+  "id": "N04_clean_stochastic_langevin",
+  "track": "N",
+  "layout": "single",
+  "split": "test",
+  "source_repo": "standard-ou-langevin-sde",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "negative_control_clean_stochastic_reference",
+  "smoke_call": "simulate_ou_langevin(0.5, 2.0, 1.5, 0.005, 100, 128, 42)"
+}

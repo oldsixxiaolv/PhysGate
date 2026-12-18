@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "0.10.1"
+VERSION = "0.11.0"
 KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 GUARDRAIL_START = "<!-- PHYSGATE:START -->"
 GUARDRAIL_END = "<!-- PHYSGATE:END -->"

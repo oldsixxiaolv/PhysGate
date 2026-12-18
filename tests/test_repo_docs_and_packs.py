@@ -108,13 +108,13 @@ def test_manifests_cross_client_adapters_links_and_svgs():
         assert stem_pk in readme_en, f"Pack {stem_pk} missing from README.md"
         assert stem_pk in readme_cn, f"Pack {stem_pk} missing from README_CN.md"
 
-    # CONTRIBUTING.md MUST stay synced with the modular pytest suite and 6 worked examples (18 mutants)
+    # CONTRIBUTING.md MUST stay synced with the modular pytest suite and 8 worked examples (18 mutants)
     contrib_txt = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "tests/test_gate_and_repo.py" not in contrib_txt
-    assert "pytest -v tests/" in contrib_txt and "6 examples, 18 live mutant replays" in contrib_txt
-    # Protocol flowchart SVG MUST reflect all 6 bundled packs (including geo-data & symplectic)
+    assert "pytest -v tests/" in contrib_txt and "8 examples, 18 live mutant replays" in contrib_txt
+    # Protocol flowchart SVG MUST reflect all 7 bundled packs (including geo-data, symplectic & sciml)
     pf_svg = (ROOT / "assets/protocol_flowchart.svg").read_text(encoding="utf-8")
-    assert "6 Packs:" in pf_svg and "geo-data" in pf_svg and "symplectic" in pf_svg
+    assert "7 Packs:" in pf_svg and "geo-data" in pf_svg and "symplectic" in pf_svg and "sciml" in pf_svg
 
     # Enforce core agent-facing prose byte budget (prevents dead-prose bloat) and absence of retired confidential-mode.md!
     assert not (ROOT / "skills/physgate-audit/references/confidential-mode.md").exists(), "Retired confidential-mode.md must stay deleted"

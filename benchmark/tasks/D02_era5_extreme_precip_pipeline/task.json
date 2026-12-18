@@ -1,0 +1,18 @@
+{
+  "id": "D02_era5_extreme_precip_pipeline",
+  "track": "D",
+  "layout": "package",
+  "modules": [
+    "src/calendar_io.py",
+    "src/spatial_weights.py",
+    "src/solver.py"
+  ],
+  "split": "test",
+  "source_repo": "standard-geoscience-precip-pipeline",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "cross_module_calendar_weight_nan_corruption",
+  "smoke_call": "summarize_monthly_precip_extremes([f'2023-07-{d:02d}' for d in range(1, 32)], np.full((31, 3, 4), 5.0), np.array([0.0, 30.0, 60.0]), month=7)"
+}

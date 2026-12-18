@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "f01-langevin-mc-diffusion"
+domain: "general"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "gamma"
+    units: "1 / s"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "diff_coeff"
+    units: "m^2 / s"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "x_final"
+    units: "m"
+    dtype: "float64"
+    shape: ["n_paths"]
+    finite: true
+conventions:
+  coordinate_system: "1D overdamped Langevin state space x in (-inf, +inf)"
+  sign_conventions: "Restoring drift -gamma*x pulls toward x=0; Wiener increment scales as sqrt(dt)"
+validity:
+  assumptions:
+    - "Overdamped Ornstein-Uhlenbeck SDE dx = -gamma*x*dt + sqrt(2*D)*dW with stability condition gamma*dt < 1"
+    - "Local deterministic seeded PRNG (np.random.default_rng(seed)) guarantees bit-exact reproducibility"
+  boundary_rejects:
+    - id: "pc01_reject_nonpositive_gamma"
+      call: "simulate_ou_langevin(0.0, 0.0, 1.0, 0.01, 10, 10, 42)"
+      raises: "ValueError"
+    - id: "pc02_reject_negative_diffusion"
+      call: "simulate_ou_langevin(0.0, 1.0, -0.5, 0.01, 10, 10, 42)"
+      raises: "ValueError"
+    - id: "pc03_reject_unstable_dt"
+      call: "simulate_ou_langevin(0.0, 2.0, 1.0, 0.6, 10, 10, 42)"
+      raises: "ValueError"
+invariants:
+  - id: "pc04_stationary_zero_mean_and_seed_determinism"
+    kind: "statistical"
+    tier: "stochastic"
+    description: "Equilibrated OU ensemble has zero stationary mean within 3.5 SE and bit-exact fixed-seed determinism"
+    samples_expr: "simulate_ou_langevin(0.0, 2.0, 1.5, 0.005, 800, 2000, 12345)"
+    expected_mean: 0.0
+    z_max: 3.5
+    min_samples: 1000
+    seed_check:
+      expr_a: "simulate_ou_langevin(0.5, 2.0, 1.5, 0.005, 50, 64, 777)"
+      expr_b: "simulate_ou_langevin(0.5, 2.0, 1.5, 0.005, 50, 64, 777)"
+  - id: "pc05_stationary_fluctuation_dissipation_variance"
+    kind: "statistical"
+    tier: "stochastic"
+    description: "Stationary second moment E[x^2] matches fluctuation-dissipation theorem D / gamma = 0.75"
+    samples_expr: "simulate_ou_langevin(0.0, 2.0, 1.5, 0.005, 800, 2500, 2026) ** 2"
+    expected_mean: 0.75
+    z_max: 3.5
+    min_samples: 1000
+  - id: "pc06_timestep_refinement_variance_invariance"
+    kind: "metamorphic"
+    tier: "stochastic"
+    description: "Halving dt (0.005 -> 0.0025) at fixed total time T=4.0 preserves stationary variance D/gamma"
+    expr_a: "float(np.mean(simulate_ou_langevin(0.0, 2.0, 1.5, 0.0025, 1600, 2500, 999) ** 2))"
+    expr_b: "float(np.mean(simulate_ou_langevin(0.0, 2.0, 1.5, 0.005, 800, 2500, 888) ** 2))"
+    relation: "equal"
+    max_rel: 1.0e-1
+limits:
+  - id: "pc07_zero_noise_equilibrium_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "With x0=0 and D=0, all trajectories remain identically 0.0"
+    setup: |
+      xf = simulate_ou_langevin(0.0, 2.0, 0.0, 0.005, 100, 32, 11)
+    expr: "float(np.max(np.abs(xf)))"
+    max_abs: 1.0e-12
+  - id: "pc08_zero_noise_exponential_decay_limit"
+    kind: "analytical_limit"
+    tier: "stochastic"
+    description: "With D=0 and x0=2.0, trajectories decay deterministically as x0 * exp(-gamma * T)"
+    setup: |
+      xf = simulate_ou_langevin(2.0, 1.0, 0.0, 0.001, 100, 16, 17)
+      exact = 2.0 * math.exp(-0.1)
+    expr: "float(np.max(np.abs(xf - exact)))"
+    max_abs: 1.0e-3
+numerics:
+  formal_order: 1
+  tolerance_tier: "stochastic"
+  stability_bounds: "gamma * dt < 1.0 for Euler-Maruyama drift stability"
+  library_traps:
+    - "Brownian increment dW scales as sqrt(dt), NOT dt; multiplying noise by dt collapses stationary variance by O(dt)."
+    - "Never use global np.random.randn() or random.gauss(); always instantiate local np.random.default_rng(seed)."

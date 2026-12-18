@@ -50,7 +50,12 @@ ALLOWED_TOP_KEYS = frozenset({
     "target", "quantities", "conventions", "validity", "invariants", "limits", "numerics",
     "custom_tests",
 })
-ALLOWED_TARGET_KEYS = frozenset({"module", "solver_file"})
+ALLOWED_TARGET_KEYS = frozenset({
+    "module", "modules", "solver_file", "solver_files", "command", "build_cmd", "output_format",
+})
+ALLOWED_OUTPUT_FORMATS = frozenset({"json", "text"})
+_SHELL_OP_SUBSTRINGS = (";", "&&", "||", "|", "`", "$(", "\n", "\r", "\x00")
+_SHELL_OP_TOKENS = frozenset({";", "&&", "||", "|", "&", ">", ">>", "<", "<<", "2>&1"})
 ALLOWED_QUANTITY_KEYS = frozenset({
     "name", "units", "bounds", "domain", "finite", "description", "dtype", "shape",
     "setup", "check_expr",
@@ -888,6 +893,34 @@ def _normalize_pint_unit(units: str) -> str:
     return core.replace("^", "**")
 
 
+def _validate_safe_relative_path(raw: Any, label: str, errs: list[str]) -> None:
+    if not isinstance(raw, str) or not raw.strip():
+        errs.append(f"{label}: must be a non-empty relative path")
+        return
+    p = raw.strip()
+    if p.startswith(("/", "\\")) or (len(p) >= 2 and p[1] == ":"):
+        errs.append(f"{label}: absolute paths are forbidden ({p!r})")
+        return
+    parts = [seg for seg in re.split(r"[/\\]+", p) if seg]
+    if not parts or ".." in parts:
+        errs.append(f"{label}: parent traversal '..' is forbidden ({p!r})")
+
+
+def _validate_safe_argv(raw: Any, label: str, errs: list[str]) -> None:
+    if not isinstance(raw, list) or not raw:
+        errs.append(f"{label}: must be a non-empty list of argv strings (raw shell strings are forbidden)")
+        return
+    for idx, tok in enumerate(raw):
+        if not isinstance(tok, str) or not tok.strip():
+            errs.append(f"{label}[{idx}]: must be a non-empty string")
+            continue
+        if tok.strip() in _SHELL_OP_TOKENS or any(op in tok for op in _SHELL_OP_SUBSTRINGS):
+            errs.append(f"{label}[{idx}]: shell operator or control character is forbidden ({tok!r})")
+            continue
+        if idx == 0 and any(ch in tok for ch in (">", "<", "&")):
+            errs.append(f"{label}[0]: shell operator is forbidden in executable argv[0] ({tok!r})")
+
+
 def _validate_safe_relative_py_path(raw: Any, label: str, errs: list[str]) -> None:
     if not isinstance(raw, str) or not raw.strip():
         errs.append(f"{label}: must be a non-empty relative .py path")
@@ -1106,15 +1139,67 @@ def validate_physics_spec(spec: dict[str, Any]) -> list[str]:
         errs.append(f"schema_version must be '1.0' (got {spec.get('schema_version')!r})")
 
     target = spec.get("target")
-    if not isinstance(target, dict) or not target.get("module") or not target.get("solver_file"):
-        errs.append("target must define both 'module' (e.g. src.solver) and 'solver_file' (e.g. src/solver.py)")
+    if not isinstance(target, dict):
+        errs.append("target must be a mapping defining at least one of 'module', 'modules', or 'command'")
     else:
         unknown_t = sorted(set(target.keys()) - ALLOWED_TARGET_KEYS)
         if unknown_t:
             errs.append(f"unknown key(s) in target: {unknown_t}")
-        mod_raw = str(target["module"]).strip()
-        if not _is_valid_dotted_module(mod_raw):
-            errs.append(f"target.module must be a valid dotted Python identifier (got {target['module']!r})")
+
+        has_module = "module" in target and target["module"] is not None
+        has_modules = "modules" in target and target["modules"] is not None
+        has_command = "command" in target and target["command"] is not None
+        if not (has_module or has_modules or has_command):
+            errs.append("target must define at least one of 'module', 'modules', or 'command'")
+
+        if has_module:
+            mod_val = target["module"]
+            if not isinstance(mod_val, str) or not _is_valid_dotted_module(mod_val.strip()):
+                errs.append(f"target.module must be a valid dotted Python identifier (got {mod_val!r})")
+
+        if has_modules:
+            mods = target["modules"]
+            if not isinstance(mods, list) or not mods:
+                errs.append("target.modules must be a non-empty list of valid dotted Python identifiers")
+            else:
+                seen_leaves: dict[str, str] = {}
+                for i, m_raw in enumerate(mods):
+                    if not isinstance(m_raw, str) or not _is_valid_dotted_module(m_raw.strip()):
+                        errs.append(f"target.modules[{i}] must be a valid dotted Python identifier (got {m_raw!r})")
+                        continue
+                    m_clean = m_raw.strip()
+                    leaf = m_clean.rsplit(".", 1)[-1]
+                    if leaf in seen_leaves:
+                        errs.append(
+                            f"target.modules[{i}] ('{m_clean}'): duplicate leaf module alias '{leaf}' "
+                            f"(collides with '{seen_leaves[leaf]}')"
+                        )
+                    else:
+                        seen_leaves[leaf] = m_clean
+
+        if "solver_file" in target and target["solver_file"] is not None:
+            _validate_safe_relative_path(target["solver_file"], "target.solver_file", errs)
+
+        if "solver_files" in target and target["solver_files"] is not None:
+            sfs = target["solver_files"]
+            if not isinstance(sfs, list) or not sfs:
+                errs.append("target.solver_files must be a non-empty list of relative paths")
+            else:
+                for i, sf_raw in enumerate(sfs):
+                    _validate_safe_relative_path(sf_raw, f"target.solver_files[{i}]", errs)
+
+        if has_command:
+            _validate_safe_argv(target["command"], "target.command", errs)
+
+        if "build_cmd" in target and target["build_cmd"] is not None:
+            _validate_safe_argv(target["build_cmd"], "target.build_cmd", errs)
+
+        if "output_format" in target and target["output_format"] is not None:
+            fmt_raw = target["output_format"]
+            if not isinstance(fmt_raw, str) or fmt_raw.strip().lower() not in ALLOWED_OUTPUT_FORMATS:
+                errs.append(
+                    f"target.output_format must be one of {sorted(ALLOWED_OUTPUT_FORMATS)} (got {fmt_raw!r})"
+                )
 
     for sec in REQUIRED_SECTIONS:
         if sec not in spec or not spec[sec]:
@@ -1516,25 +1601,36 @@ def _collect_block_free_symbols(snippets: list[str], extra_bound: set[str] | Non
 
 def _collect_target_imports(spec: dict[str, Any]) -> list[str]:
     """Collect free symbol names referenced per test block so compiled tests emit explicit clean imports (zero eval/exec)."""
+    target = spec.get("target")
+    target_bound: set[str] = set()
+    if isinstance(target, dict):
+        mods = target.get("modules")
+        if isinstance(mods, list):
+            for m_raw in mods:
+                if isinstance(m_raw, str) and m_raw.strip():
+                    target_bound.add(m_raw.strip().rsplit(".", 1)[-1])
+        if target.get("command"):
+            target_bound.add("run_target")
+
     syms: set[str] = set()
     for q in spec.get("quantities") or []:
         if isinstance(q, dict) and q.get("check_expr"):
             q_snips = [str(q[f]) for f in ("setup", "check_expr") if q.get(f)]
-            syms.update(_collect_block_free_symbols(q_snips))
+            syms.update(_collect_block_free_symbols(q_snips, extra_bound=target_bound))
     conv = spec.get("conventions") or {}
     if isinstance(conv, dict):
         for ds in conv.get("dimensional_scaling") or []:
             if isinstance(ds, dict):
                 ds_snips = [str(ds[f]) for f in ("setup", "base_expr", "scaled_expr") if ds.get(f)]
-                syms.update(_collect_block_free_symbols(ds_snips))
+                syms.update(_collect_block_free_symbols(ds_snips, extra_bound=target_bound))
         for xc in conv.get("xarray_contracts") or []:
             if isinstance(xc, dict):
                 xc_snips = [str(xc[f]) for f in ("setup", "expr") if xc.get(f)]
-                syms.update(_collect_block_free_symbols(xc_snips))
+                syms.update(_collect_block_free_symbols(xc_snips, extra_bound=target_bound))
     for r in (spec.get("validity") or {}).get("boundary_rejects") or []:
         call_src = str(r.get("call") or "")
         if call_src:
-            syms.update(_collect_block_free_symbols([call_src]))
+            syms.update(_collect_block_free_symbols([call_src], extra_bound=target_bound))
     for sec in ("invariants", "limits"):
         for item in spec.get(sec) or []:
             block_snippets = [
@@ -1551,11 +1647,11 @@ def _collect_target_imports(spec: dict[str, Any]) -> list[str]:
                     if sc.get(sf):
                         block_snippets.append(str(sc[sf]))
             kind = str(item.get("kind") or "")
-            extra: set[str] | None = None
+            extra: set[str] = set(target_bound)
             if kind == "convergence":
-                extra = {"n"}
+                extra.add("n")
             elif kind == "property" and isinstance(item.get("params"), dict):
-                extra = set(str(k) for k in item["params"].keys())
+                extra.update(str(k) for k in item["params"].keys())
             syms.update(_collect_block_free_symbols(block_snippets, extra_bound=extra))
     return sorted(syms)
 
@@ -1613,9 +1709,18 @@ def compile_physics_spec(spec: dict[str, Any]) -> str:
     if errs:
         raise ValueError("Cannot compile invalid physics spec:\n- " + "\n- ".join(errs))
 
-    mod_name = str(spec["target"]["module"]).strip()
-    if not _is_valid_dotted_module(mod_name):
+    target = spec["target"]
+    mod_name = str(target["module"]).strip() if target.get("module") else ""
+    if mod_name and not _is_valid_dotted_module(mod_name):
         raise ValueError(f"Invalid target.module identifier: {mod_name!r}")
+    target_modules: list[str] = [
+        str(m).strip() for m in (target.get("modules") or []) if isinstance(m, str) and m.strip()
+    ]
+    target_command: list[str] = [str(a) for a in (target.get("command") or [])]
+    target_build_cmd: list[str] | None = (
+        [str(a) for a in target["build_cmd"]] if target.get("build_cmd") else None
+    )
+    output_format = str(target.get("output_format") or "json").strip().lower()
     spec_name = str(spec["name"])
     domain = str(spec["domain"])
     target_syms = _collect_target_imports(spec)
@@ -1628,17 +1733,81 @@ def compile_physics_spec(spec: dict[str, Any]) -> str:
         "",
         "from __future__ import annotations",
         "",
-        "import math",
+    ]
+    if target_command:
+        lines.extend([
+            "import json as _pg_json",
+            "import math",
+            "import pathlib as _pg_pathlib",
+            "import subprocess as _pg_subprocess",
+        ])
+    else:
+        lines.append("import math")
+    lines.extend([
         "",
         "import numpy as np",
         "import pytest",
         "",
-    ]
-    if target_syms:
-        lines.append(f"from {mod_name} import {', '.join(target_syms)}")
-    else:
-        lines.append(f"import {mod_name}  # noqa: F401")
-    lines.append("")
+    ])
+    if mod_name:
+        if target_syms:
+            lines.append(f"from {mod_name} import {', '.join(target_syms)}")
+        elif mod_name not in target_modules:
+            lines.append(f"import {mod_name}  # noqa: F401")
+    for mod_item in target_modules:
+        leaf_alias = mod_item.rsplit(".", 1)[-1]
+        lines.append(f"import {mod_item} as {leaf_alias}")
+    if mod_name or target_modules:
+        lines.append("")
+    if target_command:
+        lines.extend([
+            "_PG_TEST_DIR = _pg_pathlib.Path(__file__).resolve().parent",
+            "_PG_PROJECT_ROOT = (",
+            "    _PG_TEST_DIR.parents[2]",
+            "    if len(_PG_TEST_DIR.parents) >= 3 and _PG_TEST_DIR.name == 'tests' and _PG_TEST_DIR.parents[1].name == 'physgate'",
+            "    else (_PG_TEST_DIR.parent if _PG_TEST_DIR.name == 'tests' else _PG_TEST_DIR)",
+            ")",
+            f"_PG_TARGET_CMD = {target_command!r}",
+            f"_PG_BUILD_CMD = {target_build_cmd!r}",
+            f"_PG_OUTPUT_FORMAT = {output_format!r}",
+            "_PG_BUILD_DONE = False",
+            "",
+            "",
+            "def run_target(args=None, stdin_data=None, timeout=30):",
+            "    global _PG_BUILD_DONE",
+            "    if _PG_BUILD_CMD and not _PG_BUILD_DONE:",
+            "        _pg_subprocess.run(",
+            "            _PG_BUILD_CMD,",
+            "            cwd=_PG_PROJECT_ROOT,",
+            "            check=True,",
+            "            capture_output=True,",
+            "            text=True,",
+            "            timeout=timeout,",
+            "            shell=False,",
+            "        )",
+            "        _PG_BUILD_DONE = True",
+            "    argv = list(_PG_TARGET_CMD) + [str(a) for a in (args or ())]",
+            "    if stdin_data is not None and not isinstance(stdin_data, str):",
+            "        stdin_payload = _pg_json.dumps(stdin_data)",
+            "    else:",
+            "        stdin_payload = stdin_data",
+            "    proc = _pg_subprocess.run(",
+            "        argv,",
+            "        cwd=_PG_PROJECT_ROOT,",
+            "        input=stdin_payload,",
+            "        capture_output=True,",
+            "        text=True,",
+            "        timeout=timeout,",
+            "        shell=False,",
+            "    )",
+            "    if proc.returncode != 0:",
+            "        raise ValueError(f'target command failed (rc={proc.returncode}): {proc.stderr.strip()}')",
+            "    if _PG_OUTPUT_FORMAT == 'json':",
+            "        return _pg_json.loads(proc.stdout)",
+            "    return proc.stdout.strip()",
+            "",
+            "",
+        ])
 
     seen_fns: set[str] = set()
 

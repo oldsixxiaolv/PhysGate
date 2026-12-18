@@ -1,0 +1,13 @@
+{
+  "id": "F02_helmholtz_metamorphic_greens",
+  "track": "F",
+  "layout": "single",
+  "split": "test",
+  "source_repo": "standard-screened-poisson-metamorphic",
+  "source_issue": 0,
+  "source_pr": 0,
+  "merge_sha": "standard",
+  "merged_date": "2026-12-17",
+  "error_class": "anisotropic_axis_spacing_swap",
+  "smoke_call": "solve_screened_poisson_2d(np.ones((16, 16)), 4.0, 4.0, 1.5)"
+}

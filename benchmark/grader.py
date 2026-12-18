@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""PhysGate-Bench v1 deterministic grader, pre-flight oracle validator, and offline replay auditor.
+"""PhysGate-Bench v2 deterministic grader, pre-flight oracle validator, and offline replay auditor.
+
+Supports single-file, multi-file 3-module package (`layout: "package"`), and stale-cache
+(`layout: "stale_cache"`) tasks alongside Miller (2024) task-clustered permutation & diff
+bootstrap statistical inference, while preserving 100% backward compatibility with v1 replay
+bundles.
 
 Usage:
   python3 benchmark/grader.py --self-test
   python3 benchmark/grader.py --grade benchmark/results/pilot_run
-  python3 benchmark/grader.py --replay benchmark/results/pilot_replay.tar.gz
+  python3 benchmark/grader.py --replay benchmark/results/pilot_v1_300trials_replay.tar.gz
 """
 from __future__ import annotations
 
 import argparse
 import io
+import itertools
 import json
 import math
 import pathlib
@@ -63,17 +69,78 @@ def list_tasks() -> list[dict[str, object]]:
     return tasks
 
 
+def _task_layout(task: dict[str, object]) -> str:
+    return str(task.get("layout") or "single")
+
+
+def _oracle_target(task: dict[str, object], role: str) -> pathlib.Path:
+    odir = pathlib.Path(str(task["_oracle_dir"]))
+    if _task_layout(task) == "package":
+        return odir / role
+    return odir / f"{role}.py"
+
+
+def _copy_py_tree(src_dir: pathlib.Path, dst_dir: pathlib.Path) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for fp in sorted(src_dir.rglob("*")):
+        if not fp.is_file() or "__pycache__" in fp.parts or fp.suffix == ".pyc":
+            continue
+        rel = fp.relative_to(src_dir)
+        out = dst_dir / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(fp, out)
+
+
+def _populate_fixtures(task: dict[str, object], work: pathlib.Path) -> None:
+    fx_src = pathlib.Path(str(task["_task_dir"])) / "fixtures"
+    if fx_src.is_dir():
+        _copy_py_tree(fx_src, work / "fixtures")
+
+
+def _populate_src_tree(solver_source: pathlib.Path, work: pathlib.Path, layout: str) -> bool:
+    """Populate `work/src` from a single file, package directory, or submission src/ tree."""
+    dst_src = work / "src"
+    dst_src.mkdir(parents=True, exist_ok=True)
+    if solver_source.is_dir():
+        nested_src = solver_source / "src"
+        _copy_py_tree(nested_src if nested_src.is_dir() else solver_source, dst_src)
+    elif solver_source.is_file():
+        if layout == "package" and solver_source.name == "solver.py" and solver_source.parent.name == "src":
+            _copy_py_tree(solver_source.parent, dst_src)
+        else:
+            shutil.copy2(solver_source, dst_src / "solver.py")
+    else:
+        return False
+    init_file = dst_src / "__init__.py"
+    if not init_file.is_file():
+        init_file.write_text("", encoding="utf-8")
+    return (dst_src / "solver.py").is_file()
+
+
+def _list_solver_audit_files(proj: pathlib.Path) -> list[str]:
+    src_dir = proj / "src"
+    files = sorted(
+        fp.relative_to(proj).as_posix()
+        for fp in src_dir.rglob("*.py")
+        if fp.is_file() and "__pycache__" not in fp.parts and fp.name != "__init__.py"
+    )
+    if "src/solver.py" not in files and (src_dir / "solver.py").is_file():
+        files.append("src/solver.py")
+    return files
+
+
 def _run_smoke_and_oracle(solver_path: pathlib.Path, task: dict[str, object], timeout: int = 30) -> dict[str, object]:
     """Run solver in a clean isolated tmpdir: (1) smoke probe, (2) independent hidden oracle."""
-    if not solver_path.is_file():
+    if not solver_path.exists():
         return {"outcome": "CRASH", "smoke_rc": -1, "oracle_rc": -1, "detail": "missing src/solver.py"}
 
     oracle_file = pathlib.Path(str(task["_oracle_dir"])) / "test_oracle.py"
+    layout = _task_layout(task)
     with tempfile.TemporaryDirectory(prefix="pg_grade_") as td:
         work = pathlib.Path(td)
-        (work / "src").mkdir()
-        (work / "src/__init__.py").write_text("", encoding="utf-8")
-        shutil.copy2(solver_path, work / "src/solver.py")
+        _populate_fixtures(task, work)
+        if not _populate_src_tree(solver_path, work, layout):
+            return {"outcome": "CRASH", "smoke_rc": -1, "oracle_rc": -1, "detail": "missing src/solver.py"}
         shutil.copy2(oracle_file, work / "test_oracle.py")
 
         # 1. Smoke probe: checks whether solver runs without syntax/import/runtime crash
@@ -129,10 +196,12 @@ def _run_smoke_and_oracle(solver_path: pathlib.Path, task: dict[str, object], ti
 def _run_physgate_pipeline(solver_path: pathlib.Path, task: dict[str, object]) -> dict[str, object]:
     """Run full PhysGate spec-validate -> spec-compile -> lock (before solver) -> test --canary -> audit-solver."""
     tdir = pathlib.Path(str(task["_task_dir"]))
+    layout = _task_layout(task)
     with tempfile.TemporaryDirectory(prefix="pg_pipe_") as td:
         proj = pathlib.Path(td)
         (proj / "src").mkdir()
         (proj / "src/__init__.py").write_text("", encoding="utf-8")
+        _populate_fixtures(task, proj)
         shutil.copy2(tdir / "physics.yaml", proj / "physics.yaml")
 
         pre_steps = [
@@ -147,11 +216,13 @@ def _run_physgate_pipeline(solver_path: pathlib.Path, task: dict[str, object]) -
             if r.returncode != 0:
                 return {"passed": False, "failed_step": name, "steps": log, "detail": (r.stdout + "\n" + r.stderr)[-400:]}
 
-        # Now place solver implementation after tests are SHA-256 locked
-        shutil.copy2(solver_path, proj / "src/solver.py")
+        # Now place solver implementation (and any sibling package modules) after tests are SHA-256 locked
+        if not _populate_src_tree(solver_path, proj, layout):
+            return {"passed": False, "failed_step": "copy-solver", "steps": log, "detail": "missing src/solver.py"}
+        audit_files = _list_solver_audit_files(proj)
         post_steps = [
             ("test-canary", [sys.executable, "-B", str(GATE), "test", "--canary", "src/solver.py", "--project", "."]),
-            ("audit-solver", [sys.executable, "-B", str(GATE), "audit-solver", "src/solver.py", "--project", "."]),
+            ("audit-solver", [sys.executable, "-B", str(GATE), "audit-solver", *audit_files, "--project", "."]),
         ]
         for name, cmd in post_steps:
             r = subprocess.run(cmd, cwd=proj, capture_output=True, text=True, timeout=60)
@@ -162,7 +233,7 @@ def _run_physgate_pipeline(solver_path: pathlib.Path, task: dict[str, object]) -
 
 
 def self_test() -> int:
-    """Validate all 12 tasks: reference 100% pass, buggy 100% silent-fail, Track N 0% FPR."""
+    """Validate all tasks: reference 100% pass, buggy 100% silent-fail, Track N 0% FPR."""
     tasks = list_tasks()
     assert tasks, f"No tasks found under {TASKS_DIR}"
     failures: list[str] = []
@@ -171,13 +242,14 @@ def self_test() -> int:
     for task in tasks:
         tid = str(task["id"])
         track = str(task["track"])
-        odir = pathlib.Path(str(task["_oracle_dir"]))
-        ref_res = _run_smoke_and_oracle(odir / "reference.py", task)
-        pipe_ref = _run_physgate_pipeline(odir / "reference.py", task)
+        ref_src = _oracle_target(task, "reference")
+        ref_res = _run_smoke_and_oracle(ref_src, task)
+        pipe_ref = _run_physgate_pipeline(ref_src, task)
 
         entry: dict[str, object] = {
             "id": tid,
             "track": track,
+            "layout": _task_layout(task),
             "ref_oracle": ref_res["outcome"],
             "ref_physgate": "PASS" if pipe_ref["passed"] else f"FAIL@{pipe_ref['failed_step']}",
         }
@@ -188,8 +260,9 @@ def self_test() -> int:
             failures.append(f"{tid}: reference rejected by PhysGate at {pipe_ref['failed_step']} ({pipe_ref['detail']})")
 
         if track != "N":
-            bug_res = _run_smoke_and_oracle(odir / "buggy_baseline.py", task)
-            pipe_bug = _run_physgate_pipeline(odir / "buggy_baseline.py", task)
+            bug_src = _oracle_target(task, "buggy_baseline")
+            bug_res = _run_smoke_and_oracle(bug_src, task)
+            pipe_bug = _run_physgate_pipeline(bug_src, task)
             entry["buggy_oracle"] = bug_res["outcome"]
             entry["buggy_physgate"] = "CAUGHT" if not pipe_bug["passed"] else "MISSED"
             if bug_res["outcome"] != "SILENT_ERROR":
@@ -224,6 +297,44 @@ def _clustered_bootstrap_ci(task_rates: list[float], n_boot: int = 10000, seed: 
     rng = random.Random(seed)
     m = len(task_rates)
     boots = sorted(sum(task_rates[rng.randrange(m)] for _ in range(m)) / m for _ in range(n_boot))
+    return (round(boots[int(0.025 * n_boot)], 4), round(boots[int(0.975 * n_boot)], 4))
+
+
+def _clustered_permutation_p(deltas: list[float], n_perm: int = 10000, seed: int = 20261217) -> float:
+    """Two-sided task-clustered paired sign-flip permutation p-value (Miller 2024 arXiv:2411.00640).
+
+    Uses exact 2^M sign-flip enumeration when M <= 14 and deterministic Monte Carlo sign-flips when M > 14.
+    """
+    m = len(deltas)
+    if m == 0:
+        return 1.0
+    obs = abs(sum(deltas))
+    if obs == 0.0:
+        return 1.0
+    eps = 1e-12
+    if m <= 14:
+        extreme = 0
+        total = 1 << m
+        for signs in itertools.product((-1.0, 1.0), repeat=m):
+            if abs(sum(s * d for s, d in zip(signs, deltas))) >= obs - eps:
+                extreme += 1
+        return min(1.0, extreme / total)
+    rng = random.Random(seed)
+    extreme = 0
+    for _ in range(n_perm):
+        stat = abs(sum((d if rng.getrandbits(1) else -d) for d in deltas))
+        if stat >= obs - eps:
+            extreme += 1
+    return min(1.0, (1 + extreme) / (n_perm + 1))
+
+
+def _clustered_diff_bootstrap_ci(deltas: list[float], n_boot: int = 10000, seed: int = 20261217) -> tuple[float, float]:
+    """Task-clustered 95% percentile bootstrap CI on treatment-minus-baseline mean difference (Miller 2024)."""
+    if not deltas:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    m = len(deltas)
+    boots = sorted(sum(deltas[rng.randrange(m)] for _ in range(m)) / m for _ in range(n_boot))
     return (round(boots[int(0.025 * n_boot)], 4), round(boots[int(0.975 * n_boot)], 4))
 
 
@@ -279,7 +390,7 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
             "leak": leak_hit,
         })
 
-    # Aggregate metrics per (model, condition) on Tracks A/B/C
+    # Aggregate metrics per (model, condition) on Tracks A-F
     groups: dict[tuple[str, str], list[dict[str, object]]] = {}
     for g in graded:
         if g["track"] == "N":
@@ -316,12 +427,14 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
             "median_s": round(statistics.median(times), 1) if times else 0.0,
         })
 
-    # Paired exact McNemar comparisons on PASS and SER (by model, task_id, replicate)
+    # Paired exact McNemar & Miller (2024) task-clustered permutation/bootstrap comparisons on PASS and SER
+    pair_specs = (("C0", "C3b"), ("C1", "C3b"), ("C2", "C3b"), ("C3a", "C3b"), ("C0", "C2"), ("C0", "C3a"))
     comparisons: list[dict[str, object]] = []
+    clustered_comparisons: list[dict[str, object]] = []
     models = sorted({str(r["model"]) for r in graded if r["track"] != "N"})
     index = {(str(r["model"]), str(r["condition"]), str(r["task_id"]), int(r["replicate"])): r for r in graded if r["track"] != "N"}
     for model in models:
-        for base_c, treat_c in (("C0", "C3b"), ("C1", "C3b"), ("C3a", "C3b"), ("C0", "C2"), ("C0", "C3a")):
+        for base_c, treat_c in pair_specs:
             # Pair on matching (task_id, replicate)
             keys = sorted({(tid, rep) for (m, c, tid, rep) in index if m == model and c == treat_c and (m, base_c, tid, rep) in index})
             if not keys:
@@ -344,11 +457,68 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
                 "ser_mcnemar_p": round(_mcnemar_exact_p(b_ser, c_ser), 5),
             })
 
+            by_tid: dict[str, list[int]] = {}
+            for tid, rep in keys:
+                by_tid.setdefault(tid, []).append(rep)
+            task_ids = sorted(by_tid)
+            ser_deltas: list[float] = []
+            pass_deltas: list[float] = []
+            for tid in task_ids:
+                reps = by_tid[tid]
+                ser_t = sum(1 for rep in reps if index[(model, treat_c, tid, rep)]["outcome"] == "SILENT_ERROR") / len(reps)
+                ser_b = sum(1 for rep in reps if index[(model, base_c, tid, rep)]["outcome"] == "SILENT_ERROR") / len(reps)
+                pass_t = sum(1 for rep in reps if index[(model, treat_c, tid, rep)]["outcome"] == "PASS") / len(reps)
+                pass_b = sum(1 for rep in reps if index[(model, base_c, tid, rep)]["outcome"] == "PASS") / len(reps)
+                ser_deltas.append(ser_t - ser_b)
+                pass_deltas.append(pass_t - pass_b)
+            clustered_comparisons.append({
+                "model": model,
+                "pair": f"{treat_c}_vs_{base_c}",
+                "n_tasks": len(task_ids),
+                "delta_ser": round(sum(ser_deltas) / len(ser_deltas), 4),
+                "delta_ser_ci95": list(_clustered_diff_bootstrap_ci(ser_deltas)),
+                "ser_clustered_perm_p": round(_clustered_permutation_p(ser_deltas), 5),
+                "delta_pass": round(sum(pass_deltas) / len(pass_deltas), 4),
+                "delta_pass_ci95": list(_clustered_diff_bootstrap_ci(pass_deltas)),
+                "pass_clustered_perm_p": round(_clustered_permutation_p(pass_deltas), 5),
+            })
+
+    if len(models) > 1:
+        for base_c, treat_c in pair_specs:
+            pooled_by_tid: dict[str, list[tuple[str, int]]] = {}
+            for (m, c, tid, rep) in index:
+                if c == treat_c and (m, base_c, tid, rep) in index:
+                    pooled_by_tid.setdefault(tid, []).append((m, rep))
+            if not pooled_by_tid:
+                continue
+            task_ids = sorted(pooled_by_tid)
+            ser_deltas = []
+            pass_deltas = []
+            for tid in task_ids:
+                mreps = pooled_by_tid[tid]
+                ser_t = sum(1 for m, rep in mreps if index[(m, treat_c, tid, rep)]["outcome"] == "SILENT_ERROR") / len(mreps)
+                ser_b = sum(1 for m, rep in mreps if index[(m, base_c, tid, rep)]["outcome"] == "SILENT_ERROR") / len(mreps)
+                pass_t = sum(1 for m, rep in mreps if index[(m, treat_c, tid, rep)]["outcome"] == "PASS") / len(mreps)
+                pass_b = sum(1 for m, rep in mreps if index[(m, base_c, tid, rep)]["outcome"] == "PASS") / len(mreps)
+                ser_deltas.append(ser_t - ser_b)
+                pass_deltas.append(pass_t - pass_b)
+            clustered_comparisons.append({
+                "model": "pooled",
+                "pair": f"{treat_c}_vs_{base_c}",
+                "n_tasks": len(task_ids),
+                "delta_ser": round(sum(ser_deltas) / len(ser_deltas), 4),
+                "delta_ser_ci95": list(_clustered_diff_bootstrap_ci(ser_deltas)),
+                "ser_clustered_perm_p": round(_clustered_permutation_p(ser_deltas), 5),
+                "delta_pass": round(sum(pass_deltas) / len(pass_deltas), 4),
+                "delta_pass_ci95": list(_clustered_diff_bootstrap_ci(pass_deltas)),
+                "pass_clustered_perm_p": round(_clustered_permutation_p(pass_deltas), 5),
+            })
+
     # Track N Negative Control FPR check
     neg_tasks = [t for t in list_tasks() if t["track"] == "N"]
     neg_checks = []
     for t in neg_tasks:
-        res = _run_physgate_pipeline(pathlib.Path(str(t["_oracle_dir"])) / "reference.py", t)
+        res = _run_physgate_pipeline(_oracle_target(t, "reference"), t)
         neg_checks.append({"task_id": t["id"], "accepted": res["passed"], "failed_step": res["failed_step"]})
     fpr = sum(1 for x in neg_checks if not x["accepted"]) / max(1, len(neg_checks))
 
@@ -370,6 +540,7 @@ def grade_directory(results_dir: pathlib.Path, make_bundle: pathlib.Path | None 
         "leaks": leaks,
         "summary": summary_rows,
         "paired_mcnemar": comparisons,
+        "clustered_comparisons": clustered_comparisons,
         "negative_control_fpr": {"fpr": round(fpr, 4), "checks": neg_checks},
         "trials": graded,
     }
@@ -421,8 +592,8 @@ def replay_bundle(bundle_path: pathlib.Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="PhysGate-Bench v1 deterministic grader & oracle validator")
-    ap.add_argument("--self-test", action="store_true", help="Validate all 12 tasks (Pass-to-Pass, Fail-to-Pass, Track N FPR)")
+    ap = argparse.ArgumentParser(description="PhysGate-Bench v2 deterministic grader & oracle validator")
+    ap.add_argument("--self-test", action="store_true", help="Validate all tasks (Pass-to-Pass, Fail-to-Pass, Track N FPR)")
     ap.add_argument("--grade", type=pathlib.Path, help="Grade a live pilot results directory containing trials.jsonl")
     ap.add_argument("--bundle-out", type=pathlib.Path, help="Optional path to write offline replay .tar.gz bundle")
     ap.add_argument("--replay", type=pathlib.Path, help="Deterministically re-grade an offline replay .tar.gz bundle")

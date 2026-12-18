@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "d01-coupled-shallow-water-pipeline"
+domain: "fluid-dynamics"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "eta"
+    units: "m"
+    dtype: "float64"
+    shape: ["nx"]
+    finite: true
+  - name: "u"
+    units: "m / s"
+    dtype: "float64"
+    shape: ["nx"]
+    finite: true
+  - name: "g"
+    units: "m / s^2"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "h_mean"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "energy"
+    units: "m^4 / s^2"
+    bounds: {min: 0.0}
+    finite: true
+conventions:
+  coordinate_system: "1D periodic domain x in [0, L) with uniform spacing dx = L / nx"
+  sign_conventions: "Rightward flux positive; d(eta)/dt = -d(H*u)/dx and d(u)/dt = -d(g*eta)/dx"
+  boundary_conditions: "Periodic wrap across x = 0 and x = L without endpoint duplication"
+validity:
+  assumptions:
+    - "Linearized 1D shallow-water equations with positive depth H > 0 and gravity g > 0"
+    - "Conservative periodic finite-volume flux divergence across all N cells"
+  boundary_rejects:
+    - id: "pc01_reject_nonpositive_depth"
+      call: "solve_shallow_water_1d(16, 10.0, 9.81, 0.0, 0.01, 10, lambda x: np.zeros_like(x), lambda x: np.zeros_like(x))"
+      raises: "ValueError"
+    - id: "pc02_reject_too_few_cells"
+      call: "solve_shallow_water_1d(4, 10.0, 9.81, 2.0, 0.01, 10, lambda x: np.zeros_like(x), lambda x: np.zeros_like(x))"
+      raises: "ValueError"
+    - id: "pc03_reject_nonpositive_gravity"
+      call: "solve_shallow_water_1d(16, 10.0, -9.81, 2.0, 0.01, 10, lambda x: np.zeros_like(x), lambda x: np.zeros_like(x))"
+      raises: "ValueError"
+invariants:
+  - id: "pc04_exact_periodic_mass_conservation"
+    kind: "conservation"
+    tier: "analytical"
+    description: "Total surface-elevation mass sum(eta)*dx is conserved to machine precision across periodic wrap"
+    setup: |
+      L, g, H = 10.0, 9.81, 2.0
+      c = math.sqrt(g * H)
+      x, eta, u, mass_hist, energy_hist = solve_shallow_water_1d(
+        32, L, g, H, 0.01, 200,
+        lambda xv: 0.25 + 0.1 * np.sin(2.0 * math.pi * xv / L),
+        lambda xv: 0.1 * (c / H) * np.sin(2.0 * math.pi * xv / L),
+      )
+    expr: "float(np.max(np.abs(mass_hist - mass_hist[0])))"
+    max_abs: 1.0e-12
+  - id: "pc05_discrete_energy_conservation"
+    kind: "conservation"
+    tier: "pde"
+    description: "Discrete mechanical energy 0.5*sum(g*eta^2 + H*u^2)*dx stays conserved within 1e-4 relative drift"
+    setup: |
+      L, g, H = 10.0, 9.81, 2.0
+      c = math.sqrt(g * H)
+      _, _, _, _, energy_hist = solve_shallow_water_1d(
+        32, L, g, H, 0.01, 250,
+        lambda xv: 0.1 * np.cos(2.0 * math.pi * xv / L),
+        lambda xv: 0.1 * (c / H) * np.cos(2.0 * math.pi * xv / L),
+      )
+    expr: "float(np.max(np.abs(energy_hist - energy_hist[0])) / energy_hist[0])"
+    max_abs: 1.0e-4
+  - id: "pc06_traveling_wave_second_order_convergence"
+    kind: "convergence"
+    tier: "pde"
+    description: "3-grid spatial refinement achieves >= 2nd-order convergence on exact right-going gravity wave"
+    grids: [16, 32, 64]
+    expected_order: 2.0
+    order_tol: 0.15
+    setup: |
+      L, g, H = 10.0, 4.0, 1.0
+      c = math.sqrt(g * H)
+      t_end = 1.0
+    error_expr: |
+      (lambda res: float(np.sqrt(np.mean((res[1] - 0.1 * np.cos(2.0 * math.pi * (res[0] - c * t_end) / L)) ** 2))))(
+        solve_shallow_water_1d(
+          n, L, g, H, t_end / (4 * n), 4 * n,
+          lambda xv: 0.1 * np.cos(2.0 * math.pi * xv / L),
+          lambda xv: 0.1 * (c / H) * np.cos(2.0 * math.pi * xv / L),
+        )
+      )
+limits:
+  - id: "pc07_resting_uniform_surface_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Uniform elevation eta=0.3 and u=0 remains identically stationary"
+    setup: |
+      _, eta, u, _, _ = solve_shallow_water_1d(
+        24, 12.0, 9.81, 3.0, 0.01, 50,
+        lambda xv: np.full_like(xv, 0.3),
+        lambda xv: np.zeros_like(xv),
+      )
+    expr: "float(np.max(np.abs(eta - 0.3)) + np.max(np.abs(u)))"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 2
+  tolerance_tier: "pde"
+  stability_bounds: "c * dt / dx < 0.5 for RK4 with centered periodic fluxes"
+  library_traps:
+    - "Periodic divergence must wrap face N-1 back into cell 0; dropping the boundary cell breaks both mass and energy conservation."
+    - "Use periodic grid x = arange(nx) * (L / nx) rather than linspace(0, L, nx), which duplicates the periodic endpoint."

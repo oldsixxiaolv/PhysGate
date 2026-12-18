@@ -450,7 +450,7 @@ def build_workflow_svg() -> str:
 
     <rect x="14" y="166" width="250" height="50" rx="10" fill="#122428" stroke="#22C55E" stroke-opacity="0.4"/>
     {render_icon("cube", 26, 182, "#86EFAC", 18)}
-    <text x="54" y="188" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">6 Bundled + Custom</text>
+    <text x="54" y="188" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="12.2" font-weight="700">7 Bundled + Custom</text>
     <text x="54" y="205" fill="#94A3B8" font-family="{FONT_SANS}" font-size="10.8">Attach to physics.yaml or PR</text>
 
     <rect x="14" y="232" width="250" height="34" rx="10" fill="#0A2619" stroke="#22C55E" stroke-opacity="0.55"/>
@@ -540,7 +540,7 @@ def build_protocol_flowchart_svg() -> str:
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.10.1 physics.yaml Default and --strict 7-Stage Protocol Flowchart">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 996" width="100%" role="img" aria-label="PhysGate v0.11.0 physics.yaml Default and --strict 7-Stage Protocol Flowchart">
   <defs>
     <linearGradient id="pfBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#060B16"/><stop offset="55%" stop-color="#0C1426"/><stop offset="100%" stop-color="#101C34"/></linearGradient>
     <linearGradient id="pfHeaderLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8"/><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.8"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0.8"/></linearGradient>
@@ -554,7 +554,7 @@ def build_protocol_flowchart_svg() -> str:
 
   <!-- ==================== CLEAN HEADER ==================== -->
   <rect x="36" y="20" width="166" height="24" rx="12" fill="#0C243D" stroke="#38BDF8" stroke-opacity="0.6"/>
-  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.10.1</text>
+  <text x="119" y="36" text-anchor="middle" fill="#7DD3FC" font-family="{FONT_MONO}" font-size="11.0" font-weight="800">PHYSGATE v0.11.0</text>
   <rect x="214" y="20" width="406" height="24" rx="12" fill="#0B2E2B" stroke="#14B8A6" stroke-opacity="0.6"/>
   <text x="417" y="36" text-anchor="middle" fill="#5EEAD4" font-family="{FONT_MONO}" font-size="10.4" font-weight="700">Default: physics.yaml 3-step  ·  --strict: 7-stage</text>
   <text x="36" y="76" fill="#F8FAFC" font-family="{FONT_SANS}" font-size="24.0" font-weight="800">physics.yaml Default Path + --strict 7-Stage Protocol</text>
@@ -707,7 +707,7 @@ def build_protocol_flowchart_svg() -> str:
     {render_status_badge(True, 22, 53, 18)}
     <text x="47" y="66.5" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="11.6" font-weight="800">Signed &amp; Saved in AUDIT_REPORT.md</text>
 
-    <text x="16" y="99" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="10.8">• 6 Packs: atmo, geo-data, pde, quantum, symplectic, xray</text>
+    <text x="16" y="99" fill="#DCFCE7" font-family="{FONT_SANS}" font-size="9.6">• 7 Packs: atmo, geo-data, pde, quantum, symplectic, sciml, xray</text>
     <text x="16" y="122" fill="#BBF7D0" font-family="{FONT_SANS}" font-size="12.4" font-weight="600">• Save subfield pitfalls locally or via PR</text>
   </g>
 

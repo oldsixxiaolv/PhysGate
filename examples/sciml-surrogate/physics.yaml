@@ -1,0 +1,189 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+extends: ["physgate://sciml/surrogate-ml@v1"]
+name: "sciml-surrogate"
+domain: "sciml"
+target:
+  module: "src.heat_surrogate"
+  solver_file: "src/heat_surrogate.py"
+
+# 1. Physical Quantities (units, hard bounds, dtype, shape & executable contracts)
+quantities:
+  - name: "predicted_field"
+    units: "K"
+    finite: true
+    dtype: "float64"
+    shape: ["nx"]
+    setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x)"
+    check_expr: "predict_surrogate(u0, alpha=0.05, t=0.10)"
+  - name: "pde_residual_l2"
+    units: "K/s"
+    bounds: {min: 0.0}
+    finite: true
+    setup: "x = np.linspace(0.0, 1.0, 129, dtype=np.float64); u0 = np.sin(math.pi * x)"
+    check_expr: "pde_residual_l2(u0, alpha=0.05, t=0.10)"
+  - name: "conformal_coverage"
+    units: "1"
+    bounds: {min: 0.0, max: 1.0}
+    finite: true
+    dtype: "float64"
+    shape: ["n_test"]
+    check_expr: "conformal_interval_coverage(alpha_conf=0.10, n_cal=299, n_test=400, seed=42)"
+
+# 2. Coordinates, Sign Conventions & Buckingham-Pi Similarity Scaling
+conventions:
+  coordinate_system: "Uniform 1D grid x in [0, 1] m with nx >= 5 nodes and homogeneous Dirichlet boundaries u(0, t) = u(1, t) = 0 in float64"
+  sign_conventions: "1D heat equation du/dt = +alpha * d^2u/dx^2 (alpha > 0); L2 energy decays monotonically (dE/dt <= 0); nonconformity score s = |y_obs - y_hat| >= 0"
+  integration_direction: "Forward in time (t >= 0) with unconditionally stable 2nd-order Crank-Nicolson baseline"
+  boundary_conditions: "Homogeneous Dirichlet u(0, t) = u(1, t) = 0"
+  missing_value_policy: "Reject NaN/inf inputs, alpha <= 0, t < 0, nx < 5, and alpha_conf outside (0, 1) with ValueError"
+  dimensional_scaling:
+    - id: "SCALE-01"
+      description: "Buckingham-Pi diffusive similarity: doubling diffusivity alpha -> 2*alpha while halving t -> t/2 preserves u(x, t) identically"
+      tier: "analytical"
+      setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.25 * np.sin(2.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+      base_expr: "predict_surrogate(u0, alpha=0.05, t=0.10)"
+      scaled_expr: "predict_surrogate(u0, alpha=0.10, t=0.05)"
+      scale_factor: 1.0
+      max_rel: 1.0e-12
+
+# 3. Validity Domain & Mandatory Rejections
+validity:
+  assumptions:
+    - "1D linear heat diffusion on x in [0, 1] with homogeneous Dirichlet BCs in float64"
+    - "Apples-to-apples verification against a locked 2nd-order Crank-Nicolson baseline on ID and OOD multi-mode inputs"
+  boundary_rejects:
+    - id: "VR-01"
+      description: "Coarse grid nx < 5 must raise ValueError"
+      call: "predict_surrogate(np.zeros(4, dtype=np.float64), alpha=0.05, t=0.10)"
+      raises: "ValueError"
+    - id: "VR-02"
+      description: "Non-positive diffusivity alpha <= 0 must raise ValueError"
+      call: "predict_surrogate(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), alpha=-0.05, t=0.10)"
+      raises: "ValueError"
+    - id: "VR-03"
+      description: "Negative evaluation time t < 0 must raise ValueError"
+      call: "predict_surrogate(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), alpha=0.05, t=-0.01)"
+      raises: "ValueError"
+    - id: "VR-04"
+      description: "Invalid modal truncation n_modes < 1 must raise ValueError"
+      call: "predict_surrogate(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), alpha=0.05, t=0.10, n_modes=0)"
+      raises: "ValueError"
+    - id: "VR-05"
+      description: "Non-positive Crank-Nicolson step count n_steps < 1 must raise ValueError"
+      call: "solve_crank_nicolson_baseline(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), alpha=0.05, t=0.10, n_steps=0)"
+      raises: "ValueError"
+    - id: "VR-06"
+      description: "Non-positive residual finite-difference step dt <= 0 must raise ValueError"
+      call: "pde_residual_l2(np.sin(math.pi * np.linspace(0.0, 1.0, 17)), alpha=0.05, t=0.10, dt=0.0)"
+      raises: "ValueError"
+    - id: "VR-07"
+      description: "Conformal miscoverage alpha_conf outside (0, 1) must raise ValueError"
+      call: "conformal_interval_coverage(alpha_conf=1.2, n_cal=299, n_test=400, seed=42)"
+      raises: "ValueError"
+    - id: "VR-08"
+      description: "Insufficient conformal calibration size n_cal < 10 must raise ValueError"
+      call: "conformal_interval_coverage(alpha_conf=0.10, n_cal=2, n_test=400, seed=42)"
+      raises: "ValueError"
+
+# 4. Invariants (Classical Baseline, OOD Residual, Energy Dissipation, Symmetries & Split Conformal Coverage)
+invariants:
+  - id: "INV-01"
+    kind: "consistency"
+    description: "In-distribution single-mode surrogate matches locked 2nd-order Crank-Nicolson baseline within 1e-3 relative L2 error"
+    tier: "pde"
+    setup: "x = np.linspace(0.0, 1.0, 129, dtype=np.float64); u0 = np.sin(math.pi * x); u0[0] = 0.0; u0[-1] = 0.0; u_sur = predict_surrogate(u0, alpha=0.05, t=0.10); u_cn = solve_crank_nicolson_baseline(u0, alpha=0.05, t=0.10, n_steps=200)"
+    expr: "float(np.linalg.norm(u_sur - u_cn)) / float(np.linalg.norm(u_cn))"
+    max_rel: 1.0e-3
+  - id: "INV-02"
+    kind: "consistency"
+    description: "Out-of-distribution multi-mode surrogate (modes 1, 3, 5) matches locked Crank-Nicolson baseline within 1e-3 relative L2 error"
+    tier: "pde"
+    setup: "x = np.linspace(0.0, 1.0, 129, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.5 * np.sin(3.0 * math.pi * x) - 0.25 * np.sin(5.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0; u_sur = predict_surrogate(u0, alpha=0.05, t=0.10); u_cn = solve_crank_nicolson_baseline(u0, alpha=0.05, t=0.10, n_steps=400)"
+    expr: "float(np.linalg.norm(u_sur - u_cn)) / float(np.linalg.norm(u_cn))"
+    max_rel: 1.0e-3
+  - id: "INV-03"
+    kind: "residual"
+    description: "Independent finite-difference L2 PDE residual on OOD multi-mode profile remains <= 1e-3"
+    tier: "pde"
+    setup: "x = np.linspace(0.0, 1.0, 193, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.5 * np.sin(3.0 * math.pi * x) - 0.25 * np.sin(5.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+    expr: "pde_residual_l2(u0, alpha=0.05, t=0.10, dt=1.0e-4)"
+    max_abs: 1.0e-3
+  - id: "INV-04"
+    kind: "monotonicity"
+    description: "Parabolic continuum L2 norm strictly dissipates in time (||u(t=0.25)||_L2 < ||u(t=0.05)||_L2)"
+    tier: "analytical"
+    setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.5 * np.sin(3.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+    expr_low: "math.sqrt(float(np.sum(predict_surrogate(u0, alpha=0.05, t=0.05) ** 2)) / 64.0)"
+    expr_high: "math.sqrt(float(np.sum(predict_surrogate(u0, alpha=0.05, t=0.25) ** 2)) / 64.0)"
+    direction: "decreasing"
+  - id: "INV-05"
+    kind: "metamorphic"
+    description: "Linear heat surrogate strictly obeys amplitude-scaling equivariance u(3.5 * u0) == 3.5 * u(u0)"
+    tier: "analytical"
+    setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.25 * np.sin(2.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+    expr_a: "predict_surrogate(3.5 * u0, alpha=0.05, t=0.10)"
+    expr_b: "predict_surrogate(u0, alpha=0.05, t=0.10)"
+    relation: "scaled"
+    scale: 3.5
+    max_rel: 1.0e-12
+  - id: "INV-06"
+    kind: "metamorphic"
+    description: "Surrogate strictly obeys spatial reflection equivariance u(rev(u0)) == rev(u(u0)) on asymmetric profile"
+    tier: "analytical"
+    setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.25 * np.sin(2.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+    expr_a: "predict_surrogate(u0[::-1], alpha=0.05, t=0.10)[::-1]"
+    expr_b: "predict_surrogate(u0, alpha=0.05, t=0.10)"
+    relation: "equal"
+    max_rel: 1.0e-12
+  - id: "INV-07"
+    kind: "statistical"
+    description: "Finite-sample split conformal prediction achieves nominal 90% marginal coverage (alpha_conf=0.10) with deterministic seed replay"
+    tier: "stochastic"
+    samples_expr: "conformal_interval_coverage(alpha_conf=0.10, n_cal=299, n_test=400, seed=42)"
+    expected_mean: 0.90
+    z_max: 3.5
+    min_samples: 200
+    seed_check:
+      expr_a: "conformal_interval_coverage(alpha_conf=0.10, n_cal=299, n_test=400, seed=42)"
+      expr_b: "conformal_interval_coverage(alpha_conf=0.10, n_cal=299, n_test=400, seed=42)"
+  - id: "INV-08"
+    kind: "bound"
+    description: "Split conformal prediction half-width q_hat remains sharp (<= 0.10 K) rather than trivially wide"
+    tier: "stochastic"
+    setup: "_, q_hat = conformal_interval_coverage(alpha_conf=0.10, n_cal=299, n_test=400, seed=42, return_radius=True)"
+    expr: "q_hat"
+    max_abs: 1.0e-1
+
+# 5. Degenerate Analytical Limits
+limits:
+  - id: "LIM-01"
+    kind: "analytical_limit"
+    description: "At t = 0, both spectral surrogate and Crank-Nicolson baseline recover the initial condition u0 identically"
+    tier: "analytical"
+    setup: "x = np.linspace(0.0, 1.0, 65, dtype=np.float64); u0 = np.sin(math.pi * x) + 0.25 * np.sin(2.0 * math.pi * x); u0[0] = 0.0; u0[-1] = 0.0; u_sur0 = predict_surrogate(u0, alpha=0.05, t=0.0); u_cn0 = solve_crank_nicolson_baseline(u0, alpha=0.05, t=0.0)"
+    expr: "max(float(np.max(np.abs(u_sur0 - u0))), float(np.max(np.abs(u_cn0 - u0))))"
+    max_abs: 1.0e-12
+  - id: "LIM-02"
+    kind: "analytical_limit"
+    description: "Zero initial condition with homogeneous Dirichlet BCs stays identically zero for both surrogate and baseline"
+    tier: "analytical"
+    setup: "u0 = np.zeros(65, dtype=np.float64); u_sur = predict_surrogate(u0, alpha=0.05, t=0.20); u_cn = solve_crank_nicolson_baseline(u0, alpha=0.05, t=0.20, n_steps=50)"
+    expr: "float(np.max(np.abs(u_sur))) + float(np.max(np.abs(u_cn)))"
+    max_abs: 1.0e-12
+  - id: "LIM-03"
+    kind: "residual"
+    description: "Initial-time t = 0 forward-difference PDE residual stays within pde tier ceiling (<= 1e-3)"
+    tier: "pde"
+    setup: "x = np.linspace(0.0, 1.0, 129, dtype=np.float64); u0 = np.sin(math.pi * x); u0[0] = 0.0; u0[-1] = 0.0"
+    expr: "pde_residual_l2(u0, alpha=0.05, t=0.0, dt=1.0e-4)"
+    max_abs: 1.0e-3
+
+# 6. Numerics & Library Traps
+numerics:
+  formal_order: 2
+  tolerance_tier: "pde"
+  stability_bounds: "Exact orthonormal DST-I modal surrogate and unconditionally stable 2nd-order Crank-Nicolson baseline in float64"
+  library_traps:
+    - "Never benchmark a PDE surrogate solely against training MSE or an unoptimized explicit Euler baseline (McGreivy & Hakim 2024)"
+    - "Always calibrate split conformal intervals with finite-sample rank ceil((1 - alpha_conf) * (n_cal + 1)) and seeded np.random.default_rng(seed)"

@@ -1,0 +1,10 @@
+{
+  "scenario": "nominal_1d_slab",
+  "k0": 45.0,
+  "t_left": 350.0,
+  "t_right": 300.0,
+  "length": 0.5,
+  "alpha": 0.0,
+  "t_ref": 300.0,
+  "heat_flux_w_m2": 4500.0
+}

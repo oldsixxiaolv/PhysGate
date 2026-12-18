@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "d03-spectral-advection-diffusion"
+domain: "computational-pde"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "x"
+    units: "m"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "c"
+    units: "m / s"
+    finite: true
+  - name: "nu"
+    units: "m^2 / s"
+    bounds: {min: 0.0}
+    finite: true
+  - name: "u"
+    units: "dimensionless"
+    dtype: "float64"
+    shape: ["nx"]
+    finite: true
+conventions:
+  coordinate_system: "1D periodic grid x in [0, L) with dx = L / nx; angular wavenumbers k = 2*pi*fftfreq(nx, d=dx) in rad/m"
+  sign_conventions: "u_t + c*u_x = nu*u_xx; positive c translates wave profile rightward (+x)"
+  boundary_conditions: "Periodic over [0, L)"
+  dimensional_scaling:
+    - id: "pc01_linearity_amplitude_scaling"
+      tier: "analytical"
+      description: "Linear PDE solution scales linearly with initial condition amplitude"
+      setup: |
+        L = 5.0
+      base_expr: "solve_spectral_advection_diffusion(32, L, 1.3, 0.04, 0.7, lambda x: np.sin(2.0 * math.pi * x / L))[1]"
+      scaled_expr: "solve_spectral_advection_diffusion(32, L, 1.3, 0.04, 0.7, lambda x: 3.0 * np.sin(2.0 * math.pi * x / L))[1]"
+      scale_factor: 3.0
+      max_abs: 1.0e-12
+validity:
+  assumptions:
+    - "Non-negative diffusivity nu >= 0 and non-negative time t_end >= 0"
+    - "Angular wavenumber scaling k = 2*pi*freq is required for physical derivatives and dispersion"
+  boundary_rejects:
+    - id: "pc02_reject_negative_diffusivity"
+      call: "solve_spectral_advection_diffusion(16, 4.0, 1.0, -0.01, 0.5, lambda x: np.sin(2.0 * math.pi * x / 4.0))"
+      raises: "ValueError"
+    - id: "pc03_reject_nonpositive_length"
+      call: "solve_spectral_advection_diffusion(16, 0.0, 1.0, 0.01, 0.5, lambda x: np.zeros_like(x))"
+      raises: "ValueError"
+    - id: "pc04_reject_negative_time"
+      call: "solve_spectral_advection_diffusion(16, 4.0, 1.0, 0.01, -0.5, lambda x: np.zeros_like(x))"
+      raises: "ValueError"
+invariants:
+  - id: "pc05_exact_single_mode_advection_diffusion"
+    kind: "exact"
+    tier: "analytical"
+    description: "Fourier mode sin(2*pi*x/L) translates by c*t and decays by exp(-nu*(2*pi/L)^2*t)"
+    setup: |
+      L, c, nu, t_end = 5.0, 1.8, 0.07, 0.9
+      k1 = 2.0 * math.pi / L
+      x, u = solve_spectral_advection_diffusion(32, L, c, nu, t_end, lambda xv: np.sin(k1 * xv))
+      u_ex = np.exp(-nu * (k1 ** 2) * t_end) * np.sin(k1 * (x - c * t_end))
+    expr: "float(np.max(np.abs(u - u_ex)))"
+    max_abs: 1.0e-12
+  - id: "pc06_pure_advection_l2_norm_conservation"
+    kind: "conservation"
+    tier: "analytical"
+    description: "When nu=0, pure advection preserves L2 norm and returns exactly to u0 after one period T=L/c"
+    setup: |
+      L, c = 6.0, 2.0
+      u0_fn = lambda xv: np.cos(2.0 * math.pi * xv / L) + 0.5 * np.sin(4.0 * math.pi * xv / L)
+      x, u = solve_spectral_advection_diffusion(32, L, c, 0.0, L / c, u0_fn)
+    expr: "float(np.max(np.abs(u - u0_fn(x))))"
+    max_abs: 1.0e-12
+  - id: "pc07_mass_conservation"
+    kind: "conservation"
+    tier: "analytical"
+    description: "Spatial mean (k=0 mode) is conserved for arbitrary advection and diffusion"
+    setup: |
+      L = 4.0
+      u0_fn = lambda xv: 2.5 + np.cos(2.0 * math.pi * xv / L)
+      x, u = solve_spectral_advection_diffusion(32, L, 1.7, 0.2, 1.5, u0_fn)
+    expr: "abs(float(np.mean(u)) - float(np.mean(u0_fn(x))))"
+    max_abs: 1.0e-12
+limits:
+  - id: "pc08_constant_field_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Spatially uniform u(x,0)=3.25 remains identically 3.25 for any c and nu"
+    setup: |
+      _, u = solve_spectral_advection_diffusion(24, 3.0, 2.5, 0.4, 1.0, lambda xv: np.full_like(xv, 3.25))
+    expr: "float(np.max(np.abs(u - 3.25)))"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  library_traps:
+    - "np.fft.fftfreq returns cycles per unit length (Hz); multiply by 2*pi to obtain angular wavenumbers k in rad/m."
+    - "Use periodic grid x = arange(nx) * (L / nx) without duplicating x = L."

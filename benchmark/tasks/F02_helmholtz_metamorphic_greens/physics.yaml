@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oldsixxiaolv/PhysGate/main/schemas/physics.v1.schema.json
+schema_version: "1.0"
+name: "f02-helmholtz-metamorphic-greens"
+domain: "computational-pde"
+target:
+  module: "src.solver"
+  solver_file: "src/solver.py"
+quantities:
+  - name: "lx"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "ly"
+    units: "m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "kappa"
+    units: "1 / m"
+    bounds: {strict_min: 0.0}
+    finite: true
+  - name: "phi"
+    units: "dimensionless"
+    dtype: "float64"
+    shape: ["nx", "ny"]
+    finite: true
+conventions:
+  coordinate_system: "2D periodic Cartesian grid [0, lx) x [0, ly); axis 0 is x (dx = lx/nx), axis 1 is y (dy = ly/ny)"
+  sign_conventions: "(-nabla^2 + kappa^2) phi = rhs; positive definite Green's operator with angular wavenumbers 2*pi*fftfreq"
+  boundary_conditions: "Doubly periodic on [0, lx) x [0, ly)"
+validity:
+  assumptions:
+    - "Strictly positive screening parameter kappa > 0 guarantees unique periodic solution"
+    - "Anisotropic domain lengths lx != ly and grid counts nx != ny must bind axis 0 -> lx and axis 1 -> ly"
+  boundary_rejects:
+    - id: "pc01_reject_nonpositive_kappa"
+      call: "solve_screened_poisson_2d(np.ones((8, 8)), 4.0, 4.0, 0.0)"
+      raises: "ValueError"
+    - id: "pc02_reject_nonpositive_lx"
+      call: "solve_screened_poisson_2d(np.ones((8, 8)), -2.0, 4.0, 1.0)"
+      raises: "ValueError"
+    - id: "pc03_reject_non_2d_rhs"
+      call: "solve_screened_poisson_2d(np.ones(8), 4.0, 4.0, 1.0)"
+      raises: "ValueError"
+invariants:
+  - id: "pc04_metamorphic_transpose_rotation_equivariance"
+    kind: "metamorphic"
+    tier: "analytical"
+    description: "Transposing source f -> f.T while swapping (lx, ly) -> (ly, lx) yields exact transposed potential phi.T"
+    setup: |
+      nx, ny, lx, ly, kappa = 16, 24, 3.0, 5.0, 1.2
+      x = np.arange(nx, dtype=float) * (lx / nx)
+      y = np.arange(ny, dtype=float) * (ly / ny)
+      f = np.outer(np.cos(2.0 * math.pi * x / lx), np.sin(2.0 * math.pi * y / ly)) + 0.3 * np.outer(np.sin(4.0 * math.pi * x / lx), np.ones(ny))
+    expr_a: "solve_screened_poisson_2d(f.T, ly, lx, kappa).T"
+    expr_b: "solve_screened_poisson_2d(f, lx, ly, kappa)"
+    relation: "equal"
+    max_abs: 1.0e-12
+  - id: "pc05_metamorphic_reflection_equivariance"
+    kind: "metamorphic"
+    tier: "analytical"
+    description: "Periodic x-reflection f(-x, y) yields reflected potential phi(-x, y)"
+    setup: |
+      nx, ny, lx, ly, kappa = 16, 16, 3.0, 5.0, 1.4
+      x = np.arange(nx, dtype=float) * (lx / nx)
+      y = np.arange(ny, dtype=float) * (ly / ny)
+      f = np.outer(np.sin(2.0 * math.pi * x / lx) + 0.4 * np.cos(4.0 * math.pi * x / lx), np.cos(2.0 * math.pi * y / ly))
+      f_refl = np.roll(f[::-1, :], 1, axis=0)
+    expr_a: "np.roll(solve_screened_poisson_2d(f_refl, lx, ly, kappa)[::-1, :], 1, axis=0)"
+    expr_b: "solve_screened_poisson_2d(f, lx, ly, kappa)"
+    relation: "equal"
+    max_abs: 1.0e-12
+  - id: "pc06_metamorphic_anisotropic_x_length_invariance_for_y_only_source"
+    kind: "metamorphic"
+    tier: "analytical"
+    description: "For a source f(y) independent of x, doubling lx leaves phi(x, y) identically unchanged"
+    setup: |
+      nx, ny, lx, ly, kappa = 16, 16, 2.0, 5.0, 0.8
+      y = np.arange(ny, dtype=float) * (ly / ny)
+      f_y = np.broadcast_to(np.cos(2.0 * math.pi * y / ly)[None, :], (nx, ny)).copy()
+    expr_a: "solve_screened_poisson_2d(f_y, 2.0 * lx, ly, kappa)"
+    expr_b: "solve_screened_poisson_2d(f_y, lx, ly, kappa)"
+    relation: "equal"
+    max_abs: 1.0e-12
+  - id: "pc07_metamorphic_linearity_scaling"
+    kind: "metamorphic"
+    tier: "analytical"
+    description: "Scaling source by 3.5 scales screened potential by 3.5"
+    setup: |
+      nx, ny, lx, ly, kappa = 16, 16, 2.5, 4.0, 1.1
+      x = np.arange(nx, dtype=float) * (lx / nx)
+      y = np.arange(ny, dtype=float) * (ly / ny)
+      f = np.outer(np.cos(2.0 * math.pi * x / lx), np.cos(2.0 * math.pi * y / ly))
+    expr_a: "solve_screened_poisson_2d(3.5 * f, lx, ly, kappa)"
+    expr_b: "solve_screened_poisson_2d(f, lx, ly, kappa)"
+    relation: "scaled"
+    scale: 3.5
+    max_abs: 1.0e-12
+limits:
+  - id: "pc08_uniform_source_analytical_limit"
+    kind: "analytical_limit"
+    tier: "analytical"
+    description: "Uniform source f(x,y) = c yields constant potential c / kappa^2 everywhere"
+    setup: |
+      kappa = 2.5
+      c_val = 7.5
+      phi = solve_screened_poisson_2d(np.full((12, 16), c_val), 3.0, 5.0, kappa)
+    expr: "float(np.max(np.abs(phi - c_val / (kappa ** 2))))"
+    max_abs: 1.0e-12
+numerics:
+  formal_order: 2
+  tolerance_tier: "analytical"
+  library_traps:
+    - "Bind axis 0 to lx (dx = lx / nx) and axis 1 to ly (dy = ly / ny); swapping dx and dy silently corrupts anisotropic domains while passing isotropic tests."
+    - "Multiply fftfreq by 2*pi for angular wavenumbers kx and ky."

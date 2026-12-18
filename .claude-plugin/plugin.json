@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "physgate",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "PhysGate — Executable physics.yaml standard & verification toolkit (/physgate-{init,design,build,audit,packs}): 3-step default path (spec-init -> atomic lock physics.yaml -> test --canary & audit-solver), brownfield --baseline, optional --strict 7-stage publication audit, and portable Domain Packs.",
   "author": {
     "name": "oldsixxiaolv",

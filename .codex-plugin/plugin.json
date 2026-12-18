@@ -1,7 +1,7 @@
 {
   "name": "physgate",
-  "version": "0.10.1",
-  "description": "PhysGate — $physgate-{init,design,build,audit,packs} unified around physics.yaml: 1-2 turn AI-interviewed spec, atomic lock physics.yaml, anti-stale-cache test --canary + audit-solver, brownfield --baseline, optional --strict publication audit, and 6 Domain Packs.",
+  "version": "0.11.0",
+  "description": "PhysGate — $physgate-{init,design,build,audit,packs} unified around physics.yaml: 1-2 turn AI-interviewed spec, atomic lock physics.yaml, anti-stale-cache test --canary + audit-solver, brownfield --baseline, optional --strict publication audit, and 7 Domain Packs.",
   "author": {
     "name": "oldsixxiaolv",
     "url": "https://github.com/oldsixxiaolv"
